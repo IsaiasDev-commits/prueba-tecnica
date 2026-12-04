@@ -1,0 +1,68 @@
+/* Plantilla: Bootstrap 5 + Bootstrap Icons (cargados desde angular.json) */
+:root {
+  --ic-primary: #0d6efd;
+  --ic-sidebar: #0f1b2d;
+  --ic-sidebar-hover: #1b2b44;
+  --ic-bg: #f3f6fb;
+}
+
+body {
+  background: var(--ic-bg);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* ---------- Layout ---------- */
+.app-shell { display: flex; min-height: 100vh; }
+.sidebar {
+  width: 250px;
+  background: var(--ic-sidebar);
+  color: #fff;
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 1040;
+  transition: transform 0.2s ease;
+}
+.sidebar .brand { height: 60px; color: #fff; text-decoration: none; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.sidebar .nav-item {
+  color: rgba(255, 255, 255, 0.75);
+  text-decoration: none;
+  padding: 0.65rem 1.25rem;
+  border-left: 3px solid transparent;
+}
+.sidebar .nav-item:hover { background: var(--ic-sidebar-hover); color: #fff; }
+.sidebar .nav-item.active { background: var(--ic-sidebar-hover); color: #fff; border-left-color: var(--ic-primary); }
+.main { margin-left: 250px; flex: 1; min-width: 0; }
+.topbar { height: 60px; background: #fff; border-bottom: 1px solid #e5e9f2; position: sticky; top: 0; z-index: 1030; }
+.sidebar-backdrop { display: none; }
+
+@media (max-width: 991.98px) {
+  .sidebar { transform: translateX(-100%); }
+  .main { margin-left: 0; }
+  .sidebar-open .sidebar { transform: none; }
+  .sidebar-open .sidebar-backdrop { display: block; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.4); z-index: 1035; }
+}
+
+/* ---------- Auth ---------- */
+.auth-bg { min-height: 100vh; background: linear-gradient(135deg, #0f1b2d 0%, #0d6efd 100%); }
+.auth-card { width: 100%; max-width: 420px; border-radius: 1rem; }
+.auth-logo {
+  width: 64px; height: 64px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(13, 110, 253, 0.1); color: var(--ic-primary); font-size: 2rem;
+}
+
+/* ---------- Componentes ---------- */
+.welcome-hero { background: linear-gradient(135deg, #0d6efd 0%, #4f46e5 100%); }
+.kpi-card .display-4 { color: var(--ic-primary); }
+.card { border-radius: 0.75rem; }
+.card-header:first-child { border-radius: 0.75rem 0.75rem 0 0; }
+.turn-ticket { background: #eef4ff; border: 2px dashed var(--ic-primary); }
+.table > :not(caption) > * > * { padding-top: 0.6rem; padding-bottom: 0.6rem; }
+
+.loading-overlay {
+  position: fixed; inset: 0; z-index: 2000;
+  background: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(1px);
+}
+.toast-container { z-index: 2100; }
+.modal { background: transparent; }

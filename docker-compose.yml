@@ -1,0 +1,62 @@
+# InternetCash - SQL Server + Mailpit (SMTP de pruebas) + API .NET 10 + Frontend Angular (nginx)
+#
+# CREDENCIALES: los valores por defecto de este archivo son SOLO PARA DESARROLLO.
+# La API arranca en entorno Development por defecto; con ASPNETCORE_ENVIRONMENT distinto
+# (p. ej. Production) se niega a iniciar si detecta alguna de estas credenciales públicas.
+# Para otro entorno defina valores propios en un archivo .env (ver .env.example).
+name: internetcash
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${SA_PASSWORD:-InternetCash#2025}
+      MSSQL_PID: Developer
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqldata:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 20s
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "8025:8025"   # bandeja web para ver los correos de recuperación
+      - "1025:1025"
+
+  api:
+    build: ./Backend
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      ConnectionStrings__Default: "Server=sqlserver,1433;Database=InternetCash;User Id=sa;Password=${SA_PASSWORD:-InternetCash#2025};TrustServerCertificate=True;Encrypt=False"
+      Jwt__Key: ${JWT_KEY:-cambie-esta-clave-jwt-de-desarrollo-por-una-segura-2025}
+      Seed__AdminUsername: ${ADMIN_USERNAME:-admin2025}
+      Seed__AdminPassword: ${ADMIN_PASSWORD:-Admin2025}
+      Seed__AdminEmail: ${ADMIN_EMAIL:-admin@internetcash.local}
+      Smtp__Host: mailpit
+      Smtp__Port: "1025"
+      App__FrontendUrl: ${FRONTEND_URL:-http://localhost:4200}
+      Cors__Origins__0: ${FRONTEND_URL:-http://localhost:4200}
+    ports:
+      - "5000:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  web:
+    build: ./Frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      - api
+
+volumes:
+  sqldata:

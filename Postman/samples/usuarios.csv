@@ -1,0 +1,4 @@
+username,fullname,email,password,rol
+cargacaj01,Cajero Carga Uno,cargacaj01@test.local,Clave2025X,CAJERO
+cargages01,Gestor Carga Uno,cargages01@test.local,Clave2025X,GESTOR
+sinnumero,Fila Invalida,invalida@test.local,Clave2025X,CAJERO

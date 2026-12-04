@@ -1,0 +1,14 @@
+# .NET
+**/bin/
+**/obj/
+*.user
+.vs/
+TestResults/
+# Angular
+Frontend/node_modules/
+Frontend/dist/
+Frontend/.angular/
+# OS / IDE
+.DS_Store
+Thumbs.db
+.env
