@@ -224,3 +224,104 @@ Basado en el esquema del PDF, con ajustes justificados:
   intermitente: el script seleccionaba opciones antes de que Angular renderizara la pestaña nueva
   (`eventCoalescing` difiere la detección de cambios un frame). Se corrigió el script para esperar al formulario; no era un defecto de la aplicación.
 - Docker: `docker compose up -d --build` con la migración `AuditFixes` aplicada; API `Healthy`, web 200.
+
+---
+
+## 7. Rediseño de la interfaz (2026-12-04)
+
+Solo frontend: no se modificaron backend, base de datos, contratos de la API, guards ni interceptores.
+
+- [x] Tema corporativo desde SCSS de Bootstrap (paleta, tipografía, radios, sin degradados ni sombras decorativas)
+- [x] Layout: sidebar corporativo con el menú de BD, barra superior con la sección actual (`AppTitleStrategy`), enlace "Saltar al contenido"
+- [x] Login en dos columnas (panel institucional + formulario), sin tarjeta centrada ni degradado
+- [x] Inicio, dashboard (franjas de indicadores y tablas, datos reales de la API), usuarios, cajas, servicios (en tabla), catálogos (edición en línea en lugar de `prompt()`)
+- [x] Gestor: asignación de cajas en tabla, generación de turnos con comprobante, registro de usuarios
+- [x] Caja: barra de caja, cola del día, turno en atención, ficha del cliente, contratos y operaciones en pestañas
+- [x] Formularios por secciones, etiquetas asociadas a campos, estados accesibles (`aria-live`, `aria-current`, `aria-modal`)
+- [x] Paginación en el cliente (usuarios, clientes, turnos) y máximo 4 notificaciones visibles
+- [x] Iconos solo en el menú lateral (definidos en BD); títulos y botones sin iconos
+
+Verificación ejecutada tras el rediseño:
+- Build de producción sin errores ni advertencias.
+- Pruebas frontend: 10/10 (vitest).
+- Recorrido completo en Chrome (admin, gestor, cajero, recuperación de contraseña y vistas móviles): 24/24 pasos, 0 errores de consola, 2 corridas consecutivas sobre el contenedor `web` reconstruido.
+- 22 capturas en `docs/capturas/` (conservadas localmente; en el repositorio solo se incluyen las definitivas de `docs/capturas/final/`).
+
+---
+
+## 8. Rediseño integral de la interfaz · identidad visual (2026-12-04)
+
+Solo frontend y orquestación: sin cambios en backend, base de datos, contratos de la API, autenticación ni reglas de negocio
+(`git status -- Backend`: 0 archivos modificados).
+
+- [x] Identidad: logotipo SVG original, favicon SVG, Inter local, paleta corporativa indicada y colores semánticos
+- [x] Sistema de diseño centralizado y componentes reutilizables (KPI, estados, tablas, paginación, modales, confirmación, notificaciones, skeleton, estados vacíos, tooltips, validaciones, gráficos)
+- [x] Login, recuperación y restablecimiento con composición SVG de red; estados de foco, carga, error y éxito; versión móvil compacta
+- [x] Sidebar contraíble con tooltips y categorías; menú dinámico desde BD; barra superior con ruta contextual
+- [x] Dashboard con KPI, gráficos de desempeño, distribución y evolución diaria (datos reales) y detalle en pestañas
+- [x] Usuarios: pestañas por estado con conteos, búsqueda, filtro por rol, aviso de pendientes, acciones ordenadas, carga masiva con zona de arrastre y resumen
+- [x] Cajas (disponibles / en operación / inactivas, capacidad, quién opera), servicios (precio, velocidad, equipos), catálogos con edición en línea
+- [x] Procesos de caja como mesa de trabajo (cola, turno, cliente, operaciones, contratos e historial) con confirmaciones
+- [x] Clientes con ficha (datos, contratos y pagos), gestor con turnos destacados y asignación con capacidad
+- [x] Tablas apiladas en móvil; sin desplazamiento horizontal en 6 resoluciones
+- [x] Corrección: fechas UTC mostradas con 5 h de desfase (`UtcDatesInterceptor`)
+- [x] Entorno de demostración aislado (`demo/`) con datos ficticios cargados por la API
+
+Verificación ejecutada:
+- Build de producción sin errores ni advertencias; pruebas frontend 14/14; backend 65/65.
+- Newman 141 peticiones / 191 aserciones, 0 fallos; concurrencia 14/14 (entorno principal).
+- Contenedores principal y demo reconstruidos (`--build`), API `Healthy`.
+- Recorrido E2E en Chrome (3 roles, recuperación, móvil): 27/27 pasos, 0 errores de consola.
+- Responsive: 86 combinaciones (1920×1080, 1440×900, 1366×768, 1024×768, 768×1024, 390×844) sin desplazamiento horizontal ni errores de consola; 55 capturas en `docs/capturas/` (conservadas localmente; el repositorio incluye solo `docs/capturas/final/`).
+
+Incidencias durante la verificación:
+- Una corrida E2E falló con 401 porque otro proceso del equipo inició sesión como `admin2025` directamente contra la API (:5000)
+  mientras corría la prueba (la aplicación permite una sola sesión por usuario). Se repitió sin cambios de código y pasó 27/27.
+- Los gráficos de evolución diaria del entorno demo muestran un solo día porque la API registra la fecha real de cada operación
+  y los datos de demostración se cargaron hoy; no se alteran fechas para simular historial.
+
+---
+
+## 9. Auditoría de endpoints, revisión de seguridad e integración final (2026-12-04)
+
+Detalle en `AUDIT_REPORT.md` (auditoría), `audit/FASE2_REVISION.md` (observaciones) y `FINAL_REPORT.md` (resultados definitivos).
+Solo backend, pruebas, colección Postman, scripts de auditoría y documentación: **el diseño visual del rediseño (sección 8) no se modificó**.
+
+### Defectos corregidos
+- [x] H1 Carga masiva sin archivo → 500: ahora 400 con error de campo `file`
+- [x] H2 **Bloqueo por 3 intentos evadible con peticiones simultáneas** (8 intentos en paralelo dejaban `failedattempts = 1`): inicios de sesión del mismo usuario serializados con bloqueo de fila (`LockUserAsync`)
+- [x] H3 Logins simultáneos dejaban varias sesiones activas: misma serialización → una sola sesión
+- [x] H4 Precio / pago de 0.001 se guardaban como 0,00: se valida el valor redondeado
+- [x] H5 Formas de pago duplicadas en altas simultáneas: índice único filtrado (migración `MethodPaymentUniqueDescription`, que primero da de baja lógica duplicados previos) + 409
+- [x] H6 Servicios: altas simultáneas con el mismo nombre → 500: ahora 409
+- [x] H7 Cajero leía turnos de cajas no asignadas (`GET /api/turns/{id}`): ahora 404
+- [x] H8 Reasignar un turno a una caja sin cajeros: ahora 400
+- [x] H9 Gestor/admin anulaban turnos en atención de un cajero: solo se anulan turnos `PEN` sin la caja
+- [x] H10 Dashboard de operaciones contaba cajas/cajeros eliminados y pagos anulados (`IgnoreQueryFilters` propagado): corregido
+- [x] O2 Enumeración de usuarios en el login (código, mensaje y tiempo): respuesta idéntica sin la contraseña correcta; la cuenta bloqueada no es oráculo de contraseñas
+- [x] O3 Mínimo privilegio: contratos, pagos y atenciones solo para cajero y administrador (el gestor no los necesita según el PDF ni la interfaz)
+- [x] O7 No se puede desactivar una caja con turnos pendientes o en atención (la reasignación sigue funcionando)
+
+### Pruebas añadidas
+- [x] `audit/endpoint-audit.mjs`: 994 verificaciones sobre los 85 endpoints (matriz de roles, JWT, validaciones límite, inyección, concurrencia, integridad en BD, persistencia tras reinicio)
+- [x] `audit/e2e/e2e-walkthrough.mjs`: recorrido E2E en Chrome de los 3 roles + recuperación, permisos, XSS, Swagger y responsive (antes era un script local fuera del repositorio)
+- [x] xUnit: +10 pruebas de regresión (75 en total); Postman: folder 15 con 36 peticiones de regresión (177 en total)
+
+### Verificación final (misma versión del código)
+- xUnit 75/75 · vitest 14/14 · build de producción sin advertencias
+- Instalación limpia en entorno aislado (`audit/final.env`): 4 migraciones aplicadas, 22 tablas, 4 SP + 1 función
+- Auditoría 994/994 · Newman 177 peticiones / 236 aserciones / 0 fallos · concurrencia 14/14
+- E2E en Chrome 58/58 pasos (tras la corrección responsive final), 0 errores de consola inesperados, 0 respuestas 5xx
+- Entornos de desarrollo y demostración reconstruidos con el código definitivo (migración aplicada, datos conservados)
+
+### Correcciones finales autorizadas
+- [x] Cuenta `admin2025` del demo restaurada a `Admin2025` y desbloqueada mediante el flujo oficial de recuperación; credenciales documentadas verificadas en los 3 perfiles
+- [x] Responsive de `/admin/catalogs`: `overflow-wrap: anywhere` encapsulado en las celdas de datos del componente (sin cambiar el diseño)
+- [x] E2E en Chrome **58/58** pasos (0 errores de consola inesperados); vitest 14/14 y build sin advertencias repetidos tras la corrección CSS
+- [x] Capturas del administrador regeneradas sobre el demo (datos ficticios coherentes)
+- [x] Salvaguarda: batería, concurrencia y E2E funcional abortan si se apuntan a desarrollo o demostración
+- [x] Entorno temporal `icash-final` eliminado tras verificar que su volumen era independiente; `internetcash` e `internetcash-demo` operativos
+
+### Pendiente / limitaciones (ver `FINAL_REPORT.md`)
+- Sin limitación de tasa por IP (recomendación para producción)
+- Desarrollo congelado: entrega (commit, push y envío) pendiente de autorización expresa

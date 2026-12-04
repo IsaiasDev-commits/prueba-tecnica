@@ -109,6 +109,9 @@ public class InMemoryStoredProcedures : IStoredProcedures
         return true;
     }
 
+    /// <summary>InMemory no tiene bloqueos de fila: el bloqueo real se verifica contra SQL Server (audit/endpoint-audit.mjs).</summary>
+    public Task LockUserAsync(int userId, CancellationToken ct = default) => Task.CompletedTask;
+
     public Task<int> TurnsAttendedAsync(int userId, string roleName, DateTime fromUtc, DateTime toUtc, CancellationToken ct = default) =>
         _db.Turns.CountAsync(t => t.StatusId == TurnStatuses.Attended && t.AttendedAt >= fromUtc && t.AttendedAt < toUtc &&
                                   (roleName == Roles.Admin || (roleName == Roles.Manager && t.UserGestorId == userId) ||

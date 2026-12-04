@@ -45,8 +45,10 @@ public class PaymentAppService
         if (!ContractStatuses.ActiveStatuses.Contains(contract.StatusId))
             throw new BusinessRuleException("Solo se pueden registrar pagos de contratos vigentes.");
 
-        var amount = request.Amount ?? contract.Service!.Price;
-        if (amount <= 0 || amount > 99_999_999m) throw new ValidationException("amount", "El monto debe ser mayor a 0.");
+        // Se valida el monto ya redondeado a 2 decimales (el que se almacena): 0.001 no puede registrarse como 0.00.
+        var amount = decimal.Round(request.Amount ?? contract.Service!.Price, 2);
+        if (amount <= 0 || amount > 99_999_999m)
+            throw new ValidationException("amount", "El monto debe ser mayor a 0 y menor a 100 000 000.");
         var methodId = request.MethodPaymentId ?? contract.MethodPaymentId;
         if (!await _db.MethodPayments.AnyAsync(m => m.MethodPaymentId == methodId, ct))
             throw new NotFoundException("Forma de pago no encontrada.");
@@ -58,7 +60,7 @@ public class PaymentAppService
             PaymentDate = _clock.UtcNow,
             ClientId = contract.ClientId,
             ContractId = contract.ContractId,
-            Amount = decimal.Round(amount, 2),
+            Amount = amount,
             MethodPaymentId = methodId,
             UserCashierId = _current.UserId,
             Reference = string.IsNullOrEmpty(reference) ? null : reference

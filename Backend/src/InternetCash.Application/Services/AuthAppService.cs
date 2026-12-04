@@ -42,35 +42,53 @@ public class AuthAppService
         errors.ThrowIfAny();
 
         var login = request.Username.Trim();
-        var user = await _db.Users.Include(u => u.Rol)
-            .FirstOrDefaultAsync(u => u.Username == login || u.Email == login, ct);
+        var userId = await _db.Users.Where(u => u.Username == login || u.Email == login)
+            .Select(u => (int?)u.UserId).FirstOrDefaultAsync(ct);
 
-        if (user is null) throw new UnauthorizedException("Usuario o contraseña incorrectos.");
+        // Sin enumeración de usuarios: mientras no se demuestre conocer la contraseña, la respuesta (código, mensaje y
+        // tiempo) es idéntica para un usuario inexistente, eliminado, bloqueado, pendiente, inactivo o con contraseña
+        // incorrecta. El estado de la cuenta solo se revela a quien envía la contraseña correcta.
+        if (userId is null)
+        {
+            _hasher.Verify(request.Password, DummyHash()); // mismo coste BCrypt que un usuario existente
+            throw new UnauthorizedException(InvalidCredentials);
+        }
 
+        // Los inicios de sesión de un mismo usuario se serializan (bloqueo de su fila hasta el commit):
+        // intentos fallidos simultáneos no pueden evadir el bloqueo por 3 intentos (contador sin pérdidas)
+        // y logins correctos simultáneos dejan una sola sesión activa.
+        await using var tx = await _db.Database.BeginTransactionAsync(ct);
+        await _sessions.LockUserAsync(userId.Value, ct);
+        var user = await _db.Users.Include(u => u.Rol).FirstOrDefaultAsync(u => u.UserId == userId, ct)
+                   ?? throw new UnauthorizedException(InvalidCredentials);
+
+        var now = _clock.UtcNow;
+        var passwordOk = _hasher.Verify(request.Password, user.Password);
+        // Una cuenta bloqueada (o con los intentos agotados) responde siempre igual, acierte o no la contraseña:
+        // así no sirve como oráculo para seguir probando contraseñas. Se desbloquea con la recuperación de contraseña.
+        var locked = user.StatusId == UserStatuses.Blocked || user.FailedAttempts >= SecurityPolicy.MaxFailedAttempts;
+        if (!passwordOk || locked)
+        {
+            if (!passwordOk && !locked)
+            {
+                // Todo fallo cuenta (también en cuentas pendientes o inactivas); al tercero la cuenta activa se bloquea.
+                user.FailedAttempts++;
+                if (user.StatusId == UserStatuses.Active && user.FailedAttempts >= SecurityPolicy.MaxFailedAttempts)
+                    user.StatusId = UserStatuses.Blocked;
+                await _db.SaveChangesAsync(ct);
+                await tx.CommitAsync(ct);
+            }
+            throw new UnauthorizedException(InvalidCredentials);
+        }
+
+        // Contraseña correcta: solo ahora se informa por qué la cuenta no puede entrar.
         switch (user.StatusId)
         {
-            case UserStatuses.Blocked:
-                throw new ForbiddenException("El usuario está bloqueado. Recupere su contraseña o contacte al administrador.");
             case UserStatuses.Pending:
                 throw new ForbiddenException("El usuario está pendiente de aprobación por un administrador.");
             case UserStatuses.Inactive:
                 throw new ForbiddenException("El usuario está inactivo.");
         }
-
-        var now = _clock.UtcNow;
-        if (!_hasher.Verify(request.Password, user.Password))
-        {
-            user.FailedAttempts++;
-            var blocked = user.FailedAttempts >= SecurityPolicy.MaxFailedAttempts;
-            if (blocked) user.StatusId = UserStatuses.Blocked;
-            await _db.SaveChangesAsync(ct);
-            throw blocked
-                ? new ForbiddenException($"Se superaron los {SecurityPolicy.MaxFailedAttempts} intentos permitidos. El usuario ha sido bloqueado.")
-                : new UnauthorizedException(
-                    $"Usuario o contraseña incorrectos. Intentos restantes: {SecurityPolicy.MaxFailedAttempts - user.FailedAttempts}.");
-        }
-
-        await using var tx = await _db.Database.BeginTransactionAsync(ct);
 
         // Una sola sesión por usuario: se cierran las anteriores, sus cajas y sus turnos en atención vuelven a la cola.
         await _sessions.CloseUserSessionsAsync(user.UserId, ct);
@@ -206,7 +224,16 @@ public class AuthAppService
         await tx.CommitAsync(ct);
     }
 
-    private const string InvalidResetToken = "El enlace de recuperación es inválido o ha expirado.";
+    private const string InvalidCredentials =
+        "Usuario o contraseña incorrectos. Tras 3 intentos fallidos la cuenta se bloquea; " +
+        "si no recuerda su contraseña, use «¿Olvidó su contraseña?».";
+
+    private static string? _dummyHash;
+
+    /// <summary>Hash BCrypt de una contraseña aleatoria, para igualar el tiempo de respuesta de usuarios inexistentes.</summary>
+    private string DummyHash() => _dummyHash ??= _hasher.Hash(Guid.NewGuid().ToString("N"));
+
+    private const string InvalidResetToken ="El enlace de recuperación es inválido o ha expirado.";
 
     internal static string HashToken(string token) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));

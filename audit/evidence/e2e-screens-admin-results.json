@@ -1,0 +1,59 @@
+{
+  "mode": "screens",
+  "web": "http://localhost:4300",
+  "run": "103276",
+  "date": "2026-12-04T05:29:06.425Z",
+  "steps": [
+    {
+      "name": "Capturas: login y recuperación de contraseña",
+      "ok": true,
+      "ms": 2454,
+      "detail": ""
+    },
+    {
+      "name": "Capturas escritorio (1366×768) admin",
+      "ok": true,
+      "ms": 8359,
+      "detail": "6 capturas"
+    },
+    {
+      "name": "Responsive admin 1920×1080: login y 6 pantallas sin desplazamiento horizontal",
+      "ok": true,
+      "ms": 6238,
+      "detail": "6 pantallas OK"
+    },
+    {
+      "name": "Responsive admin 1366×768: login y 6 pantallas sin desplazamiento horizontal",
+      "ok": true,
+      "ms": 5756,
+      "detail": "6 pantallas OK"
+    },
+    {
+      "name": "Responsive admin 1024×768: login y 6 pantallas sin desplazamiento horizontal",
+      "ok": true,
+      "ms": 5450,
+      "detail": "6 pantallas OK"
+    },
+    {
+      "name": "Responsive admin 768×1024: login y 6 pantallas sin desplazamiento horizontal",
+      "ok": true,
+      "ms": 5924,
+      "detail": "6 pantallas OK"
+    },
+    {
+      "name": "Responsive admin 390×844: login y 6 pantallas sin desplazamiento horizontal",
+      "ok": true,
+      "ms": 5589,
+      "detail": "6 pantallas OK"
+    },
+    {
+      "name": "Captura Swagger (a través de nginx)",
+      "ok": true,
+      "ms": 774,
+      "detail": "85 operaciones"
+    }
+  ],
+  "consoleErrors": [],
+  "unexpectedConsoleErrors": 0,
+  "serverErrors": []
+}

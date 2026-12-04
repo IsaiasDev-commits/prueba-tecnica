@@ -68,10 +68,10 @@ public class UsersController : ControllerBase
     [HttpPost("bulk")]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(5 * 1024 * 1024)]
-    public async Task<BulkResult> Bulk(IFormFile file, CancellationToken ct)
+    public async Task<BulkResult> Bulk(IFormFile? file, CancellationToken ct)
     {
-        await using var stream = file.OpenReadStream();
-        return await _users.BulkCreateAsync(stream, file.FileName, ct);
+        await using var stream = BulkFile.Open(file);
+        return await _users.BulkCreateAsync(stream, file!.FileName, ct);
     }
 }
 
@@ -129,9 +129,18 @@ public class ClientsController : ControllerBase
     [Authorize(Roles = Roles.Cashier)]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(5 * 1024 * 1024)]
-    public async Task<BulkResult> Bulk(IFormFile file, CancellationToken ct)
+    public async Task<BulkResult> Bulk(IFormFile? file, CancellationToken ct)
     {
-        await using var stream = file.OpenReadStream();
-        return await _clients.BulkCreateAsync(stream, file.FileName, ct);
+        await using var stream = BulkFile.Open(file);
+        return await _clients.BulkCreateAsync(stream, file!.FileName, ct);
     }
+}
+
+/// <summary>Archivo de carga masiva (campo multipart "file"): sin archivo la petición es inválida (400), no un error interno.</summary>
+internal static class BulkFile
+{
+    public static Stream Open(IFormFile? file) =>
+        file is null
+            ? throw new InternetCash.Domain.Exceptions.ValidationException("file", "Adjunte un archivo .xlsx o .csv en el campo 'file'.")
+            : file.OpenReadStream();
 }

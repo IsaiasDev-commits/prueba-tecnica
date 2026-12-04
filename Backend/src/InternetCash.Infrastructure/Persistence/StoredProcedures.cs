@@ -50,6 +50,15 @@ public class StoredProcedures : IStoredProcedures
         return rows == 1;
     }
 
+    public async Task LockUserAsync(int userId, CancellationToken ct = default)
+    {
+        if (_db.Database.CurrentTransaction is null)
+            throw new InvalidOperationException("LockUserAsync debe ejecutarse dentro de una transacción.");
+        // UPDLOCK + HOLDLOCK: los demás inicios de sesión del mismo usuario esperan hasta el commit.
+        await _db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT userid FROM dbo.[user] WITH (UPDLOCK, HOLDLOCK, ROWLOCK) WHERE userid = {userId}", ct);
+    }
+
     private static async Task<int> Scalar(IQueryable<int> query, CancellationToken ct)
     {
         // Sin composición: EF ejecuta el EXEC tal cual y lee la columna Value.

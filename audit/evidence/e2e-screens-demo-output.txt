@@ -1,0 +1,28 @@
+OK   Capturas: login y recuperación de contraseña
+FAIL Capturas escritorio (1366×768) admin — login admin2025 → 401 Usuario o contraseña incorrectos. Tras 3 intentos fallidos la cuenta se bloquea; si no recuerda su contraseña, use «¿Olvidó su contraseña?».
+OK   Capturas escritorio (1366×768) manager — 4 capturas
+OK   Capturas escritorio (1366×768) cashier — 3 capturas
+FAIL Responsive admin 1920×1080: login y 6 pantallas sin desplazamiento horizontal — login admin2025 → 401 Usuario o contraseña incorrectos. Tras 3 intentos fallidos la cuenta se bloquea; si no recuerda su contraseña, use «¿Olvidó su contraseña?».
+FAIL Responsive admin 1366×768: login y 6 pantallas sin desplazamiento horizontal — login admin2025 → 401 Usuario o contraseña incorrectos. Tras 3 intentos fallidos la cuenta se bloquea; si no recuerda su contraseña, use «¿Olvidó su contraseña?».
+FAIL Responsive admin 1024×768: login y 6 pantallas sin desplazamiento horizontal — login admin2025 → 401 Usuario o contraseña incorrectos. Tras 3 intentos fallidos la cuenta se bloquea; si no recuerda su contraseña, use «¿Olvidó su contraseña?».
+FAIL Responsive admin 768×1024: login y 6 pantallas sin desplazamiento horizontal — login admin2025 → 401 Usuario o contraseña incorrectos. Tras 3 intentos fallidos la cuenta se bloquea; si no recuerda su contraseña, use «¿Olvidó su contraseña?».
+FAIL Responsive admin 390×844: login y 6 pantallas sin desplazamiento horizontal — login admin2025 → 401 Usuario o contraseña incorrectos. Tras 3 intentos fallidos la cuenta se bloquea; si no recuerda su contraseña, use «¿Olvidó su contraseña?».
+OK   Responsive manager 1920×1080: login y 4 pantallas sin desplazamiento horizontal — 4 pantallas OK
+OK   Responsive manager 1366×768: login y 4 pantallas sin desplazamiento horizontal — 4 pantallas OK
+OK   Responsive manager 1024×768: login y 4 pantallas sin desplazamiento horizontal — 4 pantallas OK
+OK   Responsive manager 768×1024: login y 4 pantallas sin desplazamiento horizontal — 4 pantallas OK
+OK   Responsive manager 390×844: login y 4 pantallas sin desplazamiento horizontal — 4 pantallas OK
+OK   Responsive cashier 1920×1080: login y 3 pantallas sin desplazamiento horizontal — 3 pantallas OK
+OK   Responsive cashier 1366×768: login y 3 pantallas sin desplazamiento horizontal — 3 pantallas OK
+OK   Responsive cashier 1024×768: login y 3 pantallas sin desplazamiento horizontal — 3 pantallas OK
+OK   Responsive cashier 768×1024: login y 3 pantallas sin desplazamiento horizontal — 3 pantallas OK
+OK   Responsive cashier 390×844: login y 3 pantallas sin desplazamiento horizontal — 3 pantallas OK
+OK   Captura Swagger (a través de nginx) — 85 operaciones
+
+=== E2E screens: 14/20 pasos OK · errores de consola inesperados: 6 (esperados por pruebas negativas: 0) · respuestas 5xx: 0
+CONSOLA [Capturas escritorio (1366×768) admin] Failed to load resource: the server responded with a status of 401 (Unauthorized)
+CONSOLA [Responsive admin 1920×1080: login y 6 pantallas sin desplazamiento horizontal] Failed to load resource: the server responded with a status of 401 (Unauthorized)
+CONSOLA [Responsive admin 1366×768: login y 6 pantallas sin desplazamiento horizontal] Failed to load resource: the server responded with a status of 401 (Unauthorized)
+CONSOLA [Responsive admin 1024×768: login y 6 pantallas sin desplazamiento horizontal] Failed to load resource: the server responded with a status of 401 (Unauthorized)
+CONSOLA [Responsive admin 768×1024: login y 6 pantallas sin desplazamiento horizontal] Failed to load resource: the server responded with a status of 401 (Unauthorized)
+CONSOLA [Responsive admin 390×844: login y 6 pantallas sin desplazamiento horizontal] Failed to load resource: the server responded with a status of 401 (Unauthorized)

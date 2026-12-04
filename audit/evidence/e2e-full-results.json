@@ -1,0 +1,400 @@
+{
+  "mode": "full",
+  "web": "http://localhost:4700",
+  "run": "940604",
+  "date": "2026-12-04T05:28:11.605Z",
+  "steps": [
+    {
+      "name": "Login: validación previa (campos vacíos no consumen el servicio)",
+      "ok": true,
+      "ms": 1230,
+      "detail": "0 peticiones; mensajes: Este campo es obligatorio. | Este campo es obligatorio."
+    },
+    {
+      "name": "Login: contraseña incorrecta muestra el mensaje genérico (sin enumeración)",
+      "ok": true,
+      "ms": 846,
+      "detail": "Usuario o contraseña incorrectos. Tras 3 intentos fallidos la cuenta se bloquea;"
+    },
+    {
+      "name": "Rutas protegidas: sin sesión /home redirige al login",
+      "ok": true,
+      "ms": 112,
+      "detail": ""
+    },
+    {
+      "name": "Admin: login, bienvenida y menú desde la BD",
+      "ok": true,
+      "ms": 1428,
+      "detail": "Inicio, Dashboard, Usuarios, Cajas, Servicios, Catálogos"
+    },
+    {
+      "name": "Admin: dashboard con indicadores (usuarios y operaciones)",
+      "ok": true,
+      "ms": 1557,
+      "detail": ""
+    },
+    {
+      "name": "Admin: dashboard con filtro de fechas (desde/hasta)",
+      "ok": true,
+      "ms": 121,
+      "detail": "operaciones 2026-01-01 → 2026-12-31: 20 cajas, 55 cajeros, 15 gestores"
+    },
+    {
+      "name": "Admin: crea gestor y dos cajeros desde el formulario (quedan activos)",
+      "ok": true,
+      "ms": 8283,
+      "detail": "e2egest940604:ACT, e2ecaja940604:ACT, e2ecajb940604:ACT"
+    },
+    {
+      "name": "Admin: validaciones del formulario de usuario (username sin número) bloquean el envío",
+      "ok": true,
+      "ms": 1099,
+      "detail": "Entre 8 y 20 caracteres, con letras y al menos un número, sin caracteres especiales. | Este campo es obligatorio. | Este campo es obligatori"
+    },
+    {
+      "name": "Admin: carga masiva de usuarios (.csv) con filas válidas e inválidas",
+      "ok": true,
+      "ms": 598,
+      "detail": "filas=3, creadas=2, errores=1"
+    },
+    {
+      "name": "Admin: cambia estado de un usuario (INA y de nuevo ACT)",
+      "ok": true,
+      "ms": 1079,
+      "detail": "estado ACT→INA→ACT desde el selector de la fila (con notificación de éxito) y edición del nombre por el formulario"
+    },
+    {
+      "name": "Admin: crea caja desde la interfaz",
+      "ok": true,
+      "ms": 6429,
+      "detail": ""
+    },
+    {
+      "name": "Indicador de carga visible mientras la API responde (respuesta demorada 1,5 s)",
+      "ok": true,
+      "ms": 1945,
+      "detail": "«Procesando…» visible y oculto al terminar"
+    },
+    {
+      "name": "Admin: crea dos servicios (10 y 50 Mbps) con equipos",
+      "ok": true,
+      "ms": 3529,
+      "detail": ""
+    },
+    {
+      "name": "Admin: catálogos (alta de forma de pago con edición en línea)",
+      "ok": true,
+      "ms": 312,
+      "detail": ""
+    },
+    {
+      "name": "Admin: cierra sesión",
+      "ok": true,
+      "ms": 5052,
+      "detail": ""
+    },
+    {
+      "name": "Gestor: login, menú de su rol y bienvenida",
+      "ok": true,
+      "ms": 741,
+      "detail": "Inicio, Asignación de cajas, Turnos, Usuarios"
+    },
+    {
+      "name": "Gestor: asigna dos cajeros a la caja (máximo 2)",
+      "ok": true,
+      "ms": 1658,
+      "detail": "cajeros asignados=2"
+    },
+    {
+      "name": "Gestor: genera turnos AC y PS (código XX0000 por tipo)",
+      "ok": true,
+      "ms": 932,
+      "detail": "AC0002, PS0002"
+    },
+    {
+      "name": "Gestor: registra un cajero que queda pendiente de aprobación",
+      "ok": true,
+      "ms": 858,
+      "detail": ""
+    },
+    {
+      "name": "Gestor: la bienvenida muestra sus usuarios pendientes de aprobación",
+      "ok": true,
+      "ms": 130,
+      "detail": "e2epend940604 listado"
+    },
+    {
+      "name": "Gestor: no puede entrar a rutas de administrador ni de cajero",
+      "ok": true,
+      "ms": 1807,
+      "detail": "rutas redirigidas a /home; API contratos → 403"
+    },
+    {
+      "name": "Pendiente no puede iniciar sesión hasta ser aprobado (403 con contraseña correcta)",
+      "ok": true,
+      "ms": 400,
+      "detail": "El usuario está pendiente de aprobación por un administrador."
+    },
+    {
+      "name": "Admin: aprueba al pendiente desde la bienvenida",
+      "ok": true,
+      "ms": 5824,
+      "detail": ""
+    },
+    {
+      "name": "Cajero: login; no ve opciones de otros roles",
+      "ok": true,
+      "ms": 730,
+      "detail": "Inicio, Procesos de caja, Clientes"
+    },
+    {
+      "name": "Cajero: abre la caja (uso exclusivo) y llama el turno AC",
+      "ok": true,
+      "ms": 1218,
+      "detail": "AC0002"
+    },
+    {
+      "name": "Cajero 2 no puede abrir la misma caja mientras el cajero 1 la opera (409)",
+      "ok": true,
+      "ms": 1110,
+      "detail": "La caja está siendo operada por el usuario e2ecaja940604. Intente cuando la libere."
+    },
+    {
+      "name": "Cajero: busca por identificación (no existe) y registra al cliente",
+      "ok": true,
+      "ms": 688,
+      "detail": ""
+    },
+    {
+      "name": "Cajero: un segundo registro con la misma identificación es rechazado",
+      "ok": true,
+      "ms": 11,
+      "detail": "Ya existe un cliente registrado con esa identificación."
+    },
+    {
+      "name": "Cajero: contrata el servicio de 10 Mbps (VIG)",
+      "ok": true,
+      "ms": 738,
+      "detail": "contrato 15, fin 2027-12-04"
+    },
+    {
+      "name": "Cajero: registra un pago (monto del plan)",
+      "ok": true,
+      "ms": 337,
+      "detail": "pago 19.9"
+    },
+    {
+      "name": "Cajero: cambio de servicio a 50 Mbps (SUS → REN con la misma fecha fin)",
+      "ok": true,
+      "ms": 830,
+      "detail": "15 SUS → 16 REN, fin 2027-12-04"
+    },
+    {
+      "name": "Cajero: cambio de forma de pago",
+      "ok": true,
+      "ms": 124,
+      "detail": ""
+    },
+    {
+      "name": "Cajero: atención general",
+      "ok": true,
+      "ms": 126,
+      "detail": ""
+    },
+    {
+      "name": "Cajero: cancelación de contrato (CAN y fecha fin actualizada)",
+      "ok": true,
+      "ms": 921,
+      "detail": ""
+    },
+    {
+      "name": "Cajero: finaliza el turno y anula el siguiente (no se presentó)",
+      "ok": true,
+      "ms": 5163,
+      "detail": ""
+    },
+    {
+      "name": "Cajero: cierra la caja; ahora el cajero 2 sí puede abrirla",
+      "ok": true,
+      "ms": 3696,
+      "detail": ""
+    },
+    {
+      "name": "Cajero: la bienvenida muestra los turnos atendidos hoy (= API / fn_turns_attended)",
+      "ok": true,
+      "ms": 142,
+      "detail": "1 turno(s) · Turnos atendidos por usted hoy"
+    },
+    {
+      "name": "Cajero: mantenimiento de clientes, edición, estado y carga masiva (.csv)",
+      "ok": true,
+      "ms": 812,
+      "detail": "edición 200, interruptor de estado Inactivo/Activo 200 con notificación, carga: creadas=1, errores=1"
+    },
+    {
+      "name": "XSS almacenado: nombres con HTML/JS se muestran como texto y no se ejecutan",
+      "ok": true,
+      "ms": 5963,
+      "detail": "window.__xss indefinido, sin <img> inyectado, texto literal visible"
+    },
+    {
+      "name": "Cajero: no puede entrar a /dashboard ni /admin/users",
+      "ok": true,
+      "ms": 1915,
+      "detail": ""
+    },
+    {
+      "name": "Cajero: cierra sesión; el token queda revocado",
+      "ok": true,
+      "ms": 95,
+      "detail": ""
+    },
+    {
+      "name": "Recuperación: solicitud, correo en Mailpit, nueva contraseña y login",
+      "ok": true,
+      "ms": 1747,
+      "detail": "correo recibido, contraseña cambiada, login OK, token de un solo uso (400 al reutilizar)"
+    },
+    {
+      "name": "Swagger a través de nginx: interfaz y 85 operaciones",
+      "ok": true,
+      "ms": 1396,
+      "detail": "85 operaciones"
+    },
+    {
+      "name": "Responsive admin 1920×1080: login y 6 pantallas sin desplazamiento horizontal",
+      "ok": true,
+      "ms": 6229,
+      "detail": "6 pantallas OK"
+    },
+    {
+      "name": "Responsive admin 1366×768: login y 6 pantallas sin desplazamiento horizontal",
+      "ok": true,
+      "ms": 6218,
+      "detail": "6 pantallas OK"
+    },
+    {
+      "name": "Responsive admin 1024×768: login y 6 pantallas sin desplazamiento horizontal",
+      "ok": true,
+      "ms": 6317,
+      "detail": "6 pantallas OK"
+    },
+    {
+      "name": "Responsive admin 768×1024: login y 6 pantallas sin desplazamiento horizontal",
+      "ok": true,
+      "ms": 6210,
+      "detail": "6 pantallas OK"
+    },
+    {
+      "name": "Responsive admin 390×844: login y 6 pantallas sin desplazamiento horizontal",
+      "ok": true,
+      "ms": 6333,
+      "detail": "6 pantallas OK"
+    },
+    {
+      "name": "Responsive manager 1920×1080: login y 4 pantallas sin desplazamiento horizontal",
+      "ok": true,
+      "ms": 4406,
+      "detail": "4 pantallas OK"
+    },
+    {
+      "name": "Responsive manager 1366×768: login y 4 pantallas sin desplazamiento horizontal",
+      "ok": true,
+      "ms": 4332,
+      "detail": "4 pantallas OK"
+    },
+    {
+      "name": "Responsive manager 1024×768: login y 4 pantallas sin desplazamiento horizontal",
+      "ok": true,
+      "ms": 4590,
+      "detail": "4 pantallas OK"
+    },
+    {
+      "name": "Responsive manager 768×1024: login y 4 pantallas sin desplazamiento horizontal",
+      "ok": true,
+      "ms": 4376,
+      "detail": "4 pantallas OK"
+    },
+    {
+      "name": "Responsive manager 390×844: login y 4 pantallas sin desplazamiento horizontal",
+      "ok": true,
+      "ms": 4396,
+      "detail": "4 pantallas OK"
+    },
+    {
+      "name": "Responsive cashier 1920×1080: login y 3 pantallas sin desplazamiento horizontal",
+      "ok": true,
+      "ms": 3506,
+      "detail": "3 pantallas OK"
+    },
+    {
+      "name": "Responsive cashier 1366×768: login y 3 pantallas sin desplazamiento horizontal",
+      "ok": true,
+      "ms": 3622,
+      "detail": "3 pantallas OK"
+    },
+    {
+      "name": "Responsive cashier 1024×768: login y 3 pantallas sin desplazamiento horizontal",
+      "ok": true,
+      "ms": 3539,
+      "detail": "3 pantallas OK"
+    },
+    {
+      "name": "Responsive cashier 768×1024: login y 3 pantallas sin desplazamiento horizontal",
+      "ok": true,
+      "ms": 3526,
+      "detail": "3 pantallas OK"
+    },
+    {
+      "name": "Responsive cashier 390×844: login y 3 pantallas sin desplazamiento horizontal",
+      "ok": true,
+      "ms": 3632,
+      "detail": "3 pantallas OK"
+    }
+  ],
+  "consoleErrors": [
+    {
+      "step": "Login: contraseña incorrecta muestra el mensaje genérico (sin enumeración)",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "expected": true
+    },
+    {
+      "step": "Gestor: no puede entrar a rutas de administrador ni de cajero",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "step": "Pendiente no puede iniciar sesión hasta ser aprobado (403 con contraseña correcta)",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "step": "Cajero 2 no puede abrir la misma caja mientras el cajero 1 la opera (409)",
+      "text": "Failed to load resource: the server responded with a status of 409 (Conflict)",
+      "expected": true
+    },
+    {
+      "step": "Cajero: busca por identificación (no existe) y registra al cliente",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "expected": true
+    },
+    {
+      "step": "Cajero: un segundo registro con la misma identificación es rechazado",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "step": "Cajero: cierra sesión; el token queda revocado",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "expected": true
+    },
+    {
+      "step": "Recuperación: solicitud, correo en Mailpit, nueva contraseña y login",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    }
+  ],
+  "unexpectedConsoleErrors": 0,
+  "serverErrors": []
+}

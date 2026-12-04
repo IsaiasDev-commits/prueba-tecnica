@@ -10,6 +10,7 @@ import {
 } from '../../core/services/api.services';
 import { AuthService, ToastService } from '../../core/services/core.services';
 import { applyServerErrors } from '../../shared/components/shared-components';
+import { ConfirmService } from '../../shared/components/ui-components';
 import { AppValidators } from '../../shared/validators/app-validators';
 import { ClientFormComponent } from './client-form.component';
 
@@ -24,185 +25,228 @@ type Process = 'hire' | 'payment' | 'service' | 'method' | 'cancel' | 'attention
   selector: 'app-cash-process',
   standalone: false,
   template: `
-    <h1 class="h4 mb-3"><i class="bi bi-cash-coin me-2"></i>Procesos de caja</h1>
+    <header class="page-header mb-3">
+      <div>
+        <div class="eyebrow">Caja</div>
+        <h1 class="page-title">Procesos de caja</h1>
+        @if (!session()) { <p class="page-subtitle">Abra una de sus cajas asignadas para comenzar a atender turnos.</p> }
+      </div>
+    </header>
 
     <!-- 1. Apertura de caja -->
     @if (!session()) {
-      <div class="card border-0 shadow-sm">
-        <div class="card-header bg-white fw-semibold">Seleccione la caja a operar</div>
-        <div class="card-body">
-          <p class="small text-muted">Una caja solo puede ser operada por un cajero a la vez.</p>
-          <div class="row g-3">
-            @for (c of myCashes(); track c.cashId) {
-              <div class="col-md-4">
-                <div class="border rounded-3 p-3 h-100 d-flex flex-column">
-                  <div class="fw-semibold">{{ c.cashDescription }}</div>
-                  <div class="small mb-3" [class.text-danger]="c.sessionUsername" [class.text-success]="!c.sessionUsername">
-                    @if (c.sessionUsername) { <i class="bi bi-lock-fill"></i> En uso por {{ c.sessionUsername }} } @else { <i class="bi bi-unlock"></i> Disponible }
-                  </div>
-                  <button class="btn btn-primary mt-auto" [disabled]="!c.active" (click)="openCash(c)"><i class="bi bi-box-arrow-in-right me-1"></i>Abrir caja</button>
-                </div>
-              </div>
-            } @empty { <p class="text-muted">No tiene cajas asignadas. Solicite a su gestor que lo asigne a una caja.</p> }
-          </div>
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Seleccione la caja a operar</h2>
+          <span class="panel-meta">Una caja solo puede ser operada por un cajero a la vez.</span>
         </div>
-      </div>
+        <table class="table data-table table-stack">
+          <thead><tr><th>Caja</th><th>Estado</th><th>Disponibilidad</th><th class="col-actions">Acción</th></tr></thead>
+          <tbody>
+            @for (c of myCashes(); track c.cashId) {
+              <tr>
+                <td data-label="Caja" class="fw-semibold">{{ c.cashDescription }}</td>
+                <td data-label="Estado"><app-status-badge [status]="c.active ? 'ACT' : 'INA'" [label]="c.active ? 'Activa' : 'Inactiva'" /></td>
+                <td data-label="Disponibilidad">
+                  @if (c.sessionUsername) { <span class="status status-warning">Operada por {{ c.sessionUsername }}</span> }
+                  @else { <span class="status status-success">Disponible</span> }
+                </td>
+                <td class="col-actions"><button class="btn btn-sm btn-primary" [disabled]="!c.active" (click)="openCash(c)">Abrir caja</button></td>
+              </tr>
+            } @empty {
+              <tr class="empty-row"><td colspan="4"><app-empty-state title="Sin cajas asignadas" message="Solicite a su gestor que lo asigne a una caja." /></td></tr>
+            }
+          </tbody>
+        </table>
+      </section>
     } @else {
-      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 p-3 bg-white rounded-3 shadow-sm">
-        <div><i class="bi bi-safe2 text-success me-2"></i><strong>{{ session()!.cashDescription }}</strong>
-          <span class="text-muted small ms-2">abierta desde {{ session()!.startDate | date: 'shortTime' }}</span></div>
+      <div class="cash-bar" role="region" aria-label="Caja en operación">
+        <div class="cash-id">
+          <span class="live">En operación</span>
+          <span class="cash-name">{{ session()!.cashDescription }}</span>
+        </div>
+        <div class="facts">
+          <span>Operador: <b>{{ me() }}</b></span>
+          <span>Apertura: <b>{{ session()!.startDate | date: 'shortTime' }}</b></span>
+          <span>En cola: <b>{{ pendingCount() }}</b></span>
+        </div>
         <div class="d-flex gap-2">
-          <button class="btn btn-sm btn-outline-primary" (click)="loadQueue()"><i class="bi bi-arrow-clockwise"></i> Actualizar</button>
-          <button class="btn btn-sm btn-outline-danger" (click)="closeCash()"><i class="bi bi-door-closed me-1"></i>Cerrar caja</button>
+          <button class="btn btn-sm btn-outline-light" (click)="loadQueue()">Actualizar cola</button>
+          <button class="btn btn-sm btn-light" (click)="closeCash()">Cerrar caja</button>
         </div>
       </div>
 
-      <div class="row g-4">
+      <div class="cash-workspace">
         <!-- 2. Cola de turnos -->
-        <div class="col-lg-3">
-          <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white fw-semibold d-flex justify-content-between"><span>Turnos del día</span><span class="badge text-bg-primary">{{ queue().length }}</span></div>
-            <ul class="list-group list-group-flush">
-              @for (t of queue(); track t.turnId) {
-                <li class="list-group-item d-flex justify-content-between align-items-center" [class.list-group-item-info]="t.statusId === 'EAT'">
-                  <div><div class="fw-bold">{{ t.description }}</div><div class="small text-muted">{{ t.attentionTypeDescription }}</div></div>
-                  @if (t.statusId === 'PEN') {
-                    <button class="btn btn-sm btn-success" [disabled]="!!current()" (click)="call(t)">Llamar</button>
-                  } @else { <app-status-badge [status]="t.statusId" [label]="t.cashierUsername === me() ? 'Atendiendo' : t.statusDescription" /> }
-                </li>
-              } @empty { <li class="list-group-item text-muted small">No hay turnos pendientes.</li> }
-            </ul>
+        <section class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Cola del día</h2>
+            <span class="count-badge">{{ queue().length }}</span>
           </div>
-        </div>
+          <ul class="list-unstyled mb-0" aria-label="Turnos en cola">
+            @for (t of queue(); track t.turnId; let i = $index) {
+              <li class="queue-item" [class.is-current]="t.statusId === 'EAT'">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                  <span class="pos">{{ i + 1 }}</span>
+                  <div class="min-w-0"><div class="code">{{ t.description }}</div><div class="type text-truncate">{{ t.attentionTypeDescription }}</div></div>
+                </div>
+                @if (t.statusId === 'PEN') {
+                  <button class="btn btn-sm btn-outline-primary" [disabled]="!!current()" (click)="call(t)">Llamar</button>
+                } @else {
+                  <app-status-badge [status]="t.statusId" [label]="t.cashierUsername === me() ? 'Atendiendo' : t.statusDescription" />
+                }
+              </li>
+            } @empty { <li><app-empty-state icon="queue" title="Cola vacía" message="No hay turnos pendientes para esta caja." /></li> }
+          </ul>
+        </section>
 
         <!-- 3. Atención del turno -->
-        <div class="col-lg-9">
+        <div class="ws-col">
           @if (current(); as t) {
-            <div class="card border-0 shadow-sm mb-3">
-              <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <div><span class="display-6 fw-bold me-3">{{ t.description }}</span><span class="text-muted">{{ t.attentionTypeDescription }}</span></div>
-                <div class="d-flex gap-2">
-                  <button class="btn btn-outline-warning" (click)="cancelTurn(t)"><i class="bi bi-person-x me-1"></i>No se presentó</button>
-                  <button class="btn btn-success" (click)="finishTurn(t)"><i class="bi bi-check2-circle me-1"></i>Finalizar turno</button>
+            <section class="panel">
+              <div class="turn-hero">
+                <div class="d-flex align-items-center gap-3">
+                  <div>
+                    <div class="turn-label">Turno en atención</div>
+                    <div class="turn-code">{{ t.description }}</div>
+                  </div>
+                  <div class="turn-meta">
+                    <div class="fw-semibold">{{ t.attentionTypeDescription }}</div>
+                    <div class="text-muted-2">Llamado a las {{ t.calledAt | date: 'shortTime' }}</div>
+                  </div>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                  <button class="btn btn-outline-secondary" (click)="cancelTurn(t)">No se presentó</button>
+                  <button class="btn btn-teal" (click)="finishTurn(t)">Finalizar turno</button>
                 </div>
               </div>
-            </div>
+            </section>
 
             <!-- Cliente -->
-            <div class="card border-0 shadow-sm mb-3">
-              <div class="card-header bg-white fw-semibold">Cliente</div>
-              <div class="card-body">
+            <section class="panel">
+              <div class="panel-header">
+                <h2 class="panel-title">Cliente</h2>
+                @if (client()) { <button class="btn btn-sm btn-ghost-primary" (click)="clearClient()">Cambiar cliente</button> }
+              </div>
+              <div class="panel-body">
                 @if (!client()) {
-                  <form class="row g-2 align-items-start" [formGroup]="searchForm" (ngSubmit)="searchClient()" novalidate>
-                    <div class="col-md-6">
-                      <input class="form-control" formControlName="identification" maxlength="13" inputmode="numeric" placeholder="Identificación del cliente"
-                             [class.is-invalid]="searchForm.controls.identification.invalid && searchForm.controls.identification.touched" />
+                  <form class="d-flex flex-wrap gap-2 align-items-start" [formGroup]="searchForm" (ngSubmit)="searchClient()" novalidate role="search">
+                    <div style="flex: 1 1 260px; max-width: 360px">
+                      <label class="visually-hidden" for="search-ident">Identificación del cliente</label>
+                      <div class="search-input">
+                        <app-icon name="search" [size]="15" />
+                        <input id="search-ident" class="form-control text-mono" formControlName="identification" maxlength="13" inputmode="numeric"
+                               placeholder="Cédula o RUC del cliente" autocomplete="off"
+                               [class.is-invalid]="searchForm.controls.identification.invalid && searchForm.controls.identification.touched" />
+                      </div>
                       <app-field-error [control]="searchForm.controls.identification" />
                     </div>
-                    <div class="col-md-3"><button class="btn btn-primary w-100" type="submit"><i class="bi bi-search me-1"></i>Buscar</button></div>
+                    <button class="btn btn-primary" type="submit">Buscar</button>
                   </form>
                   @if (notFound()) {
-                    <div class="alert alert-info mt-3 small mb-3">El cliente no está registrado. Complete sus datos para registrarlo.</div>
+                    <div class="note mt-3 mb-3" role="status"><app-icon name="info" [size]="15" /><span>El cliente no está registrado. Complete sus datos para registrarlo.</span></div>
                     <app-client-form [client]="null" [identification]="searchForm.controls.identification.value" [busy]="busy()"
                       (saved)="registerClient($event)" (cancelled)="notFound.set(false)" />
                   }
                 } @else {
-                  <div class="d-flex flex-wrap justify-content-between gap-2">
-                    <div>
-                      <div class="fw-semibold fs-5">{{ client()!.name }} {{ client()!.lastName }}
-                        @if (!client()!.active) { <span class="badge text-bg-danger ms-1">Inactivo</span> }</div>
-                      <div class="small text-muted">CI/RUC {{ client()!.identification }} · {{ client()!.email }} · {{ client()!.phoneNumber }}</div>
-                      <div class="small text-muted">{{ client()!.address }} ({{ client()!.referenceAddress }})</div>
+                  <div class="client-head">
+                    <span class="avatar" aria-hidden="true">{{ clientInitials() }}</span>
+                    <div class="min-w-0">
+                      <div class="nm">{{ client()!.name }} {{ client()!.lastName }}</div>
+                      <div class="d-flex align-items-center gap-2 small">
+                        <span class="text-mono text-muted-2">{{ client()!.identification }}</span>
+                        <app-status-badge [status]="client()!.active ? 'ACT' : 'INA'" [label]="client()!.active ? 'Activo' : 'Inactivo'" />
+                      </div>
                     </div>
-                    <button class="btn btn-sm btn-outline-secondary align-self-start" (click)="clearClient()">Cambiar cliente</button>
                   </div>
-                  <h6 class="mt-3">Contratos</h6>
-                  <div class="table-responsive">
-                    <table class="table table-sm align-middle">
-                      <thead class="table-light"><tr><th>#</th><th>Servicio</th><th>Forma de pago</th><th>Inicio</th><th>Fin</th><th>Estado</th></tr></thead>
-                      <tbody>
-                        @for (k of contracts(); track k.contractId) {
-                          <tr><td>{{ k.contractId }}</td><td>{{ k.serviceName }} ({{ k.speedMbps }} Mbps · {{ k.price | currency: 'USD' }})</td>
-                            <td>{{ k.methodPaymentDescription }}</td><td>{{ k.startDate | date: 'shortDate' }}</td><td>{{ k.endDate | date: 'shortDate' }}</td>
-                            <td><app-status-badge [status]="k.statusId" [label]="k.statusDescription" /></td></tr>
-                        } @empty { <tr><td colspan="6" class="text-muted small">Sin contratos.</td></tr> }
-                      </tbody>
-                    </table>
+                  <div class="client-grid">
+                    <div class="f"><div class="l">Correo</div><div class="v">{{ client()!.email }}</div></div>
+                    <div class="f"><div class="l">Teléfono</div><div class="v text-mono">{{ client()!.phoneNumber }}</div></div>
+                    <div class="f"><div class="l">Contratos vigentes</div><div class="v fw-semibold">{{ activeContracts().length }}</div></div>
+                    <div class="f" style="grid-column: span 2"><div class="l">Dirección</div><div class="v">{{ client()!.address }}</div></div>
+                    <div class="f"><div class="l">Referencia</div><div class="v">{{ client()!.referenceAddress }}</div></div>
                   </div>
                 }
               </div>
-            </div>
+            </section>
 
-            <!-- 4. Procesos -->
+            <!-- 4. Operaciones -->
             @if (client()) {
-              <div class="card border-0 shadow-sm mb-3">
-                <div class="card-header bg-white">
-                  <ul class="nav nav-pills nav-fill flex-wrap gap-1 small">
-                    @for (p of processes; track p.key) {
-                      <li class="nav-item"><button class="nav-link" [class.active]="process() === p.key" (click)="process.set(p.key)">
-                        <i class="bi me-1" [ngClass]="p.icon"></i>{{ p.label }}</button></li>
-                    }
-                  </ul>
+              <section class="panel">
+                <div class="op-tabs" role="tablist" aria-label="Operaciones de caja">
+                  @for (p of processes; track p.key) {
+                    <button class="op-tab" type="button" role="tab" [class.active]="process() === p.key" [attr.aria-selected]="process() === p.key"
+                            (click)="process.set(p.key)">{{ p.label }}</button>
+                  }
                 </div>
-                <div class="card-body">
+                <div class="panel-body" role="tabpanel">
                   @switch (process()) {
                     @case ('hire') {
                       <form class="row g-3" [formGroup]="hireForm" (ngSubmit)="hire()" novalidate>
-                        <div class="col-md-6"><label class="form-label">Servicio *</label>
-                          <select class="form-select" formControlName="serviceId"><option [ngValue]="null">Seleccione…</option>
+                        <div class="col-md-6"><label class="form-label" for="op-service">Servicio<span class="req">*</span></label>
+                          <select id="op-service" class="form-select" formControlName="serviceId"><option [ngValue]="null">Seleccione…</option>
                             @for (s of services(); track s.serviceId) { <option [ngValue]="s.serviceId">{{ s.serviceName }} · {{ s.speedMbps }} Mbps · {{ s.price | currency: 'USD' }}</option> }</select>
                           <app-field-error [control]="hireForm.controls.serviceId" /></div>
-                        <div class="col-md-4"><label class="form-label">Forma de pago *</label>
-                          <select class="form-select" formControlName="methodPaymentId"><option [ngValue]="null">Seleccione…</option>
+                        <div class="col-md-4"><label class="form-label" for="op-method">Forma de pago<span class="req">*</span></label>
+                          <select id="op-method" class="form-select" formControlName="methodPaymentId"><option [ngValue]="null">Seleccione…</option>
                             @for (m of methods(); track m.methodPaymentId) { <option [ngValue]="m.methodPaymentId">{{ m.description }}</option> }</select>
                           <app-field-error [control]="hireForm.controls.methodPaymentId" /></div>
-                        <div class="col-md-2"><label class="form-label">Meses *</label>
-                          <input type="number" class="form-control" formControlName="termMonths" min="1" max="60" />
+                        <div class="col-md-2"><label class="form-label" for="op-months">Plazo (meses)<span class="req">*</span></label>
+                          <input id="op-months" type="number" class="form-control" formControlName="termMonths" min="1" max="60" />
                           <app-field-error [control]="hireForm.controls.termMonths" /></div>
                         @if (selectedService(); as s) {
-                          <div class="col-12 small text-muted">Equipos incluidos: @for (d of s.devices; track d.deviceId) { <span class="badge text-bg-light border me-1">{{ d.deviceName }}</span> }</div>
+                          <div class="col-12">
+                            <div class="op-summary">
+                              <div><div class="l">Plan seleccionado</div><div class="fw-semibold">{{ s.serviceName }} · <span class="speed-pill">{{ s.speedMbps }}<span class="u">Mbps</span></span></div>
+                                <div class="small text-muted-2">Equipos: {{ deviceNames(s) || 'ninguno' }}</div></div>
+                              <div class="text-end"><div class="l">Precio mensual</div><div class="money money-lg">{{ s.price | currency: 'USD' }}</div></div>
+                            </div>
+                          </div>
                         }
                         <div class="col-12 text-end"><button class="btn btn-primary" type="submit">Contratar servicio</button></div>
                       </form>
                     }
                     @case ('payment') {
                       <form class="row g-3" [formGroup]="paymentForm" (ngSubmit)="pay()" novalidate>
-                        <div class="col-md-5"><label class="form-label">Contrato *</label>
-                          <select class="form-select" formControlName="contractId" (change)="suggestAmount()"><option [ngValue]="null">Seleccione…</option>
-                            @for (k of activeContracts(); track k.contractId) { <option [ngValue]="k.contractId">#{{ k.contractId }} · {{ k.serviceName }}</option> }</select>
+                        <div class="col-md-5"><label class="form-label" for="op-pay-contract">Contrato<span class="req">*</span></label>
+                          <select id="op-pay-contract" class="form-select" formControlName="contractId" (change)="suggestAmount()"><option [ngValue]="null">Seleccione…</option>
+                            @for (k of activeContracts(); track k.contractId) { <option [ngValue]="k.contractId">N.º {{ k.contractId }} · {{ k.serviceName }}</option> }</select>
                           <app-field-error [control]="paymentForm.controls.contractId" /></div>
-                        <div class="col-md-3"><label class="form-label">Monto (USD) *</label>
-                          <input type="number" step="0.01" min="0.01" class="form-control" formControlName="amount" />
+                        <div class="col-md-3"><label class="form-label" for="op-amount">Monto (USD)<span class="req">*</span></label>
+                          <input id="op-amount" type="number" step="0.01" min="0.01" class="form-control text-end fw-semibold" formControlName="amount" />
                           <app-field-error [control]="paymentForm.controls.amount" /></div>
-                        <div class="col-md-4"><label class="form-label">Forma de pago</label>
-                          <select class="form-select" formControlName="methodPaymentId"><option [ngValue]="null">La del contrato</option>
+                        <div class="col-md-4"><label class="form-label" for="op-pay-method">Forma de pago</label>
+                          <select id="op-pay-method" class="form-select" formControlName="methodPaymentId"><option [ngValue]="null">La registrada en el contrato</option>
                             @for (m of methods(); track m.methodPaymentId) { <option [ngValue]="m.methodPaymentId">{{ m.description }}</option> }</select></div>
-                        <div class="col-md-8"><label class="form-label">Referencia</label><input class="form-control" formControlName="reference" maxlength="100" /></div>
-                        <div class="col-md-4 d-flex align-items-end justify-content-end"><button class="btn btn-primary" type="submit">Registrar pago</button></div>
+                        <div class="col-md-8"><label class="form-label" for="op-ref">Referencia</label><input id="op-ref" class="form-control" formControlName="reference" maxlength="100" placeholder="Ej.: Mensualidad de diciembre" /></div>
+                        <div class="col-md-4 d-flex align-items-end"><div class="op-summary w-100 py-2"><span class="l">Total a cobrar</span>
+                          <span class="money money-lg">{{ (paymentForm.controls.amount.value ?? 0) | currency: 'USD' }}</span></div></div>
+                        <div class="col-12 text-end"><button class="btn btn-primary" type="submit">Registrar pago</button></div>
                       </form>
                     }
                     @case ('service') {
                       <form class="row g-3" [formGroup]="serviceForm" (ngSubmit)="changeService()" novalidate>
-                        <div class="col-md-6"><label class="form-label">Contrato vigente *</label>
-                          <select class="form-select" formControlName="contractId"><option [ngValue]="null">Seleccione…</option>
-                            @for (k of activeContracts(); track k.contractId) { <option [ngValue]="k.contractId">#{{ k.contractId }} · {{ k.serviceName }} ({{ k.speedMbps }} Mbps)</option> }</select>
+                        <div class="col-md-6"><label class="form-label" for="op-ch-contract">Contrato vigente<span class="req">*</span></label>
+                          <select id="op-ch-contract" class="form-select" formControlName="contractId"><option [ngValue]="null">Seleccione…</option>
+                            @for (k of activeContracts(); track k.contractId) { <option [ngValue]="k.contractId">N.º {{ k.contractId }} · {{ k.serviceName }} ({{ k.speedMbps }} Mbps)</option> }</select>
                           <app-field-error [control]="serviceForm.controls.contractId" /></div>
-                        <div class="col-md-6"><label class="form-label">Nuevo servicio (mayor o menor velocidad) *</label>
-                          <select class="form-select" formControlName="newServiceId"><option [ngValue]="null">Seleccione…</option>
+                        <div class="col-md-6"><label class="form-label" for="op-ch-service">Nuevo servicio<span class="req">*</span></label>
+                          <select id="op-ch-service" class="form-select" formControlName="newServiceId" aria-describedby="op-ch-help"><option [ngValue]="null">Seleccione…</option>
                             @for (s of changeOptions(); track s.serviceId) { <option [ngValue]="s.serviceId">{{ s.serviceName }} · {{ s.speedMbps }} Mbps · {{ s.price | currency: 'USD' }}</option> }</select>
+                          <div class="form-text" id="op-ch-help">Solo planes de mayor o menor velocidad.</div>
                           <app-field-error [control]="serviceForm.controls.newServiceId" /></div>
-                        <div class="col-12 small text-muted">El contrato actual pasará a <strong>Sustituido</strong> y se creará uno nuevo en <strong>Renovación</strong> con la misma fecha de fin.</div>
+                        <div class="col-12"><div class="note"><app-icon name="info" [size]="15" /><span>El contrato actual pasará a <strong>Sustituido</strong> y se creará uno nuevo en <strong>Renovación de servicio</strong> con la misma fecha de fin.</span></div></div>
                         <div class="col-12 text-end"><button class="btn btn-primary" type="submit">Cambiar servicio</button></div>
                       </form>
                     }
                     @case ('method') {
                       <form class="row g-3" [formGroup]="methodForm" (ngSubmit)="changeMethod()" novalidate>
-                        <div class="col-md-6"><label class="form-label">Contrato vigente *</label>
-                          <select class="form-select" formControlName="contractId"><option [ngValue]="null">Seleccione…</option>
-                            @for (k of activeContracts(); track k.contractId) { <option [ngValue]="k.contractId">#{{ k.contractId }} · {{ k.serviceName }} ({{ k.methodPaymentDescription }})</option> }</select>
+                        <div class="col-md-6"><label class="form-label" for="op-m-contract">Contrato vigente<span class="req">*</span></label>
+                          <select id="op-m-contract" class="form-select" formControlName="contractId"><option [ngValue]="null">Seleccione…</option>
+                            @for (k of activeContracts(); track k.contractId) { <option [ngValue]="k.contractId">N.º {{ k.contractId }} · {{ k.serviceName }} ({{ k.methodPaymentDescription }})</option> }</select>
                           <app-field-error [control]="methodForm.controls.contractId" /></div>
-                        <div class="col-md-6"><label class="form-label">Nueva forma de pago *</label>
-                          <select class="form-select" formControlName="methodPaymentId"><option [ngValue]="null">Seleccione…</option>
+                        <div class="col-md-6"><label class="form-label" for="op-m-method">Nueva forma de pago<span class="req">*</span></label>
+                          <select id="op-m-method" class="form-select" formControlName="methodPaymentId"><option [ngValue]="null">Seleccione…</option>
                             @for (m of methods(); track m.methodPaymentId) { <option [ngValue]="m.methodPaymentId">{{ m.description }}</option> }</select>
                           <app-field-error [control]="methodForm.controls.methodPaymentId" /></div>
                         <div class="col-12 text-end"><button class="btn btn-primary" type="submit">Cambiar forma de pago</button></div>
@@ -210,41 +254,69 @@ type Process = 'hire' | 'payment' | 'service' | 'method' | 'cancel' | 'attention
                     }
                     @case ('cancel') {
                       <form class="row g-3" [formGroup]="cancelForm" (ngSubmit)="cancelContract()" novalidate>
-                        <div class="col-md-6"><label class="form-label">Contrato vigente *</label>
-                          <select class="form-select" formControlName="contractId"><option [ngValue]="null">Seleccione…</option>
-                            @for (k of activeContracts(); track k.contractId) { <option [ngValue]="k.contractId">#{{ k.contractId }} · {{ k.serviceName }}</option> }</select>
+                        <div class="col-md-6"><label class="form-label" for="op-c-contract">Contrato vigente<span class="req">*</span></label>
+                          <select id="op-c-contract" class="form-select" formControlName="contractId"><option [ngValue]="null">Seleccione…</option>
+                            @for (k of activeContracts(); track k.contractId) { <option [ngValue]="k.contractId">N.º {{ k.contractId }} · {{ k.serviceName }}</option> }</select>
                           <app-field-error [control]="cancelForm.controls.contractId" /></div>
-                        <div class="col-md-6"><label class="form-label">Motivo</label><input class="form-control" formControlName="reason" maxlength="300" /></div>
+                        <div class="col-md-6"><label class="form-label" for="op-c-reason">Motivo</label><input id="op-c-reason" class="form-control" formControlName="reason" maxlength="300" placeholder="Ej.: Cambio de domicilio" /></div>
+                        <div class="col-12"><div class="note note-danger"><app-icon name="alert" [size]="15" /><span>La cancelación actualiza el estado del contrato y fija la fecha de fin en la fecha actual. Esta operación no se puede deshacer.</span></div></div>
                         <div class="col-12 text-end"><button class="btn btn-danger" type="submit">Cancelar contrato</button></div>
                       </form>
                     }
                     @case ('attention') {
                       <form [formGroup]="attentionForm" (ngSubmit)="registerAttention()" novalidate>
-                        <label class="form-label">Detalle de la atención *</label>
-                        <textarea class="form-control" rows="3" formControlName="detail" maxlength="500"></textarea>
-                        <app-field-error [control]="attentionForm.controls.detail" />
+                        <label class="form-label" for="op-detail">Detalle de la atención<span class="req">*</span></label>
+                        <textarea id="op-detail" class="form-control" rows="3" formControlName="detail" maxlength="500" placeholder="Describa la consulta o el trámite realizado"></textarea>
+                        <div class="d-flex justify-content-between"><app-field-error [control]="attentionForm.controls.detail" />
+                          <span class="form-text ms-auto">{{ attentionForm.controls.detail.value.length }}/500</span></div>
                         <div class="text-end mt-3"><button class="btn btn-primary" type="submit">Registrar atención</button></div>
                       </form>
                     }
                   }
                 </div>
-              </div>
+              </section>
             }
-
-            <!-- Historial del turno -->
-            <div class="card border-0 shadow-sm">
-              <div class="card-header bg-white fw-semibold">Atenciones registradas en el turno</div>
-              <ul class="list-group list-group-flush">
-                @for (a of attentions(); track a.attentionId) {
-                  <li class="list-group-item small"><span class="badge text-bg-dark me-2">{{ a.attentionTypeId }}</span>{{ a.detail }}
-                    <span class="text-muted float-end">{{ a.attentionDate | date: 'shortTime' }}</span></li>
-                } @empty { <li class="list-group-item small text-muted">Aún no se registran atenciones.</li> }
-              </ul>
-            </div>
           } @else {
-            <div class="card border-0 shadow-sm"><div class="card-body text-center text-muted py-5">
-              <i class="bi bi-hand-index fs-1"></i><p class="mt-2 mb-0">Llame un turno de la lista para iniciar la atención.</p></div></div>
+            <section class="panel">
+              <app-empty-state icon="queue" title="Sin turno en atención" message="Llame un turno de la cola para iniciar la atención." />
+            </section>
           }
+        </div>
+
+        <!-- Contratos e historial -->
+        <div class="ws-col ws-side">
+          <section class="panel">
+            <div class="panel-header"><h2 class="panel-title">Contratos del cliente</h2><span class="count-badge">{{ contracts().length }}</span></div>
+            @if (client()) {
+              <div class="contract-list">
+                @for (k of contracts(); track k.contractId) {
+                  <div class="contract-item" [ngClass]="contractClass(k.statusId)">
+                    <div class="top">
+                      <div>
+                        <div class="svc">{{ k.serviceName }} <span class="text-muted-2 fw-normal">· {{ k.speedMbps }} Mbps</span></div>
+                        <div class="meta">N.º {{ k.contractId }} · {{ k.methodPaymentDescription }}</div>
+                      </div>
+                      <div class="price">{{ k.price | currency: 'USD' }}</div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mt-2">
+                      <app-status-badge [status]="k.statusId" [label]="k.statusDescription" />
+                      <span class="meta">{{ k.startDate | date: 'dd/MM/yy' }} – {{ k.endDate | date: 'dd/MM/yy' }}</span>
+                    </div>
+                  </div>
+                } @empty { <app-empty-state icon="receipt" title="Sin contratos" message="El cliente aún no tiene contratos." /> }
+              </div>
+            } @else {
+              <app-empty-state icon="receipt" title="Sin cliente seleccionado" message="Busque al cliente para ver sus contratos." />
+            }
+          </section>
+          <section class="panel">
+            <div class="panel-header"><h2 class="panel-title">Historial del turno</h2><span class="count-badge">{{ attentions().length }}</span></div>
+            <ul class="history" aria-label="Atenciones registradas en el turno">
+              @for (a of attentions(); track a.attentionId) {
+                <li><span class="code">{{ a.attentionTypeId }}</span><span>{{ a.detail }}</span><span class="time">{{ a.attentionDate | date: 'shortTime' }} · {{ a.attentionTypeDescription }}</span></li>
+              } @empty { <li class="d-block"><app-empty-state title="Sin atenciones" message="Aún no se registran atenciones en este turno." /></li> }
+            </ul>
+          </section>
         </div>
       </div>
     }`,
@@ -260,17 +332,18 @@ export class CashProcessComponent implements OnInit, OnDestroy {
   private catalogs = inject(CatalogsApi);
   private auth = inject(AuthService);
   private toast = inject(ToastService);
+  private confirm = inject(ConfirmService);
   private fb = inject(FormBuilder);
   private refresh?: Subscription;
   @ViewChild(ClientFormComponent) clientForm?: ClientFormComponent;
 
-  readonly processes: { key: Process; label: string; icon: string }[] = [
-    { key: 'hire', label: 'Contratar', icon: 'bi-file-earmark-plus' },
-    { key: 'payment', label: 'Pago', icon: 'bi-cash' },
-    { key: 'service', label: 'Cambio de servicio', icon: 'bi-arrow-left-right' },
-    { key: 'method', label: 'Forma de pago', icon: 'bi-credit-card' },
-    { key: 'cancel', label: 'Cancelación', icon: 'bi-x-octagon' },
-    { key: 'attention', label: 'Atención general', icon: 'bi-chat-dots' },
+  readonly processes: { key: Process; label: string }[] = [
+    { key: 'hire', label: 'Contratar' },
+    { key: 'payment', label: 'Pago' },
+    { key: 'service', label: 'Cambio de servicio' },
+    { key: 'method', label: 'Forma de pago' },
+    { key: 'cancel', label: 'Cancelación' },
+    { key: 'attention', label: 'Atención general' },
   ];
 
   readonly me = computed(() => this.auth.user()?.username ?? '');
@@ -278,6 +351,7 @@ export class CashProcessComponent implements OnInit, OnDestroy {
   readonly session = signal<CashSession | null>(null);
   readonly queue = signal<Turn[]>([]);
   readonly current = computed(() => this.queue().find(t => t.statusId === 'EAT' && t.cashierUsername === this.me()) ?? null);
+  readonly pendingCount = computed(() => this.queue().filter(t => t.statusId === 'PEN').length);
   readonly client = signal<Client | null>(null);
   readonly notFound = signal(false);
   readonly busy = signal(false);
@@ -287,6 +361,10 @@ export class CashProcessComponent implements OnInit, OnDestroy {
   readonly services = signal<InternetService[]>([]);
   readonly methods = signal<MethodPayment[]>([]);
   readonly process = signal<Process>('hire');
+  readonly clientInitials = computed(() => {
+    const c = this.client();
+    return c ? `${c.name[0] ?? ''}${c.lastName[0] ?? ''}`.toUpperCase() : '';
+  });
 
   searchForm = this.fb.nonNullable.group({ identification: ['', [Validators.required, AppValidators.identification]] });
   hireForm = this.fb.group({
@@ -329,6 +407,16 @@ export class CashProcessComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void { this.refresh?.unsubscribe(); }
 
+  contractClass(statusId: string): string {
+    switch (statusId) {
+      case 'VIG': return 'is-active';
+      case 'REN': return 'is-renewal';
+      case 'SUS': return 'is-replaced';
+      case 'CAN': return 'is-cancelled';
+      default: return '';
+    }
+  }
+
   // ----- Caja -----
   loadCashes(): void { this.cashesApi.mine().subscribe(c => this.myCashes.set(c)); }
 
@@ -339,9 +427,14 @@ export class CashProcessComponent implements OnInit, OnDestroy {
     });
   }
 
-  closeCash(): void {
+  async closeCash(): Promise<void> {
     const s = this.session();
-    if (!s || !confirm('¿Cerrar la caja? Otro cajero asignado podrá operarla.')) return;
+    if (!s) return;
+    const ok = await this.confirm.ask({
+      title: 'Cerrar caja', message: `Se cerrará ${s.cashDescription}. Otro cajero asignado podrá operarla.`,
+      confirmText: 'Cerrar caja', tone: 'warning',
+    });
+    if (!ok) return;
     this.cashesApi.close(s.cashId).subscribe(() => {
       this.toast.success('Caja cerrada.');
       this.refresh?.unsubscribe();
@@ -388,8 +481,12 @@ export class CashProcessComponent implements OnInit, OnDestroy {
     });
   }
 
-  cancelTurn(t: Turn): void {
-    if (!confirm(`¿Anular el turno ${t.description}?`)) return;
+  async cancelTurn(t: Turn): Promise<void> {
+    const ok = await this.confirm.ask({
+      title: 'Anular turno', message: `El turno ${t.description} se marcará como anulado porque el cliente no se presentó.`,
+      confirmText: 'Anular turno', tone: 'warning',
+    });
+    if (!ok) return;
     this.turnsApi.cancel(t.turnId).subscribe(() => {
       this.toast.warning(`Turno ${t.description} anulado.`);
       this.clearClient();
@@ -460,6 +557,8 @@ export class CashProcessComponent implements OnInit, OnDestroy {
       .subscribe(k => { this.hireForm.reset({ serviceId: null, methodPaymentId: null, termMonths: 12 }); this.done(`Contrato #${k.contractId} creado.`); });
   }
 
+  deviceNames(s: InternetService): string { return s.devices.map(d => d.deviceName).join(', '); }
+
   suggestAmount(): void {
     const k = this.contracts().find(c => c.contractId === this.paymentForm.controls.contractId.value);
     if (k) this.paymentForm.controls.amount.setValue(k.price);
@@ -474,11 +573,17 @@ export class CashProcessComponent implements OnInit, OnDestroy {
       .subscribe(p => { this.paymentForm.reset({ contractId: null, amount: null, methodPaymentId: null, reference: '' }); this.done(`Pago de ${p.amount.toFixed(2)} USD registrado.`); });
   }
 
-  changeService(): void {
+  async changeService(): Promise<void> {
     const t = this.current();
     this.serviceForm.markAllAsTouched();
     if (!t || this.serviceForm.invalid) return;
     const v = this.serviceForm.getRawValue();
+    const target = this.services().find(s => s.serviceId === v.newServiceId);
+    const ok = await this.confirm.ask({
+      title: 'Cambiar servicio', message: `El contrato N.º ${v.contractId} quedará sustituido y se creará uno nuevo con ${target?.serviceName ?? 'el plan seleccionado'}.`,
+      confirmText: 'Cambiar servicio', tone: 'primary',
+    });
+    if (!ok) return;
     this.contractsApi.changeService(v.contractId!, t.turnId, v.newServiceId!)
       .subscribe(k => { this.serviceForm.reset(); this.done(`Servicio cambiado. Nuevo contrato #${k.contractId} en renovación.`); });
   }
@@ -492,12 +597,16 @@ export class CashProcessComponent implements OnInit, OnDestroy {
       .subscribe(() => { this.methodForm.reset(); this.done('Forma de pago actualizada.'); });
   }
 
-  cancelContract(): void {
+  async cancelContract(): Promise<void> {
     const t = this.current();
     this.cancelForm.markAllAsTouched();
     if (!t || this.cancelForm.invalid) return;
-    if (!confirm('¿Confirma la cancelación del contrato?')) return;
     const v = this.cancelForm.getRawValue();
+    const ok = await this.confirm.ask({
+      title: 'Cancelar contrato', message: `El contrato N.º ${v.contractId} pasará a Cancelado y su fecha de fin será hoy. Esta operación no se puede deshacer.`,
+      confirmText: 'Cancelar contrato', cancelText: 'Volver', tone: 'danger',
+    });
+    if (!ok) return;
     this.contractsApi.cancel(v.contractId!, t.turnId, v.reason?.trim() || null)
       .subscribe(() => { this.cancelForm.reset({ contractId: null, reason: '' }); this.done('Contrato cancelado.'); });
   }

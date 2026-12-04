@@ -1,0 +1,60 @@
+OK   Login: validación previa (campos vacíos no consumen el servicio) — 0 peticiones; mensajes: Este campo es obligatorio. | Este campo es obligatorio.
+OK   Login: contraseña incorrecta muestra el mensaje genérico (sin enumeración) — Usuario o contraseña incorrectos. Tras 3 intentos fallidos la cuenta se bloquea;
+OK   Rutas protegidas: sin sesión /home redirige al login
+OK   Admin: login, bienvenida y menú desde la BD — Inicio, Dashboard, Usuarios, Cajas, Servicios, Catálogos
+OK   Admin: dashboard con indicadores (usuarios y operaciones)
+OK   Admin: dashboard con filtro de fechas (desde/hasta) — operaciones 2026-01-01 → 2026-12-31: 20 cajas, 55 cajeros, 15 gestores
+OK   Admin: crea gestor y dos cajeros desde el formulario (quedan activos) — e2egest940604:ACT, e2ecaja940604:ACT, e2ecajb940604:ACT
+OK   Admin: validaciones del formulario de usuario (username sin número) bloquean el envío — Entre 8 y 20 caracteres, con letras y al menos un número, sin caracteres especiales. | Este campo es obligatorio. | Este campo es obligatori
+OK   Admin: carga masiva de usuarios (.csv) con filas válidas e inválidas — filas=3, creadas=2, errores=1
+OK   Admin: cambia estado de un usuario (INA y de nuevo ACT) — estado ACT→INA→ACT desde el selector de la fila (con notificación de éxito) y edición del nombre por el formulario
+OK   Admin: crea caja desde la interfaz
+OK   Indicador de carga visible mientras la API responde (respuesta demorada 1,5 s) — «Procesando…» visible y oculto al terminar
+OK   Admin: crea dos servicios (10 y 50 Mbps) con equipos
+OK   Admin: catálogos (alta de forma de pago con edición en línea)
+OK   Admin: cierra sesión
+OK   Gestor: login, menú de su rol y bienvenida — Inicio, Asignación de cajas, Turnos, Usuarios
+OK   Gestor: asigna dos cajeros a la caja (máximo 2) — cajeros asignados=2
+OK   Gestor: genera turnos AC y PS (código XX0000 por tipo) — AC0002, PS0002
+OK   Gestor: registra un cajero que queda pendiente de aprobación
+OK   Gestor: la bienvenida muestra sus usuarios pendientes de aprobación — e2epend940604 listado
+OK   Gestor: no puede entrar a rutas de administrador ni de cajero — rutas redirigidas a /home; API contratos → 403
+OK   Pendiente no puede iniciar sesión hasta ser aprobado (403 con contraseña correcta) — El usuario está pendiente de aprobación por un administrador.
+OK   Admin: aprueba al pendiente desde la bienvenida
+OK   Cajero: login; no ve opciones de otros roles — Inicio, Procesos de caja, Clientes
+OK   Cajero: abre la caja (uso exclusivo) y llama el turno AC — AC0002
+OK   Cajero 2 no puede abrir la misma caja mientras el cajero 1 la opera (409) — La caja está siendo operada por el usuario e2ecaja940604. Intente cuando la libere.
+OK   Cajero: busca por identificación (no existe) y registra al cliente
+OK   Cajero: un segundo registro con la misma identificación es rechazado — Ya existe un cliente registrado con esa identificación.
+OK   Cajero: contrata el servicio de 10 Mbps (VIG) — contrato 15, fin 2027-12-04
+OK   Cajero: registra un pago (monto del plan) — pago 19.9
+OK   Cajero: cambio de servicio a 50 Mbps (SUS → REN con la misma fecha fin) — 15 SUS → 16 REN, fin 2027-12-04
+OK   Cajero: cambio de forma de pago
+OK   Cajero: atención general
+OK   Cajero: cancelación de contrato (CAN y fecha fin actualizada)
+OK   Cajero: finaliza el turno y anula el siguiente (no se presentó)
+OK   Cajero: cierra la caja; ahora el cajero 2 sí puede abrirla
+OK   Cajero: la bienvenida muestra los turnos atendidos hoy (= API / fn_turns_attended) — 1 turno(s) · Turnos atendidos por usted hoy
+OK   Cajero: mantenimiento de clientes, edición, estado y carga masiva (.csv) — edición 200, interruptor de estado Inactivo/Activo 200 con notificación, carga: creadas=1, errores=1
+OK   XSS almacenado: nombres con HTML/JS se muestran como texto y no se ejecutan — window.__xss indefinido, sin <img> inyectado, texto literal visible
+OK   Cajero: no puede entrar a /dashboard ni /admin/users
+OK   Cajero: cierra sesión; el token queda revocado
+OK   Recuperación: solicitud, correo en Mailpit, nueva contraseña y login — correo recibido, contraseña cambiada, login OK, token de un solo uso (400 al reutilizar)
+OK   Swagger a través de nginx: interfaz y 85 operaciones — 85 operaciones
+OK   Responsive admin 1920×1080: login y 6 pantallas sin desplazamiento horizontal — 6 pantallas OK
+OK   Responsive admin 1366×768: login y 6 pantallas sin desplazamiento horizontal — 6 pantallas OK
+OK   Responsive admin 1024×768: login y 6 pantallas sin desplazamiento horizontal — 6 pantallas OK
+OK   Responsive admin 768×1024: login y 6 pantallas sin desplazamiento horizontal — 6 pantallas OK
+OK   Responsive admin 390×844: login y 6 pantallas sin desplazamiento horizontal — 6 pantallas OK
+OK   Responsive manager 1920×1080: login y 4 pantallas sin desplazamiento horizontal — 4 pantallas OK
+OK   Responsive manager 1366×768: login y 4 pantallas sin desplazamiento horizontal — 4 pantallas OK
+OK   Responsive manager 1024×768: login y 4 pantallas sin desplazamiento horizontal — 4 pantallas OK
+OK   Responsive manager 768×1024: login y 4 pantallas sin desplazamiento horizontal — 4 pantallas OK
+OK   Responsive manager 390×844: login y 4 pantallas sin desplazamiento horizontal — 4 pantallas OK
+OK   Responsive cashier 1920×1080: login y 3 pantallas sin desplazamiento horizontal — 3 pantallas OK
+OK   Responsive cashier 1366×768: login y 3 pantallas sin desplazamiento horizontal — 3 pantallas OK
+OK   Responsive cashier 1024×768: login y 3 pantallas sin desplazamiento horizontal — 3 pantallas OK
+OK   Responsive cashier 768×1024: login y 3 pantallas sin desplazamiento horizontal — 3 pantallas OK
+OK   Responsive cashier 390×844: login y 3 pantallas sin desplazamiento horizontal — 3 pantallas OK
+
+=== E2E full: 58/58 pasos OK · errores de consola inesperados: 0 (esperados por pruebas negativas: 8) · respuestas 5xx: 0

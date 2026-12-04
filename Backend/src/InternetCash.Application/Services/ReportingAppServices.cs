@@ -111,7 +111,10 @@ public class DashboardAppService
         if (from > to) throw new ValidationException("from", "La fecha inicial no puede ser mayor a la final.");
         var (fromUtc, toUtc) = _clock.RangeUtc(from, to);
 
-        var turns = _db.Turns.AsNoTracking().IgnoreQueryFilters().Where(t => t.TurnDate >= from && t.TurnDate <= to);
+        // Sin IgnoreQueryFilters: en EF Core se aplica a TODA la consulta que compone este IQueryable, lo que hacía
+        // contar cajas y cajeros eliminados y pagos/contratos/atenciones anulados. Los turnos eliminados no se cuentan
+        // (igual que en fn_turns_attended).
+        var turns = _db.Turns.AsNoTracking().Where(t => t.TurnDate >= from && t.TurnDate <= to);
 
         var cashes = await _db.Cashes.AsNoTracking().OrderBy(c => c.CashDescription)
             .Select(c => new CashIndicatorDto(
@@ -134,13 +137,23 @@ public class DashboardAppService
                     .Sum(p => (decimal?)p.Amount) ?? 0))
             .ToListAsync(ct);
 
-        var managers = await _db.Users.AsNoTracking().Where(u => u.RolId == Roles.ManagerId).OrderBy(u => u.Username)
+        // Usuarios creados por cada gestor: incluye los rechazados (eliminados lógicamente); consulta independiente
+        // para que IgnoreQueryFilters no afecte al resto de indicadores.
+        var usersCreated = await _db.Users.IgnoreQueryFilters()
+            .Where(x => x.UserCreate != null && x.CreationDate >= fromUtc && x.CreationDate < toUtc)
+            .GroupBy(x => x.UserCreate!.Value)
+            .Select(g => new { UserId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.UserId, x => x.Count, ct);
+
+        var managers = (await _db.Users.AsNoTracking().Where(u => u.RolId == Roles.ManagerId).OrderBy(u => u.Username)
             .Select(u => new ManagerIndicatorDto(
                 u.UserId, u.Username,
                 turns.Count(t => t.UserGestorId == u.UserId),
                 turns.Count(t => t.UserGestorId == u.UserId && t.StatusId == TurnStatuses.Attended),
-                _db.Users.IgnoreQueryFilters().Count(x => x.UserCreate == u.UserId && x.CreationDate >= fromUtc && x.CreationDate < toUtc)))
-            .ToListAsync(ct);
+                0))
+            .ToListAsync(ct))
+            .Select(m => m with { UsersCreated = usersCreated.GetValueOrDefault(m.UserId) })
+            .ToList();
 
         var byType = await turns.GroupBy(t => new { t.AttentionTypeId, t.AttentionType!.Description })
             .Select(g => new CountItem(g.Key.AttentionTypeId, g.Key.Description, g.Count()))

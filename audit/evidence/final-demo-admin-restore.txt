@@ -1,0 +1,4 @@
+1) solicitud de recuperación: 200
+2) correo recibido en Mailpit demo: true
+3) restablecimiento a la contraseña documentada: 200
+4) estado en BD|admin2025|ACT|0

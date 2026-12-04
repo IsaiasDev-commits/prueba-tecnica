@@ -13,6 +13,13 @@ const RUN = String(Date.now()).slice(-6);
 const PASS = 'Clave2025X';
 let failures = 0;
 
+// Salvaguarda: esta suite crea usuarios, bloquea cuentas y restablece contraseñas. Solo se ejecuta contra entornos
+// AISLADOS; nunca contra desarrollo (:5000) ni demostración (:5100), salvo ALLOW_SHARED_ENV=1 explícito.
+if (/:(5000|5100)(\/|$)/.test(API) && process.env.ALLOW_SHARED_ENV !== '1') {
+  console.error(`Abortado: ${API} es un entorno compartido (desarrollo/demostración). Use un entorno aislado (p. ej. audit/final.env).`);
+  process.exit(2);
+}
+
 function check(name, condition, detail = '') {
   console.log(`${condition ? 'OK  ' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`);
   if (!condition) failures++;

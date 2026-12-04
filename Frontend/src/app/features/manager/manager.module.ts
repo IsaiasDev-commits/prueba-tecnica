@@ -5,7 +5,8 @@ import { RouterModule, Routes } from '@angular/router';
 import { Cash, CatalogItem, ROLE_IDS, Turn, User } from '../../core/models/models';
 import { CashesApi, CatalogsApi, TurnsApi, UsersApi } from '../../core/services/api.services';
 import { ToastService } from '../../core/services/core.services';
-import { UserFormComponent, applyServerErrors } from '../../shared/components/shared-components';
+import { UserFormComponent, applyServerErrors, pageOf } from '../../shared/components/shared-components';
+import { ConfirmService } from '../../shared/components/ui-components';
 import { SharedModule } from '../../shared/shared.module';
 
 function today(): string {
@@ -13,60 +14,110 @@ function today(): string {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
 
+function initials(name: string): string {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]!.toUpperCase()).join('');
+}
+
 // ======================= Asignación de cajeros a cajas =======================
 @Component({
   selector: 'app-manager-cashes',
   standalone: false,
   template: `
-    <h1 class="h4 mb-1"><i class="bi bi-person-badge me-2"></i>Asignación de cajeros a cajas</h1>
-    <p class="text-muted small">Cada caja admite un máximo de 2 cajeros; solo uno puede operarla a la vez.</p>
-    <div class="row g-3">
-      @for (c of cashes(); track c.cashId) {
-        <div class="col-md-6 col-xl-4">
-          <div class="card border-0 shadow-sm h-100">
-            <div class="card-header bg-white d-flex justify-content-between align-items-center">
-              <span class="fw-semibold">{{ c.cashDescription }}</span>
-              <span class="badge" [ngClass]="c.users.length >= 2 ? 'text-bg-secondary' : 'text-bg-success'">{{ c.users.length }}/2</span>
-            </div>
-            <div class="card-body">
-              @if (!c.active) { <div class="alert alert-secondary py-1 small">Caja inactiva</div> }
-              @if (c.sessionUsername) { <div class="small mb-2"><i class="bi bi-circle-fill text-success me-1"></i>En uso por <strong>{{ c.sessionUsername }}</strong></div> }
-              <ul class="list-group list-group-flush mb-3">
-                @for (u of c.users; track u.userId) {
-                  <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-                    <span><i class="bi bi-person me-1"></i>{{ u.fullName }} <span class="text-muted small">({{ u.username }})</span></span>
-                    <button class="btn btn-sm btn-outline-danger" title="Quitar" (click)="unassign(c, u.userId)"><i class="bi bi-x-lg"></i></button>
-                  </li>
-                } @empty { <li class="list-group-item px-0 text-muted small">Sin cajeros asignados</li> }
-              </ul>
-              @if (c.active && c.users.length < 2) {
-                <div class="input-group input-group-sm">
-                  <select class="form-select" #sel (change)="0">
-                    <option value="">Seleccione un cajero…</option>
-                    @for (u of available(c); track u.userId) { <option [value]="u.userId">{{ u.fullName }} ({{ u.username }})</option> }
-                  </select>
-                  <button class="btn btn-primary" [disabled]="!sel.value" (click)="assign(c, +sel.value); sel.value = ''">Asignar</button>
-                </div>
-              }
-            </div>
-          </div>
+    <header class="page-header">
+      <div>
+        <div class="eyebrow">Gestión</div>
+        <h1 class="page-title">Asignación de cajas</h1>
+        <p class="page-subtitle">Cada caja admite un máximo de 2 cajeros asignados; solo uno puede operarla a la vez.</p>
+      </div>
+    </header>
+
+    <div class="kpi-grid">
+      <app-kpi tone="blue" label="Cajas activas" [value]="summary().active" />
+      <app-kpi tone="green" label="Con cupo disponible" [value]="summary().withSlots" hint="Menos de 2 cajeros" />
+      <app-kpi tone="amber" label="Sin cajeros asignados" [value]="summary().empty" hint="No pueden recibir turnos" />
+      <app-kpi tone="teal" label="En operación" [value]="summary().operating" />
+    </div>
+
+    <section class="panel">
+      @if (!loaded()) { <app-skeleton [rows]="6" /> } @else {
+        <div class="table-responsive">
+          <table class="table data-table table-stack">
+            <thead><tr><th>Caja</th><th>Capacidad</th><th>Cajeros asignados</th><th style="min-width: 300px">Asignar cajero</th></tr></thead>
+            <tbody>
+              @for (c of cashes(); track c.cashId) {
+                <tr class="cash-row">
+                  <td data-label="Caja">
+                    <span class="fw-semibold d-block">{{ c.cashDescription }}</span>
+                    @if (!c.active) { <span class="status status-neutral">Inactiva</span> }
+                    @else if (c.sessionUsername) { <span class="status status-teal">En operación</span> }
+                    @else { <span class="status status-success">Disponible</span> }
+                  </td>
+                  <td data-label="Capacidad">
+                    <span class="capacity" [class.full]="c.users.length >= 2" [attr.aria-label]="c.users.length + ' de 2 cupos ocupados'">
+                      <span class="slot" [class.on]="c.users.length >= 1"></span><span class="slot" [class.on]="c.users.length >= 2"></span>{{ c.users.length }}/2
+                    </span>
+                  </td>
+                  <td data-label="Cajeros asignados">
+                    <div class="d-grid gap-1">
+                      @for (u of c.users; track u.userId) {
+                        <div class="d-flex align-items-center justify-content-between gap-2">
+                          <span class="person-chip" [class.is-operating]="u.userId === c.sessionUserId">
+                            <span class="avatar" aria-hidden="true">{{ ini(u.fullName) }}</span>{{ u.fullName }}
+                            <span class="text-muted-2">({{ u.username }})</span>
+                            @if (u.userId === c.sessionUserId) { <span class="small fw-semibold" style="color: #0F766E">· Operando</span> }
+                          </span>
+                          <button class="btn btn-sm btn-ghost-danger" (click)="unassign(c, u.userId, u.fullName)">Quitar</button>
+                        </div>
+                      } @empty { <span class="text-muted-2">Sin cajeros asignados</span> }
+                    </div>
+                  </td>
+                  <td data-label="Asignar cajero">
+                    @if (c.active && c.users.length < 2) {
+                      <div class="input-group input-group-sm">
+                        <select class="form-select" #sel (change)="0" [attr.aria-label]="'Cajero para ' + c.cashDescription">
+                          <option value="">Seleccione un cajero…</option>
+                          @for (u of available(c); track u.userId) { <option [value]="u.userId">{{ u.fullName }} ({{ u.username }})</option> }
+                        </select>
+                        <button class="btn btn-primary" [disabled]="!sel.value" (click)="assign(c, +sel.value); sel.value = ''">Asignar</button>
+                      </div>
+                    } @else {
+                      <span class="text-muted-2 small">{{ c.active ? 'Sin cupos disponibles' : 'Caja inactiva' }}</span>
+                    }
+                  </td>
+                </tr>
+              } @empty { <tr class="empty-row"><td colspan="4"><app-empty-state title="Sin cajas" message="No hay cajas registradas." /></td></tr> }
+            </tbody>
+          </table>
         </div>
-      } @empty { <p class="text-muted">No hay cajas registradas.</p> }
-    </div>`,
+      }
+    </section>`,
 })
 export class ManagerCashesComponent implements OnInit {
   private cashesApi = inject(CashesApi);
   private usersApi = inject(UsersApi);
   private toast = inject(ToastService);
+  private confirm = inject(ConfirmService);
   readonly cashes = signal<Cash[]>([]);
   readonly cashiers = signal<User[]>([]);
+  readonly loaded = signal(false);
+
+  readonly summary = computed(() => {
+    const active = this.cashes().filter(c => c.active);
+    return {
+      active: active.length,
+      withSlots: active.filter(c => c.users.length < 2).length,
+      empty: active.filter(c => c.users.length === 0).length,
+      operating: active.filter(c => c.sessionUsername).length,
+    };
+  });
 
   ngOnInit(): void {
     this.load();
     this.usersApi.list({ rolId: ROLE_IDS.cashier, statusId: 'ACT' }).subscribe(u => this.cashiers.set(u));
   }
 
-  load(): void { this.cashesApi.list().subscribe(c => this.cashes.set(c)); }
+  load(): void { this.cashesApi.list().subscribe(c => { this.cashes.set(c); this.loaded.set(true); }); }
+  ini(name: string): string { return initials(name); }
 
   available(c: Cash): User[] {
     const assigned = new Set(c.users.map(u => u.userId));
@@ -81,8 +132,8 @@ export class ManagerCashesComponent implements OnInit {
     });
   }
 
-  unassign(c: Cash, userId: number): void {
-    if (!confirm('¿Quitar al cajero de la caja?')) return;
+  async unassign(c: Cash, userId: number, name: string): Promise<void> {
+    if (!(await this.confirm.ask({ title: 'Quitar cajero', message: `${name} dejará de estar asignado a ${c.cashDescription}.`, confirmText: 'Quitar', tone: 'warning' }))) return;
     this.cashesApi.unassign(c.cashId, userId).subscribe(() => { this.toast.success('Cajero desasignado.'); this.load(); });
   }
 }
@@ -92,81 +143,102 @@ export class ManagerCashesComponent implements OnInit {
   selector: 'app-manager-turns',
   standalone: false,
   template: `
-    <h1 class="h4 mb-3"><i class="bi bi-ticket-perforated me-2"></i>Asignación de turnos</h1>
-    <div class="row g-4">
-      <div class="col-lg-4">
-        <div class="card border-0 shadow-sm">
-          <div class="card-header bg-white fw-semibold">Nuevo turno</div>
-          <div class="card-body">
+    <header class="page-header">
+      <div>
+        <div class="eyebrow">Gestión</div>
+        <h1 class="page-title">Turnos</h1>
+        <p class="page-subtitle">Asignación de turnos por caja. El código se genera según el tipo de atención (AC0001, PS0001…).</p>
+      </div>
+    </header>
+    <div class="row g-3">
+      <div class="col-xxl-3 col-xl-4">
+        <section class="panel">
+          <div class="panel-header"><h2 class="panel-title">Generar turno</h2></div>
+          <div class="panel-body">
             <form [formGroup]="form" (ngSubmit)="create()" novalidate>
               <div class="mb-3">
-                <label class="form-label">Caja *</label>
-                <select class="form-select" formControlName="cashId" [class.is-invalid]="form.controls.cashId.invalid && form.controls.cashId.touched">
+                <label class="form-label" for="t-cash">Caja<span class="req">*</span></label>
+                <select id="t-cash" class="form-select" formControlName="cashId" aria-describedby="t-cash-help"
+                        [class.is-invalid]="form.controls.cashId.invalid && form.controls.cashId.touched">
                   <option [ngValue]="null">Seleccione…</option>
                   @for (c of activeCashes(); track c.cashId) { <option [ngValue]="c.cashId">{{ c.cashDescription }} ({{ c.users.length }} cajero/s)</option> }
                 </select>
+                <div class="form-text" id="t-cash-help">Solo cajas activas con cajeros asignados.</div>
                 <app-field-error [control]="form.controls.cashId" />
               </div>
               <div class="mb-3">
-                <label class="form-label">Tipo de atención *</label>
-                <select class="form-select" formControlName="attentionTypeId" [class.is-invalid]="form.controls.attentionTypeId.invalid && form.controls.attentionTypeId.touched">
+                <label class="form-label" for="t-type">Tipo de atención<span class="req">*</span></label>
+                <select id="t-type" class="form-select" formControlName="attentionTypeId" [class.is-invalid]="form.controls.attentionTypeId.invalid && form.controls.attentionTypeId.touched">
                   <option [ngValue]="null">Seleccione…</option>
                   @for (t of types(); track t.id) { <option [ngValue]="t.id">{{ t.id }} – {{ t.description }}</option> }
                 </select>
                 <app-field-error [control]="form.controls.attentionTypeId" />
               </div>
-              <button class="btn btn-primary w-100" type="submit"><i class="bi bi-plus-circle me-1"></i>Generar turno</button>
+              <button class="btn btn-primary w-100" type="submit">Generar turno</button>
             </form>
             @if (last(); as t) {
-              <div class="turn-ticket text-center mt-4 p-3 rounded-3">
-                <div class="small text-muted">Turno generado</div>
-                <div class="display-5 fw-bold">{{ t.description }}</div>
-                <div>{{ t.attentionTypeDescription }} · {{ t.cashDescription }}</div>
+              <div class="ticket mt-3 fade-in" role="status" aria-live="polite">
+                <div class="d-flex justify-content-between align-items-start">
+                  <span class="small text-muted-2">Turno generado</span>
+                  <span class="small text-muted-2">{{ t.date | date: 'shortTime' }}</span>
+                </div>
+                <div class="ticket-code">{{ t.description }}</div>
+                <div class="small fw-medium">{{ t.attentionTypeDescription }}</div>
+                <div class="small text-muted-2">{{ t.cashDescription }}</div>
               </div>
             }
           </div>
-        </div>
+        </section>
       </div>
-      <div class="col-lg-8">
-        <div class="card border-0 shadow-sm">
-          <div class="card-header bg-white">
-            <form class="row g-2 align-items-end" [formGroup]="filter" (ngSubmit)="load()">
-              <div class="col-sm-3"><label class="form-label small mb-0">Fecha</label><input type="date" class="form-control form-control-sm" formControlName="date" /></div>
-              <div class="col-sm-3"><label class="form-label small mb-0">Caja</label>
-                <select class="form-select form-select-sm" formControlName="cashId"><option [ngValue]="null">Todas</option>
-                  @for (c of cashes(); track c.cashId) { <option [ngValue]="c.cashId">{{ c.cashDescription }}</option> }</select></div>
-              <div class="col-sm-3"><label class="form-label small mb-0">Estado</label>
-                <select class="form-select form-select-sm" formControlName="statusId"><option [ngValue]="null">Todos</option>
-                  @for (s of statuses(); track s.id) { <option [ngValue]="s.id">{{ s.description }}</option> }</select></div>
-              <div class="col-sm-3">
-                <div class="form-check small"><input class="form-check-input" type="checkbox" id="mine" formControlName="onlyMine" /><label class="form-check-label" for="mine">Solo asignados por mí</label></div>
-                <button class="btn btn-sm btn-outline-primary w-100" type="submit"><i class="bi bi-search"></i> Buscar</button>
-              </div>
-            </form>
-          </div>
-          <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-              <thead class="table-light"><tr><th>Turno</th><th>Tipo</th><th>Caja</th><th>Estado</th><th>Cajero</th><th>Asignado por</th><th class="text-end">Acciones</th></tr></thead>
-              <tbody>
-                @for (t of turns(); track t.turnId) {
-                  <tr>
-                    <td class="fw-bold">{{ t.description }}</td><td class="small">{{ t.attentionTypeDescription }}</td><td>{{ t.cashDescription }}</td>
-                    <td><app-status-badge [status]="t.statusId" [label]="t.statusDescription" /></td>
-                    <td>{{ t.cashierUsername ?? '—' }}</td><td class="small">{{ t.gestorUsername }}</td>
-                    <td class="text-end text-nowrap">
-                      @if (t.statusId === 'PEN') {
-                        <select class="form-select form-select-sm d-inline-block w-auto me-1" title="Reasignar caja" [ngModel]="t.cashId" (ngModelChange)="reassign(t, $event)">
-                          @for (c of activeCashes(); track c.cashId) { <option [ngValue]="c.cashId">{{ c.cashDescription }}</option> }
-                        </select>
-                        <button class="btn btn-sm btn-outline-danger" title="Eliminar" (click)="remove(t)"><i class="bi bi-trash"></i></button>
-                      }
-                    </td>
-                  </tr>
-                } @empty { <tr><td colspan="7" class="text-center text-muted py-4">No hay turnos para el filtro.</td></tr> }
-              </tbody>
-            </table>
-          </div>
-        </div>
+      <div class="col-xxl-9 col-xl-8">
+        <section class="panel">
+          <form class="toolbar" [formGroup]="filter" (ngSubmit)="page.set(1); load()">
+            <div><label class="form-label" for="f-date">Fecha</label><input id="f-date" type="date" class="form-control form-control-sm" formControlName="date" /></div>
+            <div><label class="form-label" for="f-cash">Caja</label>
+              <select id="f-cash" class="form-select form-select-sm" formControlName="cashId"><option [ngValue]="null">Todas</option>
+                @for (c of cashes(); track c.cashId) { <option [ngValue]="c.cashId">{{ c.cashDescription }}</option> }</select></div>
+            <div><label class="form-label" for="f-status">Estado</label>
+              <select id="f-status" class="form-select form-select-sm" formControlName="statusId"><option [ngValue]="null">Todos</option>
+                @for (s of statuses(); track s.id) { <option [ngValue]="s.id">{{ s.description }}</option> }</select></div>
+            <div class="form-check align-self-center mb-0 mt-3">
+              <input class="form-check-input" type="checkbox" id="mine" formControlName="onlyMine" />
+              <label class="form-check-label small" for="mine">Solo asignados por mí</label>
+            </div>
+            <button class="btn btn-sm btn-outline-primary" type="submit">Buscar</button>
+            <span class="ms-auto small text-muted-2 align-self-center">{{ turns().length }} turnos</span>
+          </form>
+          @if (!loaded()) { <app-skeleton [rows]="8" /> } @else {
+            <div class="table-responsive">
+              <table class="table table-hover data-table table-nowrap table-stack">
+                <thead><tr><th>Turno</th><th>Tipo de atención</th><th>Caja</th><th>Estado</th><th>Cajero</th><th>Asignado por</th><th class="col-actions">Acciones</th></tr></thead>
+                <tbody>
+                  @for (t of pagedTurns(); track t.turnId) {
+                    <tr>
+                      <td data-label="Turno"><span class="turn-code-badge">{{ t.description }}</span></td>
+                      <td data-label="Tipo de atención">{{ t.attentionTypeDescription }}</td>
+                      <td data-label="Caja">{{ t.cashDescription }}</td>
+                      <td data-label="Estado"><app-status-badge [status]="t.statusId" [label]="t.statusDescription" /></td>
+                      <td data-label="Cajero">{{ t.cashierUsername ?? '—' }}</td>
+                      <td data-label="Asignado por">{{ t.gestorUsername }}</td>
+                      <td class="col-actions">
+                        @if (t.statusId === 'PEN') {
+                          <div class="table-actions">
+                            <select class="form-select form-select-sm" style="width: 170px" [ngModel]="t.cashId" (ngModelChange)="reassign(t, $event)"
+                                    [attr.aria-label]="'Reasignar caja del turno ' + t.description">
+                              @for (c of activeCashes(); track c.cashId) { <option [ngValue]="c.cashId">{{ c.cashDescription }}</option> }
+                            </select>
+                            <button class="btn btn-sm btn-ghost-danger" (click)="remove(t)">Eliminar</button>
+                          </div>
+                        }
+                      </td>
+                    </tr>
+                  } @empty { <tr class="empty-row"><td colspan="7"><app-empty-state title="Sin turnos" message="No hay turnos para el filtro seleccionado." /></td></tr> }
+                </tbody>
+              </table>
+            </div>
+            <app-paginator [total]="turns().length" [page]="page()" [pageSize]="pageSize" (pageChange)="page.set($event)" />
+          }
+        </section>
       </div>
     </div>`,
 })
@@ -175,6 +247,7 @@ export class ManagerTurnsComponent implements OnInit {
   private cashesApi = inject(CashesApi);
   private catalogs = inject(CatalogsApi);
   private toast = inject(ToastService);
+  private confirm = inject(ConfirmService);
   private fb = inject(FormBuilder);
 
   readonly cashes = signal<Cash[]>([]);
@@ -182,6 +255,10 @@ export class ManagerTurnsComponent implements OnInit {
   readonly types = signal<CatalogItem[]>([]);
   readonly statuses = signal<CatalogItem[]>([]);
   readonly turns = signal<Turn[]>([]);
+  readonly loaded = signal(false);
+  readonly page = signal(1);
+  readonly pageSize = 20;
+  readonly pagedTurns = computed(() => pageOf(this.turns(), this.page(), this.pageSize));
   readonly last = signal<Turn | null>(null);
 
   form = this.fb.group({
@@ -199,7 +276,11 @@ export class ManagerTurnsComponent implements OnInit {
 
   load(): void {
     const f = this.filter.getRawValue();
-    this.turnsApi.list({ date: f.date, cashId: f.cashId, statusId: f.statusId, onlyMine: !!f.onlyMine }).subscribe(t => this.turns.set(t));
+    this.turnsApi.list({ date: f.date, cashId: f.cashId, statusId: f.statusId, onlyMine: !!f.onlyMine }).subscribe(t => {
+      this.turns.set(t);
+      this.loaded.set(true);
+      this.page.set(Math.min(this.page(), Math.max(1, Math.ceil(t.length / this.pageSize))));
+    });
   }
 
   create(): void {
@@ -221,8 +302,8 @@ export class ManagerTurnsComponent implements OnInit {
     });
   }
 
-  remove(t: Turn): void {
-    if (!confirm(`¿Eliminar el turno ${t.description}?`)) return;
+  async remove(t: Turn): Promise<void> {
+    if (!(await this.confirm.ask({ title: 'Eliminar turno', message: `El turno ${t.description} se eliminará de la cola de ${t.cashDescription}.`, confirmText: 'Eliminar', tone: 'danger' }))) return;
     this.turnsApi.delete(t.turnId).subscribe(() => { this.toast.success('Turno eliminado.'); this.load(); });
   }
 }
@@ -232,37 +313,47 @@ export class ManagerTurnsComponent implements OnInit {
   selector: 'app-manager-users',
   standalone: false,
   template: `
-    <h1 class="h4 mb-1"><i class="bi bi-person-plus me-2"></i>Registro de usuarios</h1>
-    <p class="text-muted small">Los usuarios registrados por un gestor quedan pendientes hasta que un administrador los apruebe.</p>
-    <div class="row g-4">
+    <header class="page-header">
+      <div>
+        <div class="eyebrow">Gestión</div>
+        <h1 class="page-title">Registro de usuarios</h1>
+        <p class="page-subtitle">Los usuarios registrados por un gestor quedan pendientes hasta que un administrador los apruebe.</p>
+      </div>
+    </header>
+    <div class="row g-3">
       <div class="col-xl-7">
-        <div class="card border-0 shadow-sm">
-          <div class="card-header bg-white fw-semibold">Nuevo gestor o cajero</div>
-          <div class="card-body"><app-user-form [user]="null" [busy]="busy()" (saved)="save($event)" (cancelled)="reset()" /></div>
-        </div>
+        <section class="panel">
+          <div class="panel-header"><h2 class="panel-title">Nuevo gestor o cajero</h2></div>
+          <div class="panel-body"><app-user-form [user]="null" [busy]="busy()" (saved)="save($event)" (cancelled)="reset()" /></div>
+        </section>
       </div>
       <div class="col-xl-5">
-        <div class="card border-0 shadow-sm">
-          <div class="card-header bg-white fw-semibold d-flex justify-content-between">
-            <span>Mis usuarios pendientes de aprobación</span><span class="badge text-bg-warning">{{ pending().length }}</span>
+        <section class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Pendientes de aprobación</h2><span class="count-badge">{{ pending().length }}</span>
           </div>
-          <ul class="list-group list-group-flush">
-            @for (u of pending(); track u.userId) {
-              <li class="list-group-item">
-                <div class="fw-semibold">{{ u.fullName }}</div>
-                <div class="small text-muted">{{ u.username }} · {{ u.rolName }} · {{ u.creationDate | date: 'short' }}</div>
-              </li>
-            } @empty { <li class="list-group-item text-muted">No tiene usuarios pendientes.</li> }
-          </ul>
-        </div>
+          <div class="table-scroll">
+            <table class="table data-table table-stack">
+              <thead><tr><th>Usuario</th><th>Rol</th><th>Registrado</th><th>Estado</th></tr></thead>
+              <tbody>
+                @for (u of pending(); track u.userId) {
+                  <tr>
+                    <td data-label="Usuario"><span class="fw-semibold">{{ u.username }}</span><span class="cell-sub">{{ u.fullName }}</span></td>
+                    <td data-label="Rol">{{ u.rolName | titlecase }}</td>
+                    <td data-label="Registrado" class="col-date">{{ u.creationDate | date: 'short' }}</td>
+                    <td data-label="Estado"><app-status-badge status="PEN" label="Pendiente" /></td>
+                  </tr>
+                } @empty { <tr class="empty-row"><td colspan="4"><app-empty-state title="Sin pendientes" message="No tiene usuarios esperando aprobación." /></td></tr> }
+              </tbody>
+            </table>
+          </div>
+        </section>
       </div>
-      <div class="col-12">
-        <app-bulk-upload title="Carga masiva de gestores y cajeros (quedarán pendientes de aprobación)"
-          [columns]="['username', 'fullname', 'email', 'password', 'rol']"
-          [sample]="['cajero0001', 'Nombre Apellido', 'cajero@correo.com', 'Clave2025X', 'CAJERO']"
-          [uploader]="bulkUpload" (uploaded)="loadPending()" />
-      </div>
-    </div>`,
+    </div>
+    <app-bulk-upload title="Carga masiva de gestores y cajeros (quedarán pendientes de aprobación)"
+      [columns]="['username', 'fullname', 'email', 'password', 'rol']"
+      [sample]="['cajero0001', 'Nombre Apellido', 'cajero@correo.com', 'Clave2025X', 'CAJERO']"
+      [uploader]="bulkUpload" (uploaded)="loadPending()" />`,
 })
 export class ManagerUsersComponent implements OnInit {
   private api = inject(UsersApi);
@@ -297,7 +388,7 @@ const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'turns' },
   { path: 'cashes', component: ManagerCashesComponent, title: 'Asignación de cajas' },
   { path: 'turns', component: ManagerTurnsComponent, title: 'Turnos' },
-  { path: 'users', component: ManagerUsersComponent, title: 'Usuarios' },
+  { path: 'users', component: ManagerUsersComponent, title: 'Registro de usuarios' },
 ];
 
 @NgModule({

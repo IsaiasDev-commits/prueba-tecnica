@@ -1,0 +1,7 @@
+Usuario inexistente                  → 401 (4 ms mediana de 7) «Usuario o contraseña incorrectos.»
+Existente, contraseña incorrecta     → 401 (187 ms) «Usuario o contraseña incorrectos. Intentos restantes: 2.»
+Bloqueado, contraseña incorrecta     → 403 (6 ms mediana de 7) «El usuario está bloqueado. Recupere su contraseña o contacte al administrador.»
+Pendiente, contraseña incorrecta     → 403 (6 ms mediana de 7) «El usuario está pendiente de aprobación por un administrador.»
+Inactivo, contraseña incorrecta      → 403 (6 ms mediana de 7) «El usuario está inactivo.»
+Gestor GET /api/contracts → 200, 5 contratos; ejemplo: clientName=Cliente Auditoria, clientIdentification=17271846101
+Gestor GET /api/payments → 200 (7) · /api/attentions → 200 (35) · /api/clients → 403

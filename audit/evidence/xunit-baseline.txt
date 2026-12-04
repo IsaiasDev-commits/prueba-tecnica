@@ -1,0 +1,11 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  InternetCash.Domain -> /src/src/InternetCash.Domain/bin/Debug/net10.0/InternetCash.Domain.dll
+  InternetCash.Application -> /src/src/InternetCash.Application/bin/Debug/net10.0/InternetCash.Application.dll
+  InternetCash.Infrastructure -> /src/src/InternetCash.Infrastructure/bin/Debug/net10.0/InternetCash.Infrastructure.dll
+  InternetCash.Api -> /src/src/InternetCash.Api/bin/Debug/net10.0/InternetCash.Api.dll
+  InternetCash.Tests -> /src/tests/InternetCash.Tests/bin/Debug/net10.0/InternetCash.Tests.dll
+Test run for /src/tests/InternetCash.Tests/bin/Debug/net10.0/InternetCash.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:    65, Skipped:     0, Total:    65, Duration: 6 s - InternetCash.Tests.dll (net10.0)

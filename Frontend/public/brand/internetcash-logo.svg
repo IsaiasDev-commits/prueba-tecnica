@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 40" role="img" aria-label="InternetCash">
+  <rect width="40" height="40" rx="10" fill="#2563EB"/>
+  <path d="M27.4 8.3a5.2 5.2 0 0 1 7.2 0" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".55"/>
+  <path d="M25 5.6a8.6 8.6 0 0 1 12 0" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".3"/>
+  <polyline points="8.5,28.5 15.5,20 21.5,24 31,13" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="8.5" cy="28.5" r="2.6" fill="#fff"/>
+  <circle cx="15.5" cy="20" r="2.6" fill="#fff"/>
+  <circle cx="21.5" cy="24" r="2.6" fill="#fff"/>
+  <circle cx="31" cy="13" r="3.6" fill="#2DD4BF" stroke="#fff" stroke-width="1.6"/>
+  <text x="52" y="27" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-size="20" font-weight="700" letter-spacing="-0.4">
+    <tspan fill="#0F172A">Internet</tspan><tspan fill="#0D9488">Cash</tspan>
+  </text>
+</svg>

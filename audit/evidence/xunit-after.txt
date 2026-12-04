@@ -1,0 +1,3 @@
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:    71, Skipped:     0, Total:    71, Duration: 7 s - InternetCash.Tests.dll (net10.0)

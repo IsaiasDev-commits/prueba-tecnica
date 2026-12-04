@@ -111,11 +111,49 @@ public class AuthServiceTests
         var auth = Service(t);
         await Assert.ThrowsAsync<UnauthorizedException>(() => auth.LoginAsync(new LoginRequest("cajero2025", "Mala1234"), null));
         await Assert.ThrowsAsync<UnauthorizedException>(() => auth.LoginAsync(new LoginRequest("cajero2025", "Mala1234"), null));
-        await Assert.ThrowsAsync<ForbiddenException>(() => auth.LoginAsync(new LoginRequest("cajero2025", "Mala1234"), null));
+        // El tercer fallo bloquea la cuenta sin anunciarlo (misma respuesta que credenciales incorrectas: sin enumeración).
+        await Assert.ThrowsAsync<UnauthorizedException>(() => auth.LoginAsync(new LoginRequest("cajero2025", "Mala1234"), null));
         var user = await t.Db.Users.AsNoTracking().FirstAsync(u => u.UserId == t.Cashier.UserId);
         Assert.Equal(UserStatuses.Blocked, user.StatusId);
-        // Ni siquiera la contraseña correcta permite entrar
-        await Assert.ThrowsAsync<ForbiddenException>(() => auth.LoginAsync(new LoginRequest("cajero2025", TestContext.Password), null));
+        // Ni siquiera la contraseña correcta permite entrar, y la respuesta es la misma (la cuenta bloqueada no es un
+        // oráculo de contraseñas); se desbloquea con la recuperación de contraseña.
+        await Assert.ThrowsAsync<UnauthorizedException>(() => auth.LoginAsync(new LoginRequest("cajero2025", TestContext.Password), null));
+    }
+
+    [Fact]
+    public async Task Pending_user_learns_its_status_only_with_the_correct_password()
+    {
+        using var t = new TestContext();
+        var auth = Service(t);
+        var pending = await t.Db.Users.FirstAsync(u => u.UserId == t.Cashier2.UserId);
+        pending.StatusId = UserStatuses.Pending;
+        await t.Db.SaveChangesAsync();
+
+        await Assert.ThrowsAsync<UnauthorizedException>(() => auth.LoginAsync(new LoginRequest("cajero2026", "Mala1234"), null));
+        var ex = await Assert.ThrowsAsync<ForbiddenException>(() => auth.LoginAsync(new LoginRequest("cajero2026", TestContext.Password), null));
+        Assert.Contains("pendiente", ex.Message);
+
+        // Con los intentos agotados deja de informar el estado (también ante la contraseña correcta).
+        await Assert.ThrowsAsync<UnauthorizedException>(() => auth.LoginAsync(new LoginRequest("cajero2026", "Mala1234"), null));
+        await Assert.ThrowsAsync<UnauthorizedException>(() => auth.LoginAsync(new LoginRequest("cajero2026", "Mala1234"), null));
+        await Assert.ThrowsAsync<UnauthorizedException>(() => auth.LoginAsync(new LoginRequest("cajero2026", TestContext.Password), null));
+        Assert.Equal(UserStatuses.Pending, (await t.Db.Users.AsNoTracking().FirstAsync(u => u.UserId == t.Cashier2.UserId)).StatusId);
+    }
+
+    [Fact]
+    public async Task Login_does_not_reveal_whether_a_user_exists_or_its_status()
+    {
+        using var t = new TestContext();
+        var auth = Service(t);
+        var blocked = await t.Db.Users.FirstAsync(u => u.UserId == t.Cashier2.UserId);
+        blocked.StatusId = UserStatuses.Blocked;
+        await t.Db.SaveChangesAsync();
+
+        var missing = await Assert.ThrowsAsync<UnauthorizedException>(() => auth.LoginAsync(new LoginRequest("noexiste2025", "Mala1234"), null));
+        var wrong = await Assert.ThrowsAsync<UnauthorizedException>(() => auth.LoginAsync(new LoginRequest("cajero2025", "Mala1234"), null));
+        var wrongBlocked = await Assert.ThrowsAsync<UnauthorizedException>(() => auth.LoginAsync(new LoginRequest("cajero2026", "Mala1234"), null));
+        Assert.Equal(missing.Message, wrong.Message);
+        Assert.Equal(missing.Message, wrongBlocked.Message);
     }
 
     [Fact]

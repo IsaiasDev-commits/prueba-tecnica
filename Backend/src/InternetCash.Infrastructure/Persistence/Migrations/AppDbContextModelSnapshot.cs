@@ -608,6 +608,10 @@ namespace InternetCash.Infrastructure.Persistence.Migrations
 
                     b.HasKey("MethodPaymentId");
 
+                    b.HasIndex("Description")
+                        .IsUnique()
+                        .HasFilter("[isdeleted] = 0");
+
                     b.ToTable("methodpayment", (string)null);
 
                     b.HasData(

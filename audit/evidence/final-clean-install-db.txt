@@ -1,0 +1,9 @@
+20261203233506_InitialCreate
+20261203233515_AddStoredProcedures
+20261204002238_AuditFixes
+20261204034955_MethodPaymentUniqueDescription
+tablas 22
+sp_y_funciones 5
+indice_methodpayment 1
+usuarios 1
+menu 13

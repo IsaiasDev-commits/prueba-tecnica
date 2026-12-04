@@ -1,0 +1,6 @@
+Colección: InternetCash API
+Inicio: 2026-12-04T03:35:02.745Z  Fin: 2026-12-04T03:35:20.691Z
+Peticiones: 141 (fallidas 0)
+Aserciones: 191 (fallidas 0)
+Scripts de prueba: 141 (fallidos 0)
+Fallos: 0

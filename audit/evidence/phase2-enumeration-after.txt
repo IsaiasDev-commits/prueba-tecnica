@@ -1,0 +1,7 @@
+Usuario inexistente                  → 401 (111 ms mediana de 7) «Usuario o contraseña incorrectos. Tras 3 intentos fallidos la cuenta se bloquea; si no recuerda su contraseña, use «¿Olvidó su contraseña?».»
+Existente, contraseña incorrecta     → 401 (118 ms) «Usuario o contraseña incorrectos. Tras 3 intentos fallidos la cuenta se bloquea; si no recuerda su contraseña, use «¿Olvidó su contraseña?».»
+Bloqueado, contraseña incorrecta     → 401 (113 ms mediana de 7) «Usuario o contraseña incorrectos. Tras 3 intentos fallidos la cuenta se bloquea; si no recuerda su contraseña, use «¿Olvidó su contraseña?».»
+Pendiente, contraseña incorrecta     → 401 (116 ms mediana de 7) «Usuario o contraseña incorrectos. Tras 3 intentos fallidos la cuenta se bloquea; si no recuerda su contraseña, use «¿Olvidó su contraseña?».»
+Inactivo, contraseña incorrecta      → 401 (115 ms mediana de 7) «Usuario o contraseña incorrectos. Tras 3 intentos fallidos la cuenta se bloquea; si no recuerda su contraseña, use «¿Olvidó su contraseña?».»
+Gestor GET /api/contracts → 403, sin datos contratos; ejemplo: clientName=undefined, clientIdentification=undefined
+Gestor GET /api/payments → 403 (sin datos) · /api/attentions → 403 (sin datos) · /api/clients → 403

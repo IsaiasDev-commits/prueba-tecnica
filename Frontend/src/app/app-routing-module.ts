@@ -1,5 +1,6 @@
 import { NgModule } from '@angular/core';
-import { RouterModule, Routes } from '@angular/router';
+import { RouterModule, Routes, TitleStrategy } from '@angular/router';
+import { AppTitleStrategy } from './core/services/title.strategy';
 import { authGuard, guestGuard, roleGuard } from './core/guards/guards';
 import { ROLES } from './core/models/models';
 import { MainLayoutComponent } from './layout/layout.components';
@@ -54,5 +55,6 @@ const routes: Routes = [
 @NgModule({
   imports: [RouterModule.forRoot(routes, { bindToComponentInputs: true })],
   exports: [RouterModule],
+  providers: [{ provide: TitleStrategy, useExisting: AppTitleStrategy }],
 })
 export class AppRoutingModule {}

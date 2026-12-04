@@ -1,0 +1,998 @@
+Preparación lista (RUN=989921).
+OK   [Swagger] Inventario: 85 endpoints en Swagger, 85 en la matriz — esperado OK, obtenido OK
+OK   [POST /api/auth/login] Anónimo con cuerpo vacío → validación (no requiere token) — esperado 400, obtenido 400
+OK   [POST /api/auth/forgot-password] Anónimo con cuerpo vacío → validación (no requiere token) — esperado 400, obtenido 400
+OK   [POST /api/auth/reset-password] Anónimo con cuerpo vacío → validación (no requiere token) — esperado 400, obtenido 400
+OK   [POST /api/auth/logout] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/auth/me] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/auth/me] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/auth/me] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/auth/me] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/menu] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/menu] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/menu] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/menu] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/home/summary] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/home/summary] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/home/summary] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/home/summary] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/dashboard/users] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/dashboard/users] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/dashboard/users] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [GET /api/dashboard/users] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [GET /api/dashboard/operations] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/dashboard/operations] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/dashboard/operations] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [GET /api/dashboard/operations] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [GET /api/catalogs/roles] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/catalogs/roles] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/catalogs/roles] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/catalogs/roles] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/catalogs/user-statuses] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/catalogs/user-statuses] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/catalogs/user-statuses] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/catalogs/user-statuses] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/catalogs/attention-statuses] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/catalogs/attention-statuses] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/catalogs/attention-statuses] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/catalogs/attention-statuses] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/catalogs/contract-statuses] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/catalogs/contract-statuses] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/catalogs/contract-statuses] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/catalogs/contract-statuses] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/services] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/services] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/services] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/services] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [POST /api/services] Sin token → 401 — esperado 401, obtenido 401
+OK   [POST /api/services] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [POST /api/services] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/services] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [GET /api/services/{id}] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/services/{id}] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/services/{id}] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/services/{id}] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [PUT /api/services/{id}] Sin token → 401 — esperado 401, obtenido 401
+OK   [PUT /api/services/{id}] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [PUT /api/services/{id}] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [PUT /api/services/{id}] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [DELETE /api/services/{id}] Sin token → 401 — esperado 401, obtenido 401
+OK   [DELETE /api/services/{id}] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [DELETE /api/services/{id}] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [DELETE /api/services/{id}] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [GET /api/services/{id}/devices] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/services/{id}/devices] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/services/{id}/devices] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/services/{id}/devices] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [POST /api/services/{id}/devices] Sin token → 401 — esperado 401, obtenido 401
+OK   [POST /api/services/{id}/devices] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [POST /api/services/{id}/devices] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/services/{id}/devices] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [PUT /api/services/{id}/devices/{deviceId}] Sin token → 401 — esperado 401, obtenido 401
+OK   [PUT /api/services/{id}/devices/{deviceId}] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [PUT /api/services/{id}/devices/{deviceId}] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [PUT /api/services/{id}/devices/{deviceId}] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [DELETE /api/services/{id}/devices/{deviceId}] Sin token → 401 — esperado 401, obtenido 401
+OK   [DELETE /api/services/{id}/devices/{deviceId}] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [DELETE /api/services/{id}/devices/{deviceId}] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [DELETE /api/services/{id}/devices/{deviceId}] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [GET /api/method-payments] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/method-payments] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/method-payments] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/method-payments] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [POST /api/method-payments] Sin token → 401 — esperado 401, obtenido 401
+OK   [POST /api/method-payments] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [POST /api/method-payments] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/method-payments] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [GET /api/method-payments/{id}] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/method-payments/{id}] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/method-payments/{id}] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/method-payments/{id}] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [PUT /api/method-payments/{id}] Sin token → 401 — esperado 401, obtenido 401
+OK   [PUT /api/method-payments/{id}] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [PUT /api/method-payments/{id}] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [PUT /api/method-payments/{id}] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [DELETE /api/method-payments/{id}] Sin token → 401 — esperado 401, obtenido 401
+OK   [DELETE /api/method-payments/{id}] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [DELETE /api/method-payments/{id}] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [DELETE /api/method-payments/{id}] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [GET /api/attention-types] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/attention-types] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/attention-types] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/attention-types] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [POST /api/attention-types] Sin token → 401 — esperado 401, obtenido 401
+OK   [POST /api/attention-types] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [POST /api/attention-types] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/attention-types] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [GET /api/attention-types/{id}] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/attention-types/{id}] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/attention-types/{id}] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/attention-types/{id}] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [PUT /api/attention-types/{id}] Sin token → 401 — esperado 401, obtenido 401
+OK   [PUT /api/attention-types/{id}] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [PUT /api/attention-types/{id}] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [PUT /api/attention-types/{id}] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [DELETE /api/attention-types/{id}] Sin token → 401 — esperado 401, obtenido 401
+OK   [DELETE /api/attention-types/{id}] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [DELETE /api/attention-types/{id}] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [DELETE /api/attention-types/{id}] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [GET /api/cashes] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/cashes] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/cashes] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/cashes] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/cashes] Sin token → 401 — esperado 401, obtenido 401
+OK   [POST /api/cashes] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [POST /api/cashes] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [POST /api/cashes] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [GET /api/cashes/{id}] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/cashes/{id}] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/cashes/{id}] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/cashes/{id}] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [PUT /api/cashes/{id}] Sin token → 401 — esperado 401, obtenido 401
+OK   [PUT /api/cashes/{id}] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [PUT /api/cashes/{id}] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [PUT /api/cashes/{id}] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [DELETE /api/cashes/{id}] Sin token → 401 — esperado 401, obtenido 401
+OK   [DELETE /api/cashes/{id}] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [DELETE /api/cashes/{id}] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [DELETE /api/cashes/{id}] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/cashes/{id}/users] Sin token → 401 — esperado 401, obtenido 401
+OK   [POST /api/cashes/{id}/users] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [POST /api/cashes/{id}/users] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [POST /api/cashes/{id}/users] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [DELETE /api/cashes/{id}/users/{userId}] Sin token → 401 — esperado 401, obtenido 401
+OK   [DELETE /api/cashes/{id}/users/{userId}] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [DELETE /api/cashes/{id}/users/{userId}] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [DELETE /api/cashes/{id}/users/{userId}] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [GET /api/cashes/mine] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/cashes/mine] Rol Administrador NO autorizado → 403 — esperado 403, obtenido 403
+OK   [GET /api/cashes/mine] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [GET /api/cashes/mine] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/cashes/session] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/cashes/session] Rol Administrador NO autorizado → 403 — esperado 403, obtenido 403
+OK   [GET /api/cashes/session] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [GET /api/cashes/session] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [POST /api/cashes/{id}/open] Sin token → 401 — esperado 401, obtenido 401
+OK   [POST /api/cashes/{id}/open] Rol Administrador NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/cashes/{id}/open] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/cashes/{id}/open] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [POST /api/cashes/{id}/close] Sin token → 401 — esperado 401, obtenido 401
+OK   [POST /api/cashes/{id}/close] Rol Administrador NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/cashes/{id}/close] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/cashes/{id}/close] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/turns] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/turns] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/turns] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/turns] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [POST /api/turns] Sin token → 401 — esperado 401, obtenido 401
+OK   [POST /api/turns] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [POST /api/turns] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [POST /api/turns] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [GET /api/turns/{id}] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/turns/{id}] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/turns/{id}] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/turns/{id}] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [PUT /api/turns/{id}] Sin token → 401 — esperado 401, obtenido 401
+OK   [PUT /api/turns/{id}] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [PUT /api/turns/{id}] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [PUT /api/turns/{id}] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [DELETE /api/turns/{id}] Sin token → 401 — esperado 401, obtenido 401
+OK   [DELETE /api/turns/{id}] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [DELETE /api/turns/{id}] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [DELETE /api/turns/{id}] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [GET /api/turns/queue/{cashId}] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/turns/queue/{cashId}] Rol Administrador NO autorizado → 403 — esperado 403, obtenido 403
+OK   [GET /api/turns/queue/{cashId}] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [GET /api/turns/queue/{cashId}] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [POST /api/turns/{id}/call] Sin token → 401 — esperado 401, obtenido 401
+OK   [POST /api/turns/{id}/call] Rol Administrador NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/turns/{id}/call] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/turns/{id}/call] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [POST /api/turns/{id}/finish] Sin token → 401 — esperado 401, obtenido 401
+OK   [POST /api/turns/{id}/finish] Rol Administrador NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/turns/{id}/finish] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/turns/{id}/finish] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [POST /api/turns/{id}/cancel] Sin token → 401 — esperado 401, obtenido 401
+OK   [POST /api/turns/{id}/cancel] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [POST /api/turns/{id}/cancel] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [POST /api/turns/{id}/cancel] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/attentions] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/attentions] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/attentions] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/attentions] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [POST /api/attentions] Sin token → 401 — esperado 401, obtenido 401
+OK   [POST /api/attentions] Rol Administrador NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/attentions] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/attentions] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/attentions/{id}] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/attentions/{id}] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/attentions/{id}] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/attentions/{id}] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [DELETE /api/attentions/{id}] Sin token → 401 — esperado 401, obtenido 401
+OK   [DELETE /api/attentions/{id}] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [DELETE /api/attentions/{id}] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [DELETE /api/attentions/{id}] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [GET /api/contracts] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/contracts] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/contracts] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/contracts] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [POST /api/contracts] Sin token → 401 — esperado 401, obtenido 401
+OK   [POST /api/contracts] Rol Administrador NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/contracts] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/contracts] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/contracts/{id}] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/contracts/{id}] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/contracts/{id}] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/contracts/{id}] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [DELETE /api/contracts/{id}] Sin token → 401 — esperado 401, obtenido 401
+OK   [DELETE /api/contracts/{id}] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [DELETE /api/contracts/{id}] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [DELETE /api/contracts/{id}] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/contracts/{id}/change-service] Sin token → 401 — esperado 401, obtenido 401
+OK   [POST /api/contracts/{id}/change-service] Rol Administrador NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/contracts/{id}/change-service] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/contracts/{id}/change-service] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [POST /api/contracts/{id}/change-payment-method] Sin token → 401 — esperado 401, obtenido 401
+OK   [POST /api/contracts/{id}/change-payment-method] Rol Administrador NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/contracts/{id}/change-payment-method] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/contracts/{id}/change-payment-method] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [POST /api/contracts/{id}/cancel] Sin token → 401 — esperado 401, obtenido 401
+OK   [POST /api/contracts/{id}/cancel] Rol Administrador NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/contracts/{id}/cancel] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/contracts/{id}/cancel] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/payments] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/payments] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/payments] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/payments] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [POST /api/payments] Sin token → 401 — esperado 401, obtenido 401
+OK   [POST /api/payments] Rol Administrador NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/payments] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/payments] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/payments/{id}] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/payments/{id}] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/payments/{id}] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/payments/{id}] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [DELETE /api/payments/{id}] Sin token → 401 — esperado 401, obtenido 401
+OK   [DELETE /api/payments/{id}] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [DELETE /api/payments/{id}] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [DELETE /api/payments/{id}] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [GET /api/users] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/users] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/users] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/users] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/users] Sin token → 401 — esperado 401, obtenido 401
+OK   [POST /api/users] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [POST /api/users] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [POST /api/users] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [GET /api/users/pending] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/users/pending] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/users/pending] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/users/pending] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [GET /api/users/{id}] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/users/{id}] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/users/{id}] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/users/{id}] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [PUT /api/users/{id}] Sin token → 401 — esperado 401, obtenido 401
+OK   [PUT /api/users/{id}] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [PUT /api/users/{id}] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [PUT /api/users/{id}] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [DELETE /api/users/{id}] Sin token → 401 — esperado 401, obtenido 401
+OK   [DELETE /api/users/{id}] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [DELETE /api/users/{id}] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [DELETE /api/users/{id}] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [PATCH /api/users/{id}/status] Sin token → 401 — esperado 401, obtenido 401
+OK   [PATCH /api/users/{id}/status] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [PATCH /api/users/{id}/status] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [PATCH /api/users/{id}/status] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/users/{id}/approve] Sin token → 401 — esperado 401, obtenido 401
+OK   [POST /api/users/{id}/approve] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [POST /api/users/{id}/approve] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/users/{id}/approve] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/users/{id}/reject] Sin token → 401 — esperado 401, obtenido 401
+OK   [POST /api/users/{id}/reject] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [POST /api/users/{id}/reject] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/users/{id}/reject] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/users/bulk] Sin token → 401 — esperado 401, obtenido 401
+FAIL [POST /api/users/bulk] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido 500
+FAIL [POST /api/users/bulk] Rol Gestor autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido 500
+OK   [POST /api/users/bulk] Rol Cajero NO autorizado → 403 — esperado 403, obtenido 403
+OK   [GET /api/clients] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/clients] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/clients] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [GET /api/clients] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [POST /api/clients] Sin token → 401 — esperado 401, obtenido 401
+OK   [POST /api/clients] Rol Administrador NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/clients] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/clients] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/clients/{id}] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/clients/{id}] Rol Administrador autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/clients/{id}] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [GET /api/clients/{id}] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [PUT /api/clients/{id}] Sin token → 401 — esperado 401, obtenido 401
+OK   [PUT /api/clients/{id}] Rol Administrador NO autorizado → 403 — esperado 403, obtenido 403
+OK   [PUT /api/clients/{id}] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [PUT /api/clients/{id}] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [DELETE /api/clients/{id}] Sin token → 401 — esperado 401, obtenido 401
+OK   [DELETE /api/clients/{id}] Rol Administrador NO autorizado → 403 — esperado 403, obtenido 403
+OK   [DELETE /api/clients/{id}] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [DELETE /api/clients/{id}] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [GET /api/clients/by-identification/{identification}] Sin token → 401 — esperado 401, obtenido 401
+OK   [GET /api/clients/by-identification/{identification}] Rol Administrador NO autorizado → 403 — esperado 403, obtenido 403
+OK   [GET /api/clients/by-identification/{identification}] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [GET /api/clients/by-identification/{identification}] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [PATCH /api/clients/{id}/status] Sin token → 401 — esperado 401, obtenido 401
+OK   [PATCH /api/clients/{id}/status] Rol Administrador NO autorizado → 403 — esperado 403, obtenido 403
+OK   [PATCH /api/clients/{id}/status] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+OK   [PATCH /api/clients/{id}/status] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido no 401/403/5xx
+OK   [POST /api/clients/bulk] Sin token → 401 — esperado 401, obtenido 401
+OK   [POST /api/clients/bulk] Rol Administrador NO autorizado → 403 — esperado 403, obtenido 403
+OK   [POST /api/clients/bulk] Rol Gestor NO autorizado → 403 — esperado 403, obtenido 403
+FAIL [POST /api/clients/bulk] Rol Cajero autorizado (id inexistente / cuerpo vacío) — esperado no 401/403/5xx, obtenido 500
+OK   [GET /api/auth/me] Cabecera Authorization sin esquema Bearer — esperado 401, obtenido 401
+OK   [GET /api/auth/me] Token mal formado ("abc.def") — esperado 401, obtenido 401
+OK   [GET /api/auth/me] Payload manipulado (rol → ADMINISTRADOR) con firma original — esperado 401, obtenido 401
+OK   [GET /api/dashboard/users] Escalada de privilegios con payload manipulado — esperado 401, obtenido 401
+OK   [GET /api/auth/me] Firmado con otra clave — esperado 401, obtenido 401
+OK   [GET /api/auth/me] Algoritmo "none" sin firma — esperado 401, obtenido 401
+OK   [GET /api/auth/me] Control: token re-firmado con la clave correcta y vigente → 200 — esperado 200, obtenido 200
+OK   [GET /api/auth/me] Token expirado (exp hace 5 min) con sesión activa — esperado 401, obtenido 401
+OK   [GET /api/auth/me] Emisor (iss) incorrecto — esperado 401, obtenido 401
+OK   [GET /api/auth/me] Audiencia (aud) incorrecta — esperado 401, obtenido 401
+OK   [GET /api/auth/me] Session id (sid) inexistente — esperado 401, obtenido 401
+OK   [GET /api/auth/me] sid de otro usuario (sub ≠ dueño de la sesión) — esperado 401, obtenido 401
+OK   [GET /api/auth/me] Revocado: token anterior tras un nuevo login del mismo usuario — esperado 401, obtenido 401
+OK   [GET /api/auth/me] Token del login más reciente sigue válido — esperado 200, obtenido 200
+OK   [POST /api/auth/logout] Logout válido → 200 — esperado 200, obtenido 200
+OK   [GET /api/auth/me] Revocado: token tras logout — esperado 401, obtenido 401
+OK   [POST /api/auth/logout] Logout con token ya revocado → 401 — esperado 401, obtenido 401
+OK   [POST /api/auth/logout] Persistencia: la sesión queda inactiva en BD con fecha de fin — esperado OK, obtenido OK
+OK   [POST /api/auth/login] Credenciales válidas (admin) → 200 + token — esperado 200, obtenido 200
+OK   [POST /api/auth/login] Respuesta incluye token, expiración y usuario — esperado OK, obtenido OK
+OK   [POST /api/auth/login] Usuario vacío y contraseña vacía — esperado 400, obtenido 400
+OK   [POST /api/auth/login] Valores nulos — esperado 400, obtenido 400
+OK   [POST /api/auth/login] Cuerpo ausente — esperado 400, obtenido 400
+OK   [POST /api/auth/login] JSON mal formado — esperado 400, obtenido 400
+OK   [POST /api/auth/login] Tipo de dato incorrecto (username numérico como objeto) — esperado 400, obtenido 400
+OK   [POST /api/auth/login] Content-Type no soportado (text/plain) — esperado 415, obtenido 415
+OK   [POST /api/auth/login] Usuario inexistente → 401 — esperado 401, obtenido 401
+OK   [POST /api/auth/login] Inyección SQL en usuario (' OR '1'='1' --) — esperado 401, obtenido 401
+OK   [POST /api/auth/login] Inyección SQL en contraseña de usuario válido — esperado 401, obtenido 401
+OK   [POST /api/auth/login] Login por correo electrónico → 200 — esperado 200, obtenido 200
+OK   [POST /api/auth/login] Usuario en mayúsculas (collation CI) → 200 — esperado 200, obtenido 200
+OK   [POST /api/auth/login] Intento fallido 1 → 401 con intentos restantes — esperado 401, obtenido 401
+OK   [POST /api/auth/login] Mensaje indica intentos restantes = 2 — esperado OK, obtenido OK · Usuario o contraseña incorrectos. Intentos restantes: 2.
+OK   [POST /api/auth/login] Intento fallido 2 → 401 — esperado 401, obtenido 401
+OK   [POST /api/auth/login] Intento fallido 3 → 403 (bloqueado) — esperado 403, obtenido 403
+OK   [POST /api/auth/login] Usuario bloqueado con contraseña correcta → 403 — esperado 403, obtenido 403
+OK   [POST /api/auth/login] Persistencia: estado BLO y failedattempts=3 en BD — esperado OK, obtenido OK
+OK   [POST /api/auth/login] Login correcto tras 2 fallos → 200 — esperado 200, obtenido 200
+OK   [POST /api/auth/login] El contador de intentos se reinicia tras login correcto — esperado OK, obtenido OK
+OK   [POST /api/auth/login] Usuario pendiente de aprobación → 403 — esperado 403, obtenido 403
+OK   [POST /api/auth/login] Usuario inactivo → 403 — esperado 403, obtenido 403
+OK   [GET /api/auth/me] JWT de usuario desactivado después de emitido → 401 — esperado 401, obtenido 401
+OK   [GET /api/auth/me] JWT de usuario bloqueado por el admin → 401 — esperado 401, obtenido 401
+OK   [POST /api/auth/login] Usuario eliminado lógicamente → 401 (no revela existencia) — esperado 401, obtenido 401
+OK   [GET /api/auth/me] JWT de usuario eliminado → 401 — esperado 401, obtenido 401
+FAIL [POST /api/auth/login] Concurrencia: 8 contraseñas incorrectas simultáneas → usuario BLO — esperado OK, obtenido FALLA · BD=ACT|1; respuestas=401,401,401,401,401,401,401,401
+FAIL [POST /api/auth/login] Concurrencia: como máximo 3 contraseñas evaluadas antes del bloqueo (≤2 respuestas 401) — esperado OK, obtenido FALLA · 401=8
+FAIL [POST /api/auth/login] Concurrencia: 6 logins correctos simultáneos → una sola sesión activa en BD — esperado OK, obtenido FALLA · activas=4; respuestas=200,200,200,200,200,200
+FAIL [GET /api/auth/me] Concurrencia: solo un JWT de los logins simultáneos sigue siendo válido — esperado OK, obtenido FALLA · válidos=4
+OK   [POST /api/auth/forgot-password] Correo vacío → 400 — esperado 400, obtenido 400
+OK   [POST /api/auth/forgot-password] Correo nulo → 400 — esperado 400, obtenido 400
+OK   [POST /api/auth/forgot-password] Formato de correo inválido → 400 — esperado 400, obtenido 400
+OK   [POST /api/auth/forgot-password] Correo no registrado → 200 (no revela existencia) — esperado 200, obtenido 200
+OK   [POST /api/auth/forgot-password] Correo no registrado: no se envía correo — esperado OK, obtenido OK
+OK   [POST /api/auth/forgot-password] Correo registrado → 200 — esperado 200, obtenido 200
+OK   [POST /api/auth/forgot-password] Se recibe el correo con token de 64 hex en Mailpit — esperado OK, obtenido OK
+OK   [POST /api/auth/forgot-password] Persistencia: solo se guarda el hash SHA-256 del token (no el token en claro) — esperado OK, obtenido OK
+OK   [POST /api/auth/forgot-password] Segunda solicitud → 200 (invalida el token anterior) — esperado 200, obtenido 200
+OK   [POST /api/auth/forgot-password] Se emitió un token distinto — esperado OK, obtenido OK
+OK   [POST /api/auth/reset-password] Token anterior (invalidado por nueva solicitud) → 400 — esperado 400, obtenido 400
+OK   [POST /api/auth/reset-password] Token vacío → 400 — esperado 400, obtenido 400
+OK   [POST /api/auth/reset-password] Token inexistente → 400 — esperado 400, obtenido 400
+OK   [POST /api/auth/reset-password] Contraseña débil (sin mayúscula) → 400 — esperado 400, obtenido 400
+OK   [POST /api/auth/reset-password] Contraseña de 31 caracteres → 400 — esperado 400, obtenido 400
+OK   [POST /api/auth/reset-password] Token válido → 200 — esperado 200, obtenido 200
+OK   [POST /api/auth/reset-password] Reutilizar el mismo token (un solo uso) → 400 — esperado 400, obtenido 400
+OK   [GET /api/auth/me] El restablecimiento revoca las sesiones previas → 401 — esperado 401, obtenido 401
+OK   [POST /api/auth/login] Contraseña anterior ya no sirve → 401 — esperado 401, obtenido 401
+OK   [POST /api/auth/login] Nueva contraseña → 200 — esperado 200, obtenido 200
+OK   [POST /api/auth/reset-password] Token expirado (> 30 min) → 400 — esperado 400, obtenido 400
+OK   [POST /api/auth/reset-password] Usuario bloqueado restablece su contraseña → 200 — esperado 200, obtenido 200
+OK   [POST /api/auth/login] Usuario desbloqueado inicia sesión → 200 — esperado 200, obtenido 200
+OK   [POST /api/auth/forgot-password] Usuario pendiente → 200 genérico — esperado 200, obtenido 200
+OK   [POST /api/auth/forgot-password] Usuario pendiente: no se envía correo — esperado OK, obtenido OK
+OK   [POST /api/users] Admin crea cajero válido → 201 — esperado 201, obtenido 201
+OK   [POST /api/users] Creado por admin queda ACT y aprobado — esperado OK, obtenido OK
+OK   [POST /api/users] La respuesta no expone el hash de la contraseña — esperado OK, obtenido OK
+OK   [POST /api/users] Persistencia: contraseña almacenada como hash BCrypt — esperado OK, obtenido OK
+OK   [POST /api/users] Admin crea gestor válido → 201 — esperado 201, obtenido 201
+OK   [POST /api/users] Rol administrador (1) no permitido → 400 — esperado 400, obtenido 400
+OK   [POST /api/users] Rol inexistente (99) → 400 — esperado 400, obtenido 400
+OK   [POST /api/users] Cuerpo vacío {} → 400 — esperado 400, obtenido 400
+OK   [POST /api/users] Todos los campos nulos → 400 — esperado 400, obtenido 400
+OK   [POST /api/users] JSON mal formado → 400 — esperado 400, obtenido 400
+OK   [POST /api/users] rolId con tipo incorrecto ("tres") → 400 — esperado 400, obtenido 400
+OK   [POST /api/users] Username de 7 caracteres → 400 — esperado 400, obtenido 400
+OK   [POST /api/users] Username de 8 caracteres (mínimo) → 201 — esperado 201, obtenido 201
+OK   [POST /api/users] Username de 20 caracteres (máximo) → 201 — esperado 201, obtenido 201
+OK   [POST /api/users] Username de 21 caracteres → 400 — esperado 400, obtenido 400
+OK   [POST /api/users] Username solo letras → 400 — esperado 400, obtenido 400
+OK   [POST /api/users] Username solo números → 400 — esperado 400, obtenido 400
+OK   [POST /api/users] Username con carácter especial (_) → 400 — esperado 400, obtenido 400
+OK   [POST /api/users] Username con espacio → 400 — esperado 400, obtenido 400
+OK   [POST /api/users] Username con tilde/ñ → 400 — esperado 400, obtenido 400
+OK   [POST /api/users] Username con inyección SQL (a1' OR '1'='1) → 400 — esperado 400, obtenido 400
+OK   [POST /api/users] Contraseña de 7 caracteres → 400 — esperado 400, obtenido 400
+OK   [POST /api/users] Contraseña de 8 caracteres (mínimo) → 201 — esperado 201, obtenido 201
+OK   [POST /api/users] Contraseña de 30 caracteres (máximo) → 201 — esperado 201, obtenido 201
+OK   [POST /api/users] Contraseña de 31 caracteres → 400 — esperado 400, obtenido 400
+OK   [POST /api/users] Contraseña sin número → 400 — esperado 400, obtenido 400
+OK   [POST /api/users] Contraseña sin mayúscula → 400 — esperado 400, obtenido 400
+OK   [POST /api/users] Correo con formato inválido → 400 — esperado 400, obtenido 400
+OK   [POST /api/users] Correo de 101 caracteres → 400 — esperado 400, obtenido 400
+OK   [POST /api/users] Nombre completo vacío → 400 — esperado 400, obtenido 400
+OK   [POST /api/users] Nombre completo de 101 caracteres → 400 — esperado 400, obtenido 400
+OK   [POST /api/users] Username duplicado → 400 — esperado 400, obtenido 400
+OK   [POST /api/users] Username duplicado con distinta capitalización → 400 — esperado 400, obtenido 400
+OK   [POST /api/users] Correo duplicado → 400 — esperado 400, obtenido 400
+OK   [POST /api/users] Username de un usuario eliminado lógicamente (no reutilizable) → 400 — esperado 400, obtenido 400
+OK   [POST /api/users] Correo de un usuario eliminado lógicamente (reutilizable) → 201 — esperado 201, obtenido 201
+OK   [POST /api/users] Nombre con contenido HTML/XSS se almacena como texto → 201 — esperado 201, obtenido 201
+OK   [POST /api/users] XSS: la API devuelve JSON (application/json), sin interpretar HTML — esperado OK, obtenido OK
+OK   [POST /api/users] Gestor crea cajero → 201 pendiente (PEN) — esperado 201, obtenido 201
+OK   [POST /api/users] Usuario creado por gestor queda PEN sin aprobación — esperado OK, obtenido OK
+OK   [POST /api/users] Gestor crea gestor → 201 pendiente (PEN) — esperado 201, obtenido 201
+OK   [POST /api/users] Gestor intenta crear administrador → 400 — esperado 400, obtenido 400
+OK   [POST /api/users] Concurrencia: 6 altas simultáneas con el mismo username → exactamente 1 creada, sin 5xx — esperado OK, obtenido OK · 201,409,409,409,409,409
+OK   [POST /api/users] Concurrencia: un solo registro en BD — esperado OK, obtenido OK
+OK   [GET /api/users] Admin lista usuarios → 200 — esperado 200, obtenido 200
+OK   [GET /api/users] Admin ve al administrador en el listado — esperado OK, obtenido OK
+OK   [GET /api/users] Gestor lista usuarios → 200 — esperado 200, obtenido 200
+OK   [GET /api/users] Gestor NO ve usuarios administradores — esperado OK, obtenido OK
+OK   [GET /api/users] Usuarios eliminados no aparecen en el listado — esperado OK, obtenido OK
+OK   [GET /api/users] Inyección SQL en search (' OR 1=1 --) → 200 sin resultados — esperado 200, obtenido 200
+OK   [GET /api/users] Inyección SQL en search no devuelve registros — esperado OK, obtenido OK
+OK   [GET /api/users] Filtro rolId con tipo incorrecto → 400 — esperado 400, obtenido 400
+OK   [GET /api/users] Filtro por rol y estado → 200 — esperado 200, obtenido 200
+OK   [GET /api/users] Filtro devuelve solo cajeros pendientes — esperado OK, obtenido OK
+OK   [GET /api/users/pending] Admin ve todos los pendientes → 200 — esperado 200, obtenido 200
+OK   [GET /api/users/pending] Admin ve pendientes del gestor 1 — esperado OK, obtenido OK
+OK   [GET /api/users/pending] Gestor 1 ve sus pendientes → 200 — esperado 200, obtenido 200
+OK   [GET /api/users/pending] Gestor 1 ve únicamente pendientes creados por él — esperado OK, obtenido OK
+OK   [GET /api/users/pending] Gestor 2 consulta pendientes → 200 — esperado 200, obtenido 200
+OK   [GET /api/users/pending] Gestor 2 NO ve pendientes del gestor 1 (recurso de otro usuario) — esperado OK, obtenido OK
+OK   [GET /api/users/{id}] Obtener usuario existente → 200 — esperado 200, obtenido 200
+OK   [GET /api/users/{id}] Id inexistente → 404 — esperado 404, obtenido 404
+OK   [GET /api/users/{id}] Id no numérico → 404 (restricción de ruta) — esperado 404, obtenido 404
+OK   [GET /api/users/{id}] Usuario eliminado lógicamente → 404 — esperado 404, obtenido 404
+OK   [GET /api/users/{id}] Gestor consulta al administrador → 403 — esperado 403, obtenido 403
+OK   [PUT /api/users/{id}] Actualización válida sin cambio de rol/contraseña → 200 — esperado 200, obtenido 200
+OK   [GET /api/auth/me] Actualizar datos sin rol/contraseña mantiene la sesión → 200 — esperado 200, obtenido 200
+OK   [PUT /api/users/{id}] Persistencia: nombre actualizado en BD — esperado OK, obtenido OK
+OK   [PUT /api/users/{id}] Username duplicado de otro usuario → 400 — esperado 400, obtenido 400
+OK   [PUT /api/users/{id}] Correo duplicado de otro usuario → 400 — esperado 400, obtenido 400
+OK   [PUT /api/users/{id}] Username inválido → 400 — esperado 400, obtenido 400
+OK   [PUT /api/users/{id}] Contraseña inválida → 400 — esperado 400, obtenido 400
+OK   [PUT /api/users/{id}] Cambio a rol administrador → 400 — esperado 400, obtenido 400
+OK   [PUT /api/users/{id}] Campos nulos → 400 — esperado 400, obtenido 400
+OK   [PUT /api/users/{id}] Id inexistente → 404 — esperado 404, obtenido 404
+OK   [PUT /api/users/{id}] Modificar al usuario administrador → 403 — esperado 403, obtenido 403
+OK   [PUT /api/users/{id}] Gestor intenta actualizar → 403 — esperado 403, obtenido 403
+OK   [PUT /api/users/{id}] Cambio de rol (cajero → gestor) → 200 — esperado 200, obtenido 200
+OK   [GET /api/auth/me] Cambio de rol revoca el JWT emitido → 401 — esperado 401, obtenido 401
+OK   [PATCH /api/users/{id}/status] Cambiar a INA → 200 — esperado 200, obtenido 200
+OK   [PATCH /api/users/{id}/status] Cambiar a BLO → 200 — esperado 200, obtenido 200
+OK   [PATCH /api/users/{id}/status] Cambiar a ACT → 200 (reinicia intentos) — esperado 200, obtenido 200
+OK   [PATCH /api/users/{id}/status] Estado PEN no asignable → 400 — esperado 400, obtenido 400
+OK   [PATCH /api/users/{id}/status] Estado inexistente → 400 — esperado 400, obtenido 400
+OK   [PATCH /api/users/{id}/status] Estado nulo → 400 — esperado 400, obtenido 400
+OK   [PATCH /api/users/{id}/status] Estado en minúsculas (act) → 400 — esperado 400, obtenido 400
+OK   [PATCH /api/users/{id}/status] Usuario pendiente: cambiar estado sin aprobar → 400 — esperado 400, obtenido 400
+OK   [PATCH /api/users/{id}/status] Id inexistente → 404 — esperado 404, obtenido 404
+OK   [PATCH /api/users/{id}/status] Administrador cambia su propio estado → 403 — esperado 403, obtenido 403
+OK   [POST /api/users/{id}/approve] Gestor intenta aprobar → 403 — esperado 403, obtenido 403
+OK   [POST /api/users/{id}/approve] Admin aprueba usuario pendiente → 200 — esperado 200, obtenido 200
+OK   [POST /api/users/{id}/approve] Aprobado: estado ACT, userApproval = admin y fecha de aprobación — esperado OK, obtenido OK
+OK   [POST /api/auth/login] Usuario aprobado puede iniciar sesión → 200 — esperado 200, obtenido 200
+OK   [POST /api/users/{id}/approve] Aprobar usuario ya activo → 400 — esperado 400, obtenido 400
+OK   [POST /api/users/{id}/approve] Aprobar id inexistente → 404 — esperado 404, obtenido 404
+OK   [POST /api/users/{id}/reject] Admin rechaza pendiente → 204 — esperado 204, obtenido 204
+OK   [GET /api/users/{id}] Usuario rechazado (eliminado lógicamente) → 404 — esperado 404, obtenido 404
+OK   [POST /api/users/{id}/reject] Persistencia: rechazado queda INA + isdeleted=1 (eliminación lógica, el registro existe) — esperado OK, obtenido OK
+OK   [POST /api/users/{id}/reject] Rechazar usuario no pendiente → 400 — esperado 400, obtenido 400
+OK   [POST /api/users/{id}/reject] Rechazar id inexistente → 404 — esperado 404, obtenido 404
+OK   [POST /api/users/{id}/approve] Concurrencia: 4 aprobaciones simultáneas → sin 5xx y usuario ACT — esperado OK, obtenido OK · 200,200,200,200
+OK   [DELETE /api/users/{id}] Gestor intenta eliminar → 403 — esperado 403, obtenido 403
+OK   [DELETE /api/users/{id}] Admin elimina (lógico) → 204 — esperado 204, obtenido 204
+OK   [DELETE /api/users/{id}] Eliminación lógica: el registro persiste con isdeleted=1 — esperado OK, obtenido OK
+OK   [DELETE /api/users/{id}] Eliminación libera sus asignaciones de caja — esperado OK, obtenido OK
+OK   [DELETE /api/users/{id}] Eliminar de nuevo → 404 — esperado 404, obtenido 404
+OK   [DELETE /api/users/{id}] Eliminar al administrador → 403 — esperado 403, obtenido 403
+OK   [POST /api/users/bulk] CSV con filas válidas e inválidas → 200 — esperado 200, obtenido 200
+OK   [POST /api/users/bulk] Resultado: 5 filas, 2 creadas, 3 errores (formato, duplicado en archivo, rol admin) — esperado OK, obtenido OK · {"totalRows":5,"created":2,"errors":[{"row":4,"message":"El nombre de usuario debe contener letras y al menos un número, sin caracteres especiales."},{"row":5,"message":"El nombre de usuario ya existe."},{"row":6,"message":"Solo se pueden crear usuarios con rol Gestor o Cajero."}]}
+OK   [POST /api/users/bulk] Reenviar el mismo CSV → 200 sin crear duplicados — esperado 200, obtenido 200
+OK   [POST /api/users/bulk] Reenvío: 0 creados — esperado OK, obtenido OK · 0
+OK   [POST /api/users/bulk] Archivo XLSX → 200 — esperado 200, obtenido 200
+OK   [POST /api/users/bulk] Gestor carga CSV → 200 (usuarios quedan PEN) — esperado 200, obtenido 200
+OK   [POST /api/users/bulk] Carga del gestor queda pendiente de aprobación — esperado OK, obtenido OK · {"totalRows":1,"created":1,"errors":[]}
+OK   [POST /api/users/bulk] CSV solo con cabecera → 400 — esperado 400, obtenido 400
+OK   [POST /api/users/bulk] Extensión no soportada (.txt) → 400 — esperado 400, obtenido 400
+OK   [POST /api/users/bulk] XLSX corrupto → 400 — esperado 400, obtenido 400
+FAIL [POST /api/users/bulk] Sin archivo (multipart vacío) → 400 — esperado 400, obtenido 500 · Ocurrió un error inesperado. Intente nuevamente.
+OK   [POST /api/users/bulk] JSON en lugar de multipart → 415 — esperado 415, obtenido 415
+OK   [POST /api/users/bulk] Archivo > 5 MB (límite RequestSizeLimit) → 413 o 400 — esperado 413|400, obtenido 400
+OK   [GET /api/catalogs/roles] Listar roles → 200 — esperado 200, obtenido 200
+OK   [GET /api/catalogs/roles] Roles: ADMINISTRADOR, GESTOR, CAJERO — esperado OK, obtenido OK
+OK   [GET /api/catalogs/user-statuses] Estados de usuario → 200 — esperado 200, obtenido 200
+OK   [GET /api/catalogs/user-statuses] Estados ACT, INA, BLO, PEN — esperado OK, obtenido OK
+OK   [GET /api/catalogs/attention-statuses] Estados de atención → 200 — esperado 200, obtenido 200
+OK   [GET /api/catalogs/attention-statuses] Estados PEN, EAT, ATE, ANU — esperado OK, obtenido OK
+OK   [GET /api/catalogs/contract-statuses] Estados de contrato → 200 — esperado 200, obtenido 200
+OK   [GET /api/catalogs/contract-statuses] Estados VIG, REN, SUS, CAN — esperado OK, obtenido OK
+OK   [GET /api/method-payments] Listar → 200 — esperado 200, obtenido 200
+OK   [POST /api/method-payments] Crear válida → 201 — esperado 201, obtenido 201
+OK   [POST /api/method-payments] Descripción duplicada → 400 — esperado 400, obtenido 400
+OK   [POST /api/method-payments] Descripción vacía → 400 — esperado 400, obtenido 400
+OK   [POST /api/method-payments] Descripción nula → 400 — esperado 400, obtenido 400
+OK   [POST /api/method-payments] Descripción de 51 caracteres → 400 — esperado 400, obtenido 400
+OK   [POST /api/method-payments] Descripción de 50 caracteres (máximo) → 201 — esperado 201, obtenido 201
+OK   [GET /api/method-payments/{id}] Obtener → 200 — esperado 200, obtenido 200
+OK   [GET /api/method-payments/{id}] Inexistente → 404 — esperado 404, obtenido 404
+OK   [PUT /api/method-payments/{id}] Actualizar → 200 — esperado 200, obtenido 200
+OK   [PUT /api/method-payments/{id}] Actualizar con descripción de otra → 400 — esperado 400, obtenido 400
+OK   [PUT /api/method-payments/{id}] Actualizar inexistente → 404 — esperado 404, obtenido 404
+OK   [PUT /api/method-payments/{id}] Actualizar vacía → 400 — esperado 400, obtenido 400
+OK   [DELETE /api/method-payments/{id}] Eliminar (lógico) → 204 — esperado 204, obtenido 204
+OK   [GET /api/method-payments/{id}] Eliminada → 404 — esperado 404, obtenido 404
+OK   [DELETE /api/method-payments/{id}] Persistencia: isdeleted=1 — esperado OK, obtenido OK
+OK   [DELETE /api/method-payments/{id}] Eliminar de nuevo → 404 — esperado 404, obtenido 404
+FAIL [POST /api/method-payments] Concurrencia: 6 altas simultáneas con la misma descripción → 1 sola en BD, sin 5xx — esperado OK, obtenido FALLA · 201=6; BD=6
+OK   [GET /api/attention-types] Listar → 200 — esperado 200, obtenido 200
+OK   [POST /api/attention-types] Crear con código en minúsculas (se normaliza) → 201 — esperado 201, obtenido 201
+OK   [POST /api/attention-types] Código normalizado a mayúsculas — esperado OK, obtenido OK
+OK   [POST /api/attention-types] Código duplicado → 400 — esperado 400, obtenido 400
+OK   [POST /api/attention-types] Código de 3 letras → 400 — esperado 400, obtenido 400
+OK   [POST /api/attention-types] Código con número → 400 — esperado 400, obtenido 400
+OK   [POST /api/attention-types] Código nulo → 400 — esperado 400, obtenido 400
+OK   [POST /api/attention-types] Descripción de 101 caracteres → 400 — esperado 400, obtenido 400
+OK   [GET /api/attention-types/{id}] Obtener → 200 — esperado 200, obtenido 200
+OK   [GET /api/attention-types/{id}] Inexistente → 404 — esperado 404, obtenido 404
+OK   [GET /api/attention-types/{id}] Inyección SQL en la ruta (' OR 1=1--) → 404 — esperado 404, obtenido 404
+OK   [PUT /api/attention-types/{id}] Actualizar descripción → 200 — esperado 200, obtenido 200
+OK   [PUT /api/attention-types/{id}] Descripción vacía → 400 — esperado 400, obtenido 400
+OK   [PUT /api/attention-types/{id}] Inexistente → 404 — esperado 404, obtenido 404
+OK   [DELETE /api/attention-types/{id}] Tipo del sistema (AC) no se elimina → 400 — esperado 400, obtenido 400
+OK   [DELETE /api/attention-types/{id}] Eliminar tipo propio (lógico) → 204 — esperado 204, obtenido 204
+OK   [GET /api/attention-types/{id}] Eliminado → 404 — esperado 404, obtenido 404
+OK   [POST /api/turns] Crear turno con tipo eliminado → 404 — esperado 404, obtenido 404
+OK   [POST /api/attention-types] Recrear código eliminado (reactivación) → 201 — esperado 201, obtenido 201
+OK   [DELETE /api/attention-types/{id}] Inexistente → 404 — esperado 404, obtenido 404
+OK   [POST /api/services] Crear válido con equipos → 201 — esperado 201, obtenido 201
+OK   [POST /api/services] Servicio incluye nombre, descripción, equipos, velocidad y precio — esperado OK, obtenido OK
+OK   [POST /api/services] Nombre duplicado → 400 — esperado 400, obtenido 400
+OK   [POST /api/services] Nombre vacío → 400 — esperado 400, obtenido 400
+OK   [POST /api/services] Campos nulos → 400 — esperado 400, obtenido 400
+OK   [POST /api/services] Nombre de 101 caracteres → 400 — esperado 400, obtenido 400
+OK   [POST /api/services] Descripción de 151 caracteres → 400 — esperado 400, obtenido 400
+OK   [POST /api/services] Velocidad 0 → 400 — esperado 400, obtenido 400
+OK   [POST /api/services] Velocidad negativa → 400 — esperado 400, obtenido 400
+OK   [POST /api/services] Velocidad no numérica → 400 — esperado 400, obtenido 400
+OK   [POST /api/services] Precio 0 → 400 — esperado 400, obtenido 400
+OK   [POST /api/services] Precio negativo → 400 — esperado 400, obtenido 400
+FAIL [POST /api/services] Precio 0.001 (se redondearía a 0.00) → 400 — esperado 400, obtenido 201
+OK   [POST /api/services] Precio que excede DECIMAL(10,2) → 400 — esperado 400, obtenido 400
+OK   [POST /api/services] Equipo de 51 caracteres → 400 — esperado 400, obtenido 400
+OK   [POST /api/services] Equipos duplicados/vacíos se depuran → 201 — esperado 201, obtenido 201
+OK   [POST /api/services] Equipos depurados = 2 — esperado OK, obtenido OK
+OK   [GET /api/services] Listar → 200 — esperado 200, obtenido 200
+OK   [GET /api/services] Filtrar activos → 200 — esperado 200, obtenido 200
+OK   [GET /api/services] Filtro active=true excluye inactivos — esperado OK, obtenido OK
+OK   [GET /api/services/{id}] Obtener → 200 — esperado 200, obtenido 200
+OK   [GET /api/services/{id}] Inexistente → 404 — esperado 404, obtenido 404
+OK   [PUT /api/services/{id}] Actualizar y sincronizar equipos → 200 — esperado 200, obtenido 200
+OK   [PUT /api/services/{id}] Equipo retirado eliminado lógicamente — esperado OK, obtenido OK
+OK   [PUT /api/services/{id}] Nombre de otro servicio → 400 — esperado 400, obtenido 400
+OK   [PUT /api/services/{id}] Inexistente → 404 — esperado 404, obtenido 404
+OK   [PUT /api/services/{id}] Precio inválido → 400 — esperado 400, obtenido 400
+OK   [POST /api/services/{id}/devices] Agregar equipo → 200 — esperado 200|201, obtenido 200
+OK   [POST /api/services/{id}/devices] Nombre vacío → 400 — esperado 400, obtenido 400
+OK   [POST /api/services/{id}/devices] Nombre de 51 caracteres → 400 — esperado 400, obtenido 400
+OK   [POST /api/services/{id}/devices] Servicio inexistente → 404 — esperado 404, obtenido 404
+OK   [GET /api/services/{id}/devices] Listar equipos → 200 — esperado 200, obtenido 200
+OK   [PUT /api/services/{id}/devices/{deviceId}] Actualizar equipo → 200 — esperado 200, obtenido 200
+OK   [PUT /api/services/{id}/devices/{deviceId}] Equipo de otro servicio → 404 — esperado 404, obtenido 404
+OK   [PUT /api/services/{id}/devices/{deviceId}] Nombre vacío → 400 — esperado 400, obtenido 400
+OK   [DELETE /api/services/{id}/devices/{deviceId}] Eliminar equipo (lógico) → 204 — esperado 204, obtenido 204
+OK   [DELETE /api/services/{id}/devices/{deviceId}] Eliminar de nuevo → 404 — esperado 404, obtenido 404
+OK   [DELETE /api/services/{id}] Eliminar servicio sin contratos (lógico) → 204 — esperado 204, obtenido 204
+OK   [GET /api/services/{id}] Eliminado → 404 — esperado 404, obtenido 404
+OK   [DELETE /api/services/{id}] Persistencia: isdeleted=1, inactivo y equipos eliminados — esperado OK, obtenido OK
+OK   [POST /api/services] Reutilizar el nombre de un servicio eliminado → 201 — esperado 201, obtenido 201
+OK   [DELETE /api/services/{id}] Inexistente → 404 — esperado 404, obtenido 404
+FAIL [POST /api/services] Concurrencia: 6 altas simultáneas con el mismo nombre → 1 creada, resto 400/409, sin 5xx — esperado OK, obtenido FALLA · 500,500,500,500,500,201
+OK   [POST /api/cashes] Gestor crea caja → 201 — esperado 201, obtenido 201
+OK   [POST /api/cashes] Admin crea caja → 201 — esperado 201, obtenido 201
+OK   [POST /api/cashes] Descripción vacía → 400 — esperado 400, obtenido 400
+OK   [POST /api/cashes] Descripción nula → 400 — esperado 400, obtenido 400
+OK   [POST /api/cashes] Descripción de 51 caracteres → 400 — esperado 400, obtenido 400
+OK   [POST /api/cashes] active con tipo incorrecto → 400 — esperado 400, obtenido 400
+OK   [GET /api/cashes] Listar → 200 — esperado 200, obtenido 200
+OK   [GET /api/cashes/{id}] Obtener → 200 — esperado 200, obtenido 200
+OK   [GET /api/cashes/{id}] Inexistente → 404 — esperado 404, obtenido 404
+OK   [PUT /api/cashes/{id}] Actualizar → 200 — esperado 200, obtenido 200
+OK   [PUT /api/cashes/{id}] Inexistente → 404 — esperado 404, obtenido 404
+OK   [PUT /api/cashes/{id}] Descripción vacía → 400 — esperado 400, obtenido 400
+OK   [POST /api/cashes/{id}/users] Asignar cajero 1 → 200 — esperado 200, obtenido 200
+OK   [POST /api/cashes/{id}/users] Asignar el mismo cajero otra vez → 409 — esperado 409, obtenido 409
+OK   [POST /api/cashes/{id}/users] Asignar cajero 2 → 200 — esperado 200, obtenido 200
+OK   [POST /api/cashes/{id}/users] Asignar un 3er cajero → 409 (máximo 2 por caja) — esperado 409, obtenido 409
+OK   [POST /api/cashes/{id}/users] Persistencia: la caja tiene exactamente 2 cajeros — esperado OK, obtenido OK
+OK   [POST /api/cashes/{id}/users] Asignar un gestor (no cajero) → 400 — esperado 400, obtenido 400
+OK   [POST /api/cashes/{id}/users] Asignar cajero inactivo → 400 — esperado 400, obtenido 400
+OK   [POST /api/cashes/{id}/users] Asignar cajero pendiente de aprobación → 400 — esperado 400, obtenido 400
+OK   [POST /api/cashes/{id}/users] Usuario inexistente → 404 — esperado 404, obtenido 404
+OK   [POST /api/cashes/{id}/users] Caja inexistente → 404 — esperado 404, obtenido 404
+OK   [POST /api/cashes/{id}/users] userId nulo → 400/404 — esperado 400|404, obtenido 400
+OK   [POST /api/cashes/{id}/users] Caja inactiva → 400 — esperado 400, obtenido 400
+OK   [POST /api/cashes/{id}/users] Concurrencia: 5 asignaciones simultáneas → exactamente 2 éxitos y 3 × 409 — esperado OK, obtenido OK · 409,200,409,409,200
+OK   [POST /api/cashes/{id}/users] Concurrencia: BD con 2 asignaciones — esperado OK, obtenido OK
+OK   [DELETE /api/cashes/{id}/users/{userId}] Desasignar cajero → 200 — esperado 200, obtenido 200
+OK   [DELETE /api/cashes/{id}/users/{userId}] Desasignar cajero no asignado → 404 — esperado 404, obtenido 404
+OK   [GET /api/cashes/mine] Cajero ve sus cajas → 200 — esperado 200, obtenido 200
+OK   [GET /api/cashes/mine] Solo cajas asignadas al cajero (recurso propio) — esperado OK, obtenido OK
+OK   [GET /api/cashes/session] Sin caja abierta → 204 — esperado 204, obtenido 204
+OK   [POST /api/cashes/{id}/open] Abrir caja no asignada → 400 — esperado 400, obtenido 400
+OK   [POST /api/cashes/{id}/open] Abrir caja inexistente → 400 — esperado 400|404, obtenido 400
+OK   [POST /api/cashes/{id}/open] Abrir caja inactiva → 400 — esperado 400, obtenido 400
+OK   [POST /api/cashes/{id}/open] Cajero 1 abre caja A → 200 — esperado 200, obtenido 200
+OK   [POST /api/cashes/{id}/open] Reabrir la misma caja (mismo cajero) → 200 (reutiliza la sesión) — esperado 200, obtenido 200
+OK   [POST /api/cashes/{id}/open] Cajero 2 abre caja A ocupada → 409 (uso exclusivo) — esperado 409, obtenido 409
+OK   [GET /api/cashes/session] Con caja abierta → 200 — esperado 200, obtenido 200
+OK   [POST /api/cashes/{id}/open] Cajero 3 abre caja X (asignado) → 200 — esperado 200, obtenido 200
+OK   [POST /api/cashes/{id}/open] Cajero 3 abre otra caja teniendo una abierta → 409 — esperado 409, obtenido 409
+OK   [POST /api/cashes/{id}/open] Persistencia: una sola sesión abierta por caja y por cajero — esperado OK, obtenido OK
+OK   [PUT /api/cashes/{id}] Desactivar caja en uso → 400 — esperado 400, obtenido 400
+OK   [DELETE /api/cashes/{id}] Eliminar caja en uso → 400 — esperado 400, obtenido 400
+OK   [DELETE /api/cashes/{id}/users/{userId}] Desasignar cajero que está operando → 400 — esperado 400, obtenido 400
+OK   [POST /api/cashes/{id}/close] Cajero 2 cierra caja que no tiene abierta → 404 — esperado 404, obtenido 404
+OK   [POST /api/cashes/{id}/close] Cajero 3 cierra su caja → 204 — esperado 204, obtenido 204
+OK   [POST /api/cashes/{id}/close] Cerrar de nuevo → 404 — esperado 404, obtenido 404
+OK   [DELETE /api/cashes/{id}] Eliminar caja sin uso (lógico) → 204 — esperado 204, obtenido 204
+OK   [GET /api/cashes/{id}] Caja eliminada → 404 — esperado 404, obtenido 404
+OK   [DELETE /api/cashes/{id}] Persistencia: isdeleted=1 y asignaciones liberadas — esperado OK, obtenido OK
+OK   [DELETE /api/cashes/{id}] Eliminar inexistente → 404 — esperado 404, obtenido 404
+OK   [POST /api/cashes/{id}/open] Abrir caja eliminada → 400 — esperado 400|404, obtenido 400
+OK   [POST /api/turns] Gestor crea turno AC → 201 — esperado 201, obtenido 201
+OK   [POST /api/turns] Código del turno: 2 letras del tipo + 4 dígitos (AC####) — esperado OK, obtenido OK · AC0007
+OK   [POST /api/turns] Turno nuevo en estado PEN asignado por el gestor — esperado OK, obtenido OK
+OK   [POST /api/turns] Admin crea turno PS → 201 — esperado 201, obtenido 201
+OK   [POST /api/turns] Código PS#### — esperado OK, obtenido OK · PS0002
+OK   [POST /api/turns] Secuencia: el siguiente AC incrementa en 1 — esperado OK, obtenido OK · AC0007 → AC0008
+OK   [POST /api/turns] Turno tipo CS → 201 con prefijo CS — esperado 201, obtenido 201
+OK   [POST /api/turns] Prefijo CS — esperado OK, obtenido OK · CS0002
+OK   [POST /api/turns] Turno tipo CC → 201 con prefijo CC — esperado 201, obtenido 201
+OK   [POST /api/turns] Prefijo CC — esperado OK, obtenido OK · CC0001
+OK   [POST /api/turns] Turno tipo CF → 201 con prefijo CF — esperado 201, obtenido 201
+OK   [POST /api/turns] Prefijo CF — esperado OK, obtenido OK · CF0001
+OK   [POST /api/turns] Turno tipo CA → 201 con prefijo CA — esperado 201, obtenido 201
+OK   [POST /api/turns] Prefijo CA — esperado OK, obtenido OK · CA0001
+OK   [POST /api/turns] Tipo en minúsculas (ac) → 400 — esperado 400, obtenido 400
+OK   [POST /api/turns] Tipo inexistente (ZQ) → 404 — esperado 404, obtenido 404
+OK   [POST /api/turns] Tipo de 3 letras → 400 — esperado 400, obtenido 400
+OK   [POST /api/turns] Tipo nulo → 400 — esperado 400, obtenido 400
+OK   [POST /api/turns] Inyección SQL en el tipo → 400 — esperado 400, obtenido 400
+OK   [POST /api/turns] Caja inexistente → 404 — esperado 404, obtenido 404
+OK   [POST /api/turns] Caja sin cajeros asignados → 400 — esperado 400, obtenido 400
+OK   [POST /api/turns] Caja inactiva → 400 — esperado 400, obtenido 400
+OK   [POST /api/turns] Concurrencia: 20 turnos simultáneos → 20 creados con códigos únicos — esperado OK, obtenido OK · creados=20; únicos=20; estados=201
+OK   [POST /api/turns] Concurrencia: códigos consecutivos sin huecos — esperado OK, obtenido OK · CA0002..CA0009
+OK   [POST /api/turns] Integridad BD: ningún código repetido en el mismo día — esperado OK, obtenido OK
+OK   [GET /api/turns] Gestor lista sus turnos (onlyMine) → 200 — esperado 200, obtenido 200
+OK   [GET /api/turns] onlyMine: solo turnos asignados por el gestor — esperado OK, obtenido OK
+OK   [GET /api/turns] Cajero lista turnos → 200 — esperado 200, obtenido 200
+OK   [GET /api/turns] Cajero solo ve turnos de sus cajas (no los de la caja B) — esperado OK, obtenido OK
+OK   [GET /api/turns] Filtro de fecha inválida → 400 — esperado 400, obtenido 400
+OK   [GET /api/turns] Inyección SQL en statusId → 200 sin resultados — esperado 200, obtenido 200
+OK   [GET /api/turns] statusId con inyección no devuelve registros — esperado OK, obtenido OK
+OK   [GET /api/turns/{id}] Obtener → 200 — esperado 200, obtenido 200
+OK   [GET /api/turns/{id}] Inexistente → 404 — esperado 404, obtenido 404
+FAIL [GET /api/turns/{id}] Cajero consulta un turno de una caja que no tiene asignada → 404/403 — esperado 403|404, obtenido 200
+OK   [PUT /api/turns/{id}] Reasignar turno pendiente a otra caja → 200 — esperado 200, obtenido 200
+OK   [PUT /api/turns/{id}] Caja destino inexistente → 404 — esperado 404, obtenido 404
+OK   [PUT /api/turns/{id}] Caja destino inactiva → 400 — esperado 400, obtenido 400
+FAIL [PUT /api/turns/{id}] Caja destino sin cajeros → 400 — esperado 400, obtenido 200
+OK   [PUT /api/turns/{id}] Turno inexistente → 404 — esperado 404, obtenido 404
+OK   [DELETE /api/turns/{id}] Eliminar turno pendiente (lógico) → 204 — esperado 204, obtenido 204
+OK   [GET /api/turns/{id}] Turno eliminado → 404 — esperado 404, obtenido 404
+OK   [DELETE /api/turns/{id}] Persistencia: isdeleted=1 y estado ANU — esperado OK, obtenido OK
+OK   [DELETE /api/turns/{id}] Eliminar de nuevo → 404 — esperado 404, obtenido 404
+OK   [GET /api/turns/queue/{cashId}] Cola de la caja abierta → 200 — esperado 200, obtenido 200
+OK   [GET /api/turns/queue/{cashId}] Cola: solo turnos PEN/EAT de hoy de la caja — esperado OK, obtenido OK
+OK   [GET /api/turns/queue/{cashId}] Cola de una caja que el cajero no tiene abierta → 409 — esperado 409, obtenido 409
+OK   [POST /api/turns/{id}/call] Cajero 2 (sin caja abierta) llama turno → 409 — esperado 409, obtenido 409
+OK   [POST /api/turns/{id}/call] Cajero 1 llama turno de una caja ajena (B) → 409 — esperado 409, obtenido 409
+OK   [POST /api/turns/{id}/call] Llamar turno inexistente → 404 — esperado 404, obtenido 404
+OK   [POST /api/turns/{id}/call] Cajero 1 llama turno AC → 200 (EAT) — esperado 200, obtenido 200
+OK   [POST /api/turns/{id}/call] Turno EAT con cajero y hora de llamado — esperado OK, obtenido OK
+OK   [POST /api/turns/{id}/call] Llamar el mismo turno otra vez → 400 — esperado 400, obtenido 400
+OK   [POST /api/turns/{id}/call] Llamar otro turno con uno en atención → 400 — esperado 400, obtenido 400
+OK   [PUT /api/turns/{id}] Reasignar un turno en atención → 400 — esperado 400, obtenido 400
+OK   [DELETE /api/turns/{id}] Eliminar un turno en atención → 400 — esperado 400, obtenido 400
+OK   [POST /api/turns/{id}/finish] Cajero 2 finaliza turno de cajero 1 → 409 — esperado 409, obtenido 409
+OK   [POST /api/turns/{id}/finish] Finalizar turno no llamado → 400 — esperado 400, obtenido 400
+OK   [POST /api/cashes/{id}/close] Cerrar caja con turno en atención → 400 — esperado 400, obtenido 400
+OK   [POST /api/clients] Crear cliente válido → 201 — esperado 201, obtenido 201
+OK   [POST /api/clients] Cliente con nombres, apellidos, identificación, correo, teléfono, dirección y referencia — esperado OK, obtenido OK
+OK   [POST /api/clients] Identificación duplicada (registro único) → 400 — esperado 400, obtenido 400
+OK   [POST /api/clients] Cuerpo vacío → 400 — esperado 400, obtenido 400
+OK   [POST /api/clients] Campos nulos → 400 — esperado 400, obtenido 400
+OK   [POST /api/clients] Identificación de 9 dígitos → 400 — esperado 400, obtenido 400
+OK   [POST /api/clients] Identificación de 10 dígitos (mínimo) → 201 — esperado 201, obtenido 201
+OK   [POST /api/clients] Identificación de 13 dígitos (máximo) → 201 — esperado 201, obtenido 201
+OK   [POST /api/clients] Identificación de 14 dígitos → 400 — esperado 400, obtenido 400
+OK   [POST /api/clients] Identificación con letras → 400 — esperado 400, obtenido 400
+OK   [POST /api/clients] Identificación con guion → 400 — esperado 400, obtenido 400
+OK   [POST /api/clients] Identificación con espacios internos → 400 — esperado 400, obtenido 400
+OK   [POST /api/clients] Teléfono que no inicia con 09 → 400 — esperado 400, obtenido 400
+OK   [POST /api/clients] Teléfono de 9 dígitos → 400 — esperado 400, obtenido 400
+OK   [POST /api/clients] Teléfono de 10 dígitos (mínimo) → 201 — esperado 201, obtenido 201
+OK   [POST /api/clients] Teléfono de 13 dígitos (máximo de columna) → 201 — esperado 201, obtenido 201
+OK   [POST /api/clients] Teléfono de 14 dígitos → 400 — esperado 400, obtenido 400
+OK   [POST /api/clients] Teléfono con letras → 400 — esperado 400, obtenido 400
+OK   [POST /api/clients] Teléfono con prefijo +593 → 400 — esperado 400, obtenido 400
+OK   [POST /api/clients] Dirección de 19 caracteres → 400 — esperado 400, obtenido 400
+OK   [POST /api/clients] Dirección de 20 caracteres (mínimo) → 201 — esperado 201, obtenido 201
+OK   [POST /api/clients] Dirección de 100 caracteres (máximo) → 201 — esperado 201, obtenido 201
+OK   [POST /api/clients] Dirección de 101 caracteres → 400 — esperado 400, obtenido 400
+OK   [POST /api/clients] Dirección de 19 caracteres con espacios alrededor → 400 — esperado 400, obtenido 400
+OK   [POST /api/clients] Referencia de 19 caracteres → 400 — esperado 400, obtenido 400
+OK   [POST /api/clients] Referencia de 101 caracteres → 400 — esperado 400, obtenido 400
+OK   [POST /api/clients] Referencia de 20 caracteres (mínimo) → 201 — esperado 201, obtenido 201
+OK   [POST /api/clients] Correo inválido → 400 — esperado 400, obtenido 400
+OK   [POST /api/clients] Correo de 121 caracteres → 400 — esperado 400, obtenido 400
+OK   [POST /api/clients] Nombre vacío → 400 — esperado 400, obtenido 400
+OK   [POST /api/clients] Nombre de 51 caracteres → 400 — esperado 400, obtenido 400
+OK   [POST /api/clients] Apellido de 51 caracteres → 400 — esperado 400, obtenido 400
+OK   [POST /api/clients] Nombre con inyección SQL se guarda como texto → 201 — esperado 201, obtenido 201
+OK   [POST /api/clients] Inyección SQL: la tabla client sigue existiendo y el valor se guardó literal — esperado OK, obtenido OK
+OK   [POST /api/clients] Nombre con XSS (<img onerror>) se guarda como texto → 201 — esperado 201, obtenido 201
+OK   [POST /api/clients] XSS: respuesta JSON con el valor literal (el frontend escapa al renderizar) — esperado OK, obtenido OK
+OK   [GET /api/clients/by-identification/{identification}] Buscar por identificación existente → 200 — esperado 200, obtenido 200
+OK   [GET /api/clients/by-identification/{identification}] Identificación no registrada → 404 — esperado 404, obtenido 404
+OK   [GET /api/clients/by-identification/{identification}] Identificación con letras → 400 — esperado 400, obtenido 400
+OK   [GET /api/clients/by-identification/{identification}] Identificación corta → 400 — esperado 400, obtenido 400
+OK   [GET /api/clients/by-identification/{identification}] Inyección SQL en la ruta (1' OR '1'='1) → 400 — esperado 400, obtenido 400
+OK   [GET /api/clients] Cajero lista clientes → 200 — esperado 200, obtenido 200
+OK   [GET /api/clients] Admin lista clientes → 200 — esperado 200, obtenido 200
+OK   [GET /api/clients] Inyección SQL en search → 200 sin resultados — esperado 200, obtenido 200
+OK   [GET /api/clients] search con inyección no devuelve registros — esperado OK, obtenido OK
+OK   [GET /api/clients] Filtro active inválido → 400 — esperado 400, obtenido 400
+OK   [GET /api/clients/{id}] Obtener → 200 — esperado 200, obtenido 200
+OK   [GET /api/clients/{id}] Inexistente → 404 — esperado 404, obtenido 404
+OK   [PUT /api/clients/{id}] Actualizar → 200 — esperado 200, obtenido 200
+OK   [PUT /api/clients/{id}] Persistencia: apellido actualizado en BD — esperado OK, obtenido OK
+OK   [PUT /api/clients/{id}] Cambiar identificación a una existente → 400 — esperado 400, obtenido 400
+OK   [PUT /api/clients/{id}] Datos inválidos → 400 — esperado 400, obtenido 400
+OK   [PUT /api/clients/{id}] Inexistente → 404 — esperado 404, obtenido 404
+OK   [PATCH /api/clients/{id}/status] Desactivar → 200 — esperado 200, obtenido 200
+OK   [PATCH /api/clients/{id}/status] Activar → 200 — esperado 200, obtenido 200
+OK   [PATCH /api/clients/{id}/status] Valor no booleano → 400 — esperado 400, obtenido 400
+OK   [PATCH /api/clients/{id}/status] Inexistente → 404 — esperado 404, obtenido 404
+OK   [DELETE /api/clients/{id}] Eliminar (lógico) → 204 — esperado 204, obtenido 204
+OK   [GET /api/clients/{id}] Eliminado → 404 — esperado 404, obtenido 404
+OK   [DELETE /api/clients/{id}] Persistencia: isdeleted=1 — esperado OK, obtenido OK
+OK   [POST /api/clients] Re-registrar identificación de cliente eliminado → 400 (registro único) — esperado 400, obtenido 400
+OK   [DELETE /api/clients/{id}] Eliminar de nuevo → 404 — esperado 404, obtenido 404
+OK   [POST /api/clients] Concurrencia: 8 registros simultáneos con la misma identificación → 1 creado, resto 400/409, sin 5xx — esperado OK, obtenido OK · 201,409,409,409,409,409,409,409
+OK   [POST /api/clients] Concurrencia: un solo cliente en BD — esperado OK, obtenido OK
+OK   [POST /api/clients/bulk] CSV (;) con encabezados en español, válidos e inválidos → 200 — esperado 200, obtenido 200
+OK   [POST /api/clients/bulk] Resultado: 5 filas, 2 creadas, 3 errores (formato, duplicado en archivo, ya registrado) — esperado OK, obtenido OK · {"totalRows":5,"created":2,"errors":[{"row":4,"message":"La identificación debe contener solo números, entre 10 y 13 dígitos. El correo no tiene un formato válido. El teléfono debe contener solo números, iniciar con 09 y tener entre 10 y 13 dígitos. La dirección debe tener entre 20 y 100 caracteres. La referencia de la dirección debe tener entre 20 y 100 caracteres."},{"row":5,"message":"Ya existe un cliente registrado con esa identificación."},{"row":6,"message":"Ya existe un cliente registrado con esa identificación."}]}
+OK   [POST /api/clients/bulk] Archivo XLSX → 200 — esperado 200, obtenido 200
+OK   [POST /api/clients/bulk] Archivo vacío → 400 — esperado 400, obtenido 400
+OK   [POST /api/clients/bulk] Extensión no soportada (.json) → 400 — esperado 400, obtenido 400
+FAIL [POST /api/clients/bulk] Sin archivo → 400 — esperado 400, obtenido 500 · Ocurrió un error inesperado. Intente nuevamente.
+OK   [POST /api/contracts] Forma de pago inexistente → 404 — esperado 404, obtenido 404
+OK   [POST /api/contracts] Servicio inexistente → 404 — esperado 404, obtenido 404
+OK   [POST /api/contracts] Servicio inactivo → 400 — esperado 400, obtenido 400
+OK   [POST /api/contracts] Cliente inexistente → 404 — esperado 404, obtenido 404
+OK   [POST /api/contracts] Cliente inactivo → 400 — esperado 400, obtenido 400
+OK   [POST /api/contracts] Plazo 0 meses → 400 — esperado 400, obtenido 400
+OK   [POST /api/contracts] Plazo 61 meses → 400 — esperado 400, obtenido 400
+OK   [POST /api/contracts] Turno no en atención por el cajero → 400 — esperado 400, obtenido 400
+OK   [POST /api/contracts] Turno inexistente → 404 — esperado 404, obtenido 404
+OK   [POST /api/contracts] Otro cajero (sin la caja) usa el turno → 409 — esperado 409, obtenido 409
+OK   [POST /api/contracts] Cuerpo vacío → 404/400 — esperado 400|404, obtenido 404
+OK   [POST /api/contracts] Integridad transaccional: operaciones rechazadas no dejan contratos ni atenciones — esperado OK, obtenido OK · 2|16 → 2|16
+OK   [POST /api/contracts] Contratar servicio → 201 (VIG) — esperado 201, obtenido 201
+OK   [POST /api/contracts] Contrato VIG con fecha fin = inicio + 12 meses — esperado OK, obtenido OK
+OK   [POST /api/contracts] Atención CS registrada en la misma transacción — esperado OK, obtenido OK
+OK   [GET /api/contracts/{id}] Obtener → 200 — esperado 200, obtenido 200
+OK   [GET /api/contracts/{id}] Inexistente → 404 — esperado 404, obtenido 404
+OK   [GET /api/contracts] Listar por cliente → 200 — esperado 200, obtenido 200
+OK   [GET /api/contracts] Filtro por cliente — esperado OK, obtenido OK
+OK   [GET /api/contracts] Filtro clientId inválido → 400 — esperado 400, obtenido 400
+OK   [POST /api/contracts/{id}/change-service] Mismo servicio → 400 — esperado 400, obtenido 400
+OK   [POST /api/contracts/{id}/change-service] Servicio de igual velocidad → 400 — esperado 400, obtenido 400
+OK   [POST /api/contracts/{id}/change-service] Servicio inactivo → 400 — esperado 400, obtenido 400
+OK   [POST /api/contracts/{id}/change-service] Servicio inexistente → 404 — esperado 404, obtenido 404
+OK   [POST /api/contracts/{id}/change-service] Contrato inexistente → 404 — esperado 404, obtenido 404
+OK   [POST /api/contracts/{id}/change-service] Sin turno en atención → 400 — esperado 400, obtenido 400
+OK   [POST /api/contracts/{id}/change-service] Concurrencia: 3 cambios simultáneos del mismo contrato → 1 éxito, resto 400/409, sin 5xx — esperado OK, obtenido OK · 200,400,400
+OK   [POST /api/contracts/{id}/change-service] Concurrencia: un solo contrato REN derivado — esperado OK, obtenido OK
+OK   [POST /api/contracts/{id}/change-service] Contrato original queda SUS — esperado OK, obtenido OK
+OK   [POST /api/contracts/{id}/change-service] Nuevo contrato REN, mismo cliente y forma de pago, servicio nuevo, previousContractId — esperado OK, obtenido OK
+OK   [POST /api/contracts/{id}/change-service] La fecha fin del contrato se mantiene — esperado OK, obtenido OK · 2027-12-04T03:46:48.3985686 vs 2027-12-04T03:46:48.3985686
+OK   [POST /api/contracts/{id}/change-service] Persistencia BD: enddate idéntico entre SUS y REN — esperado OK, obtenido OK
+OK   [POST /api/contracts/{id}/change-service] Atención CC registrada — esperado OK, obtenido OK
+OK   [POST /api/contracts/{id}/change-service] Cambiar un contrato SUS → 400 — esperado 400, obtenido 400
+OK   [POST /api/contracts/{id}/change-payment-method] Misma forma de pago → 400 — esperado 400, obtenido 400
+OK   [POST /api/contracts/{id}/change-payment-method] Forma de pago inexistente → 404 — esperado 404, obtenido 404
+OK   [POST /api/contracts/{id}/change-payment-method] Contrato SUS → 400 — esperado 400, obtenido 400
+OK   [POST /api/contracts/{id}/change-payment-method] Contrato inexistente → 404 — esperado 404, obtenido 404
+OK   [POST /api/contracts/{id}/change-payment-method] Otro cajero → 409 — esperado 409, obtenido 409
+OK   [POST /api/contracts/{id}/change-payment-method] Cambiar forma de pago (contrato REN) → 200 — esperado 200, obtenido 200
+OK   [POST /api/contracts/{id}/change-payment-method] Forma de pago actualizada; estado y fechas intactos — esperado OK, obtenido OK
+OK   [POST /api/contracts/{id}/change-payment-method] Atención CF registrada — esperado OK, obtenido OK
+OK   [POST /api/payments] Pago con monto por defecto (precio del servicio) → 201 — esperado 201, obtenido 201
+OK   [POST /api/payments] Monto = precio del servicio, forma de pago del contrato, cajero — esperado OK, obtenido OK
+OK   [POST /api/payments] Persistencia BD: pago y atención PS — esperado OK, obtenido OK
+OK   [POST /api/payments] Pago con monto y forma de pago explícitos → 201 — esperado 201, obtenido 201
+OK   [POST /api/payments] Monto redondeado a 2 decimales — esperado OK, obtenido OK · 10.26
+OK   [POST /api/payments] Monto 0 → 400 — esperado 400, obtenido 400
+OK   [POST /api/payments] Monto negativo → 400 — esperado 400, obtenido 400
+FAIL [POST /api/payments] Monto 0.001 (se redondearía a 0.00) → 400 — esperado 400, obtenido 201
+OK   [POST /api/payments] Monto que excede DECIMAL(10,2) → 400 — esperado 400, obtenido 400
+OK   [POST /api/payments] Monto no numérico → 400 — esperado 400, obtenido 400
+OK   [POST /api/payments] Referencia de 101 caracteres → 400 — esperado 400, obtenido 400
+OK   [POST /api/payments] Forma de pago inexistente → 404 — esperado 404, obtenido 404
+OK   [POST /api/payments] Contrato SUS (no vigente) → 400 — esperado 400, obtenido 400
+OK   [POST /api/payments] Contrato inexistente → 404 — esperado 404, obtenido 404
+OK   [POST /api/payments] Otro cajero → 409 — esperado 409, obtenido 409
+OK   [POST /api/payments] Turno no en atención → 400 — esperado 400, obtenido 400
+OK   [GET /api/payments] Listar por contrato → 200 — esperado 200, obtenido 200
+OK   [GET /api/payments] Lista solo los pagos (no anulados) del contrato = BD — esperado OK, obtenido OK · 3
+OK   [GET /api/payments/{id}] Obtener → 200 — esperado 200, obtenido 200
+OK   [GET /api/payments/{id}] Inexistente → 404 — esperado 404, obtenido 404
+OK   [POST /api/payments] Concurrencia: 5 pagos simultáneos → 5 registrados, sin 5xx — esperado OK, obtenido OK · 201,201,201,201,201
+OK   [POST /api/attentions] Atención general → 201 — esperado 201, obtenido 201
+OK   [POST /api/attentions] Detalle vacío → 400 — esperado 400, obtenido 400
+OK   [POST /api/attentions] Detalle nulo → 400 — esperado 400, obtenido 400
+OK   [POST /api/attentions] Detalle de 501 caracteres → 400 — esperado 400, obtenido 400
+OK   [POST /api/attentions] Detalle de 500 caracteres (máximo) → 201 — esperado 201, obtenido 201
+OK   [POST /api/attentions] Cliente inexistente → 404 — esperado 404, obtenido 404
+OK   [POST /api/attentions] Turno no en atención → 400 — esperado 400, obtenido 400
+OK   [POST /api/attentions] Otro cajero → 409 — esperado 409, obtenido 409
+OK   [GET /api/attentions] Listar por turno → 200 — esperado 200, obtenido 200
+OK   [GET /api/attentions] Atenciones del turno = BD (CS, CC, CF, PS y AC) — esperado OK, obtenido OK · 13
+OK   [GET /api/attentions/{id}] Obtener → 200 — esperado 200, obtenido 200
+OK   [GET /api/attentions/{id}] Inexistente → 404 — esperado 404, obtenido 404
+OK   [POST /api/contracts/{id}/cancel] Otro cajero → 409 — esperado 409, obtenido 409
+OK   [POST /api/contracts/{id}/cancel] Contrato inexistente → 404 — esperado 404, obtenido 404
+OK   [POST /api/contracts/{id}/cancel] Cancelar contrato (motivo de 1000 caracteres, se recorta) → 200 — esperado 200, obtenido 200
+FAIL [POST /api/contracts/{id}/cancel] Estado CAN y fecha fin actualizada a la fecha de cancelación — esperado OK, obtenido FALLA · 2026-12-04T03:46:50.11373
+OK   [POST /api/contracts/{id}/cancel] Atención CA registrada (detalle ≤ 500) — esperado OK, obtenido OK
+OK   [POST /api/contracts/{id}/cancel] Cancelar contrato ya cancelado → 400 — esperado 400, obtenido 400
+OK   [POST /api/payments] Pago sobre contrato cancelado → 400 — esperado 400, obtenido 400
+OK   [POST /api/contracts/{id}/change-service] Cambio de servicio sobre contrato cancelado → 400 — esperado 400, obtenido 400
+OK   [POST /api/contracts/{id}/change-payment-method] Cambio de forma de pago sobre contrato cancelado → 400 — esperado 400, obtenido 400
+OK   [POST /api/contracts/{id}/cancel] Concurrencia cancelación vs. cambio de servicio: exactamente una gana, sin 5xx y estado coherente — esperado OK, obtenido OK · 200,400 estado=CAN
+OK   [DELETE /api/contracts/{id}] Contrato con pagos no se elimina → 400 — esperado 400, obtenido 400
+OK   [DELETE /api/contracts/{id}] Gestor intenta eliminar → 403 — esperado 403, obtenido 403
+OK   [DELETE /api/contracts/{id}] Admin elimina contrato sin pagos (lógico) → 204 — esperado 204, obtenido 204
+OK   [GET /api/contracts/{id}] Contrato eliminado → 404 — esperado 404, obtenido 404
+OK   [DELETE /api/contracts/{id}] Persistencia: isdeleted=1 — esperado OK, obtenido OK
+OK   [DELETE /api/contracts/{id}] Eliminar inexistente → 404 — esperado 404, obtenido 404
+OK   [DELETE /api/payments/{id}] Admin anula pago (lógico) → 204 — esperado 204, obtenido 204
+OK   [GET /api/payments/{id}] Pago anulado → 404 — esperado 404, obtenido 404
+OK   [DELETE /api/payments/{id}] Persistencia: isdeleted=1 — esperado OK, obtenido OK
+OK   [DELETE /api/payments/{id}] Anular de nuevo → 404 — esperado 404, obtenido 404
+OK   [DELETE /api/attentions/{id}] Admin elimina atención (lógico) → 204 — esperado 204, obtenido 204
+OK   [GET /api/attentions/{id}] Atención eliminada → 404 — esperado 404, obtenido 404
+OK   [DELETE /api/attentions/{id}] Eliminar de nuevo → 404 — esperado 404, obtenido 404
+OK   [DELETE /api/clients/{id}] Cliente con contrato vigente no se elimina → 400 — esperado 400, obtenido 400
+OK   [DELETE /api/services/{id}] Servicio con contratos vigentes no se elimina → 400 — esperado 400, obtenido 400
+OK   [DELETE /api/method-payments/{id}] Forma de pago en uso por contratos vigentes → 400 — esperado 400, obtenido 400
+OK   [POST /api/turns/{id}/finish] Finalizar turno en atención → 200 (ATE) — esperado 200, obtenido 200
+OK   [POST /api/turns/{id}/finish] Turno ATE con hora de atención — esperado OK, obtenido OK
+OK   [POST /api/turns/{id}/finish] Finalizar de nuevo → 400 — esperado 400, obtenido 400
+OK   [POST /api/turns/{id}/cancel] Anular un turno ya atendido → 400 — esperado 400, obtenido 400
+OK   [POST /api/contracts] Operar con turno ya finalizado → 400 — esperado 400, obtenido 400
+OK   [POST /api/turns/{id}/cancel] Cajero con la caja abierta anula turno PEN → 200 — esperado 200, obtenido 200
+OK   [POST /api/turns/{id}/cancel] Anular turno ya anulado → 400 — esperado 400, obtenido 400
+OK   [POST /api/turns/{id}/cancel] Cajero sin la caja abierta anula turno → 409 — esperado 409, obtenido 409
+OK   [POST /api/turns/{id}/cancel] Gestor anula turno PEN → 200 — esperado 200, obtenido 200
+OK   [POST /api/turns/{id}/cancel] Admin anula turno PEN → 200 — esperado 200, obtenido 200
+OK   [POST /api/turns/{id}/cancel] Anular inexistente → 404 — esperado 404, obtenido 404
+OK   [POST /api/turns/{id}/call] Concurrencia: 5 llamadas simultáneas → 1 turno EAT, resto 400 — esperado OK, obtenido OK · 400,200,400,400,400
+OK   [POST /api/turns/{id}/call] Cajero 2 (asignado a la misma caja) intenta llamar mientras cajero 1 la opera → 409 — esperado 409, obtenido 409
+OK   [POST /api/payments] Cajero 2 intenta registrar pago en la caja ocupada → 409 — esperado 409, obtenido 409
+FAIL [POST /api/turns/{id}/cancel] Gestor intenta anular un turno EN ATENCIÓN por un cajero → 400 — esperado 400, obtenido 200
+OK   [POST /api/cashes/{id}/open] Concurrencia: 8 aperturas simultáneas de 2 cajeros → un único dueño; el otro recibe 409 — esperado OK, obtenido OK · dueños=59; 200,409,200,409,200,409,200,409
+OK   [POST /api/cashes/{id}/open] BD: una sola sesión abierta para la caja — esperado OK, obtenido OK
+OK   [GET /api/menu] Menú del Administrador → 200 — esperado 200, obtenido 200
+OK   [GET /api/menu] Menú del Administrador = filas de rolmenu en BD (6 opciones, mismo orden) — esperado OK, obtenido OK · /home,/dashboard,/admin/users,/admin/cashes,/admin/services,/admin/catalogs
+OK   [GET /api/menu] Menú del Gestor → 200 — esperado 200, obtenido 200
+OK   [GET /api/menu] Menú del Gestor = filas de rolmenu en BD (4 opciones, mismo orden) — esperado OK, obtenido OK · /home,/manager/cashes,/manager/turns,/manager/users
+OK   [GET /api/menu] Menú del Cajero → 200 — esperado 200, obtenido 200
+OK   [GET /api/menu] Menú del Cajero = filas de rolmenu en BD (3 opciones, mismo orden) — esperado OK, obtenido OK · /home,/cashier/cash,/cashier/clients
+OK   [GET /api/menu] Dashboard solo en el menú del administrador — esperado OK, obtenido OK
+OK   [GET /api/menu] Procesos de caja y clientes solo en el menú del cajero — esperado OK, obtenido OK
+OK   [GET /api/menu] Desactivar una opción en BD la retira del menú sin redeploy — esperado OK, obtenido OK · 3 → 2
+OK   [GET /api/home/summary] Bienvenida cajero → 200 — esperado 200, obtenido 200
+OK   [GET /api/home/summary] Bienvenida gestor → 200 — esperado 200, obtenido 200
+OK   [GET /api/home/summary] Bienvenida admin → 200 — esperado 200, obtenido 200
+OK   [GET /api/home/summary] Cajero: turnos atendidos hoy por él = BD — esperado OK, obtenido OK · api=1 bd=1
+OK   [GET /api/home/summary] Gestor: turnos asignados por él y atendidos hoy = BD — esperado OK, obtenido OK · api=1 bd=1
+OK   [GET /api/home/summary] Admin: total de turnos atendidos hoy = BD — esperado OK, obtenido OK · api=2 bd=2
+OK   [GET /api/home/summary] Bienvenida incluye los datos del usuario — esperado OK, obtenido OK
+OK   [GET /api/home/summary] Gestor: muestra sus usuarios pendientes de aprobación — esperado OK, obtenido OK
+OK   [GET /api/home/summary] Cajero: no recibe pendientes; recibe sus cajas — esperado OK, obtenido OK
+OK   [GET /api/dashboard/users] Indicadores de usuarios → 200 — esperado 200, obtenido 200
+OK   [GET /api/dashboard/users] Bloqueados = BD — esperado OK, obtenido OK · api=4
+OK   [GET /api/dashboard/users] Pendientes = BD — esperado OK, obtenido OK · api=7
+OK   [GET /api/dashboard/users] Inactivos = BD — esperado OK, obtenido OK · api=3
+OK   [GET /api/dashboard/users] Eliminados = BD — esperado OK, obtenido OK · api=10
+OK   [GET /api/dashboard/users] Total = BD (no eliminados) — esperado OK, obtenido OK · api=85
+OK   [GET /api/dashboard/users] Sesión activa + sin sesión = activos — esperado OK, obtenido OK
+OK   [GET /api/dashboard/operations] Indicadores de operación con filtro de fechas → 200 — esperado 200, obtenido 200
+OK   [GET /api/dashboard/operations] Caja A: turnos creados = BD — esperado OK, obtenido OK · api=27
+FAIL [GET /api/dashboard/operations] Cajero 1: pagos e importe = BD (excluye anulados) — esperado OK, obtenido FALLA · api=8/50.76
+OK   [GET /api/dashboard/operations] Gestor 1: turnos asignados = BD — esperado OK, obtenido OK
+OK   [GET /api/dashboard/operations] Rango futuro sin datos → 200 con ceros — esperado 200, obtenido 200
+OK   [GET /api/dashboard/operations] Rango sin datos: todos los contadores de turnos en 0 — esperado OK, obtenido OK
+OK   [GET /api/dashboard/operations] Sin filtros (últimos 30 días) → 200 — esperado 200, obtenido 200
+OK   [GET /api/dashboard/operations] Desde > hasta → 400 — esperado 400, obtenido 400
+OK   [GET /api/dashboard/operations] Fecha con formato inválido → 400 — esperado 400, obtenido 400
+OK   [GET /api/dashboard/operations] Solo "hasta" (2026-12-04) → 200 — esperado 200, obtenido 200
+OK   [BD] Ninguna caja con más de 2 cajeros asignados — esperado OK, obtenido OK
+OK   [BD] Solo cajeros en usercash — esperado OK, obtenido OK
+OK   [BD] Ninguna caja con más de una sesión abierta — esperado OK, obtenido OK
+OK   [BD] Ningún cajero con más de una caja abierta — esperado OK, obtenido OK
+FAIL [BD] Ningún usuario con más de una sesión de login activa — esperado OK, obtenido FALLA · 2
+OK   [BD] Códigos de turno con formato XX0000 (CHECK) y únicos por día — esperado OK, obtenido OK
+OK   [BD] Prefijo del turno = tipo de atención — esperado OK, obtenido OK
+OK   [BD] Ningún cajero con más de un turno EAT — esperado OK, obtenido OK
+OK   [BD] Todo contrato REN tiene un antecesor SUS con la misma fecha fin — esperado OK, obtenido OK
+OK   [BD] Ningún contrato SUS sin sucesor — esperado OK, obtenido OK
+OK   [BD] Identificaciones de cliente únicas (incluye eliminados) — esperado OK, obtenido OK
+OK   [BD] Usernames únicos (incluye eliminados) — esperado OK, obtenido OK
+FAIL [BD] Todos los pagos con monto > 0 — esperado OK, obtenido FALLA · 1
+FAIL [BD] Todos los precios de servicio > 0 — esperado OK, obtenido FALLA · 1
+OK   [BD] Cada pago tiene su atención PS en un turno — esperado OK, obtenido OK
+OK   [BD] Contraseñas almacenadas como hash BCrypt — esperado OK, obtenido OK
+OK   [BD] Tokens de recuperación guardados como hash SHA-256 (64 hex) — esperado OK, obtenido OK
+OK   [BD] Los 4 SP y la función existen — esperado OK, obtenido OK
+OK   [GET /api/clients/{id}] Tras reiniciar la API: el cliente sigue existiendo → 200 — esperado 200, obtenido 200
+OK   [GET /api/auth/me] Tras reiniciar la API: el JWT sigue válido (sesión persistida en BD) → 200 — esperado 200, obtenido 200
+OK   [GET /api/cashes/session] Tras reiniciar la API: la sesión de caja persiste → 200 — esperado 200, obtenido 200
+OK   [GET /api/contracts/{id}] Tras reiniciar la API: contrato cancelado persiste → 200 — esperado 200, obtenido 200
+OK   [GET /api/contracts/{id}] Tras reiniciar: estado CAN intacto — esperado OK, obtenido OK
+OK   [GET /api/auth/me] Tras reiniciar: un JWT revocado sigue revocado → 401 — esperado 401, obtenido 401
+FAIL [Global] Ninguna respuesta 5xx en toda la batería (10) — esperado OK, obtenido FALLA · [{"method":"POST","path":"/api/users/bulk","status":500,"body":{"status":500,"message":"Ocurrió un error inesperado. Intente nuevamente.","errors":null}},{"method":"POST","path":"/api/users/bulk","status":500,"body":{"status":500,"message":"Ocurrió un error inesperado. Intente nuevamente.","errors":null}},{"method":"POST","path":"/api/clients/bulk","status":500,"body":{"status":500,"message":"Ocurrió un error inesperado. Intente nuevamente.","errors":null}},{"method":"POST","path":"/api/users/bulk","status":500,"body":{"status":500,"message":"Ocurrió un error inesperado. Intente nuevamente.","
+
+================ RESUMEN ================
+Verificaciones: 971 · OK: 949 · FALLAS: 22
+Endpoints Swagger: 85 · cubiertos: 85
+FALLA [01 Matriz de autenticación y roles] POST /api/users/bulk — Rol Administrador autorizado (id inexistente / cuerpo vacío) (esperado no 401/403/5xx, obtenido 500)
+FALLA [01 Matriz de autenticación y roles] POST /api/users/bulk — Rol Gestor autorizado (id inexistente / cuerpo vacío) (esperado no 401/403/5xx, obtenido 500)
+FALLA [01 Matriz de autenticación y roles] POST /api/clients/bulk — Rol Cajero autorizado (id inexistente / cuerpo vacío) (esperado no 401/403/5xx, obtenido 500)
+FALLA [03 Login y estados de usuario] POST /api/auth/login — Concurrencia: 8 contraseñas incorrectas simultáneas → usuario BLO (esperado OK, obtenido FALLA) · BD=ACT|1; respuestas=401,401,401,401,401,401,401,401
+FALLA [03 Login y estados de usuario] POST /api/auth/login — Concurrencia: como máximo 3 contraseñas evaluadas antes del bloqueo (≤2 respuestas 401) (esperado OK, obtenido FALLA) · 401=8
+FALLA [03 Login y estados de usuario] POST /api/auth/login — Concurrencia: 6 logins correctos simultáneos → una sola sesión activa en BD (esperado OK, obtenido FALLA) · activas=4; respuestas=200,200,200,200,200,200
+FALLA [03 Login y estados de usuario] GET /api/auth/me — Concurrencia: solo un JWT de los logins simultáneos sigue siendo válido (esperado OK, obtenido FALLA) · válidos=4
+FALLA [05 Usuarios] POST /api/users/bulk — Sin archivo (multipart vacío) → 400 (esperado 400, obtenido 500) · Ocurrió un error inesperado. Intente nuevamente.
+FALLA [06 Catálogos] POST /api/method-payments — Concurrencia: 6 altas simultáneas con la misma descripción → 1 sola en BD, sin 5xx (esperado OK, obtenido FALLA) · 201=6; BD=6
+FALLA [07 Servicios y equipos] POST /api/services — Precio 0.001 (se redondearía a 0.00) → 400 (esperado 400, obtenido 201)
+FALLA [07 Servicios y equipos] POST /api/services — Concurrencia: 6 altas simultáneas con el mismo nombre → 1 creada, resto 400/409, sin 5xx (esperado OK, obtenido FALLA) · 500,500,500,500,500,201
+FALLA [09 Turnos] GET /api/turns/{id} — Cajero consulta un turno de una caja que no tiene asignada → 404/403 (esperado 403|404, obtenido 200)
+FALLA [09 Turnos] PUT /api/turns/{id} — Caja destino sin cajeros → 400 (esperado 400, obtenido 200)
+FALLA [11 Clientes] POST /api/clients/bulk — Sin archivo → 400 (esperado 400, obtenido 500) · Ocurrió un error inesperado. Intente nuevamente.
+FALLA [12 Contratos, pagos y atenciones] POST /api/payments — Monto 0.001 (se redondearía a 0.00) → 400 (esperado 400, obtenido 201)
+FALLA [12 Contratos, pagos y atenciones] POST /api/contracts/{id}/cancel — Estado CAN y fecha fin actualizada a la fecha de cancelación (esperado OK, obtenido FALLA) · 2026-12-04T03:46:50.11373
+FALLA [13 Exclusividad de caja] POST /api/turns/{id}/cancel — Gestor intenta anular un turno EN ATENCIÓN por un cajero → 400 (esperado 400, obtenido 200)
+FALLA [14 Menú, bienvenida y dashboard] GET /api/dashboard/operations — Cajero 1: pagos e importe = BD (excluye anulados) (esperado OK, obtenido FALLA) · api=8/50.76
+FALLA [15 Integridad de datos (SQL Server)] BD — Ningún usuario con más de una sesión de login activa (esperado OK, obtenido FALLA) · 2
+FALLA [15 Integridad de datos (SQL Server)] BD — Todos los pagos con monto > 0 (esperado OK, obtenido FALLA) · 1
+FALLA [15 Integridad de datos (SQL Server)] BD — Todos los precios de servicio > 0 (esperado OK, obtenido FALLA) · 1
+FALLA [17 Errores no controlados] Global — Ninguna respuesta 5xx en toda la batería (10) (esperado OK, obtenido FALLA) · [{"method":"POST","path":"/api/users/bulk","status":500,"body":{"status":500,"message":"Ocurrió un error inesperado. Intente nuevamente.","errors":null}},{"method":"POST","path":"/api/users/bulk","status":500,"body":{"status":500,"message":"Ocurrió un error inesperado. Intente nuevamente.","errors":null}},{"method":"POST","path":"/api/clients/bulk","status":500,"body":{"status":500,"message":"Ocurrió un error inesperado. Intente nuevamente.","errors":null}},{"method":"POST","path":"/api/users/bulk","status":500,"body":{"status":500,"message":"Ocurrió un error inesperado. Intente nuevamente.","

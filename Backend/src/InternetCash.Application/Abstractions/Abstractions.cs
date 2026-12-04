@@ -91,6 +91,9 @@ public interface IStoredProcedures
     /// Serializa las operaciones concurrentes sobre la caja y los cierres de sesión.
     /// </summary>
     Task<bool> LockCashSessionAsync(int cashId, int userId, DateTime now, CancellationToken ct = default);
+
+    /// <summary>Bloqueo exclusivo de la fila del usuario hasta el fin de la transacción actual (serializa sus inicios de sesión).</summary>
+    Task LockUserAsync(int userId, CancellationToken ct = default);
 }
 
 public class AppOptions

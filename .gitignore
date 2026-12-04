@@ -12,3 +12,19 @@ Frontend/.angular/
 .DS_Store
 Thumbs.db
 .env
+**/node_modules/
+*.log
+*.zip
+.env.*
+!.env.example
+# Herramientas locales de IA / IDE
+.kilo/
+.claude/
+.idea/
+# Capturas: solo las definitivas forman parte de la entrega (las anteriores se conservan localmente)
+docs/capturas/*
+!docs/capturas/final/
+# Evidencias: capturas de fallo de una ejecución superada (incidencia L3, resuelta)
+audit/evidence/e2e-screens-demo-fallos/
+# Material privado de preparación de la defensa técnica (no forma parte de la entrega)
+DEFENSA_TECNICA.md

@@ -49,7 +49,13 @@ public class CashAppService
     {
         Validate(request);
         var cash = await _db.Cashes.FirstOrDefaultAsync(c => c.CashId == id, ct) ?? throw new NotFoundException("Caja no encontrada.");
-        if (!request.Active && cash.Active) await EnsureNoOpenSessionAsync(id, ct);
+        if (!request.Active && cash.Active)
+        {
+            await EnsureNoOpenSessionAsync(id, ct);
+            // Misma regla que al eliminar: sus turnos quedarían sin poder atenderse.
+            await EnsureNoActiveTurnsAsync(id,
+                "No se puede desactivar la caja: tiene turnos pendientes o en atención. Reasígnelos a otra caja o anúlelos primero.", ct);
+        }
         cash.CashDescription = request.CashDescription.Trim();
         cash.Active = request.Active;
         await _db.SaveChangesAsync(ct);
@@ -60,8 +66,7 @@ public class CashAppService
     {
         var cash = await _db.Cashes.FirstOrDefaultAsync(c => c.CashId == id, ct) ?? throw new NotFoundException("Caja no encontrada.");
         await EnsureNoOpenSessionAsync(id, ct);
-        if (await _db.Turns.AnyAsync(t => t.CashId == id && (t.StatusId == TurnStatuses.Pending || t.StatusId == TurnStatuses.InAttention), ct))
-            throw new BusinessRuleException("La caja tiene turnos pendientes o en atención.");
+        await EnsureNoActiveTurnsAsync(id, "La caja tiene turnos pendientes o en atención.", ct);
         cash.IsDeleted = true;
         cash.Active = false;
         _db.UserCashes.RemoveRange(await _db.UserCashes.Where(uc => uc.CashId == id).ToListAsync(ct));
@@ -123,6 +128,13 @@ public class CashAppService
     {
         if (await _db.CashSessions.AnyAsync(s => s.CashId == cashId && s.EndDate == null, ct))
             throw new BusinessRuleException("La caja está siendo operada por un cajero en este momento.");
+    }
+
+    private async Task EnsureNoActiveTurnsAsync(int cashId, string message, CancellationToken ct)
+    {
+        if (await _db.Turns.AnyAsync(t => t.CashId == cashId &&
+                                          (t.StatusId == TurnStatuses.Pending || t.StatusId == TurnStatuses.InAttention), ct))
+            throw new BusinessRuleException(message);
     }
 
     private static void Validate(CashRequest request)
@@ -261,6 +273,12 @@ public class SessionTerminator
         _clock = clock;
         _sp = sp;
     }
+
+    /// <summary>
+    /// Bloquea la fila del usuario hasta el fin de la transacción actual: serializa los inicios de sesión
+    /// concurrentes del mismo usuario (contador de intentos y sesión única consistentes).
+    /// </summary>
+    public Task LockUserAsync(int userId, CancellationToken ct) => _sp.LockUserAsync(userId, ct);
 
     /// <summary>Cierra todas las sesiones de login (invalida los JWT emitidos) y libera la caja.</summary>
     public async Task CloseUserSessionsAsync(int userId, CancellationToken ct)

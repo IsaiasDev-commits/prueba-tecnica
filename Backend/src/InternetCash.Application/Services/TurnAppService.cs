@@ -39,9 +39,14 @@ public class TurnAppService
         return await query.OrderByDescending(t => t.TurnDate).ThenBy(t => t.TurnId).ToDto().ToListAsync(ct);
     }
 
-    public async Task<TurnDto> GetAsync(int id, CancellationToken ct = default) =>
-        await _db.Turns.Where(t => t.TurnId == id).ToDto().FirstOrDefaultAsync(ct)
-        ?? throw new NotFoundException("Turno no encontrado.");
+    public async Task<TurnDto> GetAsync(int id, CancellationToken ct = default)
+    {
+        var query = _db.Turns.Where(t => t.TurnId == id);
+        // Igual que en el listado: el cajero solo accede a turnos de sus cajas asignadas.
+        if (_current.IsInRole(Roles.Cashier))
+            query = query.Where(t => _db.UserCashes.Any(uc => uc.CashId == t.CashId && uc.UserId == _current.UserId));
+        return await query.ToDto().FirstOrDefaultAsync(ct) ?? throw new NotFoundException("Turno no encontrado.");
+    }
 
     /// <summary>Cola del día de la caja abierta por el cajero.</summary>
     public async Task<IReadOnlyList<TurnDto>> QueueAsync(int cashId, CancellationToken ct = default)
@@ -82,6 +87,9 @@ public class TurnAppService
         var cash = await _db.Cashes.AsNoTracking().FirstOrDefaultAsync(c => c.CashId == request.CashId, ct)
                    ?? throw new NotFoundException("Caja no encontrada.");
         if (!cash.Active) throw new BusinessRuleException("La caja está inactiva.");
+        // Misma regla que al crear: un turno solo puede quedar en una caja con cajeros que lo atiendan.
+        if (!await _db.UserCashes.AnyAsync(uc => uc.CashId == request.CashId, ct))
+            throw new BusinessRuleException("La caja no tiene cajeros asignados.");
         turn.CashId = request.CashId;
         await SaveConcurrentAsync(ct);
         return await GetAsync(id, ct);
@@ -140,6 +148,11 @@ public class TurnAppService
             if (turn.StatusId == TurnStatuses.InAttention && turn.UserCashierId != _current.UserId)
                 throw new BusinessRuleException("El turno está siendo atendido por otro cajero.");
             turn.UserCashierId ??= _current.UserId;
+        }
+        else if (turn.StatusId != TurnStatuses.Pending)
+        {
+            // Gestor/administrador no tienen la caja: un turno en atención solo lo puede anular el cajero que lo atiende.
+            throw new BusinessRuleException("El turno está siendo atendido por un cajero; solo él puede anularlo.");
         }
         turn.StatusId = TurnStatuses.Cancelled;
         await SaveConcurrentAsync(ct);

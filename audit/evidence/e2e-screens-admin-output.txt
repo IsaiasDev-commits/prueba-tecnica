@@ -1,0 +1,10 @@
+OK   Capturas: login y recuperación de contraseña
+OK   Capturas escritorio (1366×768) admin — 6 capturas
+OK   Responsive admin 1920×1080: login y 6 pantallas sin desplazamiento horizontal — 6 pantallas OK
+OK   Responsive admin 1366×768: login y 6 pantallas sin desplazamiento horizontal — 6 pantallas OK
+OK   Responsive admin 1024×768: login y 6 pantallas sin desplazamiento horizontal — 6 pantallas OK
+OK   Responsive admin 768×1024: login y 6 pantallas sin desplazamiento horizontal — 6 pantallas OK
+OK   Responsive admin 390×844: login y 6 pantallas sin desplazamiento horizontal — 6 pantallas OK
+OK   Captura Swagger (a través de nginx) — 85 operaciones
+
+=== E2E screens: 8/8 pasos OK · errores de consola inesperados: 0 (esperados por pruebas negativas: 0) · respuestas 5xx: 0

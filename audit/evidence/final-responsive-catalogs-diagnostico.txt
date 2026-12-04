@@ -1,0 +1,33 @@
+Diagnóstico /admin/catalogs a 390×844 (instalación icash-final tras la batería de endpoints)
+Elementos que exceden el ancho de la ventana:
+[
+ {
+  "tag": "TH",
+  "w": 395,
+  "text": "Descripción"
+ },
+ {
+  "tag": "TH",
+  "w": 162,
+  "text": "Acciones"
+ },
+ {
+  "tag": "TD",
+  "w": 395,
+  "text": "Billetera E2E 143745"
+ },
+ {
+  "tag": "TD",
+  "w": 395,
+  "text": "Billetera E2E 474650"
+ },
+ {
+  "tag": "TD",
+  "w": 395,
+  "text": "Billetera E2E 958080"
+ }
+]
+Descripciones más largas sin espacios en la BD:
+methodpayment|M321877xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|50
+methodpayment|Efectivo|8
+attentiontype|Reactivado|10

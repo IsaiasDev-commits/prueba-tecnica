@@ -137,6 +137,7 @@ public class UserAppService
         if (user.StatusId != UserStatuses.Pending)
             throw new BusinessRuleException("El usuario no está pendiente de aprobación.");
         user.StatusId = UserStatuses.Active;
+        user.FailedAttempts = 0; // como al reactivar (ACT): los intentos fallidos mientras estaba pendiente no se heredan
         user.UserApproval = _current.UserId;
         user.DateApproval = _clock.UtcNow;
         await _db.SaveChangesAsync(ct);

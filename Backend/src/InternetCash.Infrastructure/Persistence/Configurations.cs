@@ -328,6 +328,8 @@ internal class MethodPaymentConfiguration : IEntityTypeConfiguration<MethodPayme
         b.ToTable("methodpayment");
         b.HasKey(x => x.MethodPaymentId);
         b.Property(x => x.Description).HasMaxLength(50).IsRequired();
+        // Descripción única entre las vigentes: evita duplicados por altas simultáneas (como service.servicename).
+        b.HasIndex(x => x.Description).IsUnique().HasFilter("[isdeleted] = 0");
         b.HasQueryFilter(x => !x.IsDeleted);
         b.HasData(
             new MethodPayment { MethodPaymentId = 1, Description = "Efectivo" },

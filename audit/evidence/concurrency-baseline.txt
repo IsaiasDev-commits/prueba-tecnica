@@ -1,0 +1,16 @@
+OK   Apertura concurrente: un solo cajero obtiene la caja — dueños=13
+OK   Apertura concurrente: el otro recibe 409
+OK   Apertura concurrente: una sola sesión abierta en BD — abiertas=1
+OK   Llamadas concurrentes: el cajero queda con un solo turno en atención — EAT=1, 200=1
+OK   Logout concurrente: ninguna operación registrada después del cierre de la caja — creadas=10, posteriores=0
+OK   Logout concurrente: sin respuestas inesperadas (solo 201/401/409)
+OK   Logout concurrente: el turno vuelve a PEN — PEN
+OK   Tras el logout el JWT ya no opera (401) — 401
+OK   Sesión abandonada (>30 min): otro cajero puede abrir la caja — 200
+OK   Sesión abandonada: su turno EAT vuelve a PEN — PEN
+OK   Sesión abandonada: el cajero anterior ya no puede operar (409) — 409
+OK   Reset concurrente: exactamente una petición consume el token — 200=1
+OK   Reset concurrente: el resto recibe 400
+OK   Reset concurrente: la contraseña vigente es la de la petición ganadora — 200
+
+Todas las verificaciones de concurrencia OK

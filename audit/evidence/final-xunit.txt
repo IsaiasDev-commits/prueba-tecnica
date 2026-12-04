@@ -1,0 +1,1 @@
+Passed!  - Failed:     0, Passed:    75, Skipped:     0, Total:    75, Duration: 7 s - InternetCash.Tests.dll (net10.0)

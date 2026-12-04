@@ -1,0 +1,4 @@
+O7: desactivar caja con turno PEN AC0012 → 200
+O7: el cajero intenta abrir la caja inactiva para atender ese turno → 400 «La caja no existe o está inactiva.»
+O7: estado del turno → PEN (queda sin poder atenderse mientras la caja esté inactiva)
+O7: reasignarlo a la misma caja inactiva → 400; el gestor puede moverlo a otra caja activa o anularlo

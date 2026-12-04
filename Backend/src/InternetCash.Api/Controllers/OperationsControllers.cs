@@ -142,11 +142,14 @@ public class AttentionsController : ControllerBase
 
     public AttentionsController(AttentionAppService attentions) => _attentions = attentions;
 
+    // Datos de clientes: mismo criterio de mínimo privilegio que /api/clients (el gestor no los necesita).
     [HttpGet]
+    [Authorize(Roles = Roles.Cashier + "," + Roles.Admin)]
     public Task<IReadOnlyList<AttentionDto>> List([FromQuery] int? turnId, [FromQuery] int? clientId, CancellationToken ct) =>
         _attentions.ListAsync(turnId, clientId, ct);
 
     [HttpGet("{id:int}")]
+    [Authorize(Roles = Roles.Cashier + "," + Roles.Admin)]
     public Task<AttentionDto> Get(int id, CancellationToken ct) => _attentions.GetAsync(id, ct);
 
     [HttpPost]
@@ -175,11 +178,14 @@ public class ContractsController : ControllerBase
 
     public ContractsController(ContractAppService contracts) => _contracts = contracts;
 
+    // Contratos con nombre e identificación del cliente: mismo criterio que /api/clients.
     [HttpGet]
+    [Authorize(Roles = Roles.Cashier + "," + Roles.Admin)]
     public Task<IReadOnlyList<ContractDto>> List([FromQuery] int? clientId, [FromQuery] string? statusId, CancellationToken ct) =>
         _contracts.ListAsync(clientId, statusId, ct);
 
     [HttpGet("{id:int}")]
+    [Authorize(Roles = Roles.Cashier + "," + Roles.Admin)]
     public Task<ContractDto> Get(int id, CancellationToken ct) => _contracts.GetAsync(id, ct);
 
     /// <summary>Contratación de un servicio de internet (requiere turno en atención).</summary>
@@ -226,11 +232,14 @@ public class PaymentsController : ControllerBase
 
     public PaymentsController(PaymentAppService payments) => _payments = payments;
 
+    // Pagos con nombre del cliente: mismo criterio que /api/clients.
     [HttpGet]
+    [Authorize(Roles = Roles.Cashier + "," + Roles.Admin)]
     public Task<IReadOnlyList<PaymentDto>> List([FromQuery] int? clientId, [FromQuery] int? contractId, CancellationToken ct) =>
         _payments.ListAsync(clientId, contractId, ct);
 
     [HttpGet("{id:int}")]
+    [Authorize(Roles = Roles.Cashier + "," + Roles.Admin)]
     public Task<PaymentDto> Get(int id, CancellationToken ct) => _payments.GetAsync(id, ct);
 
     [HttpPost]

@@ -34,7 +34,7 @@ public class InternetServiceAppService
         foreach (var name in CleanDevices(request.Devices))
             service.Devices.Add(new Device { DeviceName = name });
         _db.Services.Add(service);
-        await _db.SaveChangesAsync(ct);
+        await SaveUniqueAsync(ct);
         return await GetAsync(service.ServiceId, ct);
     }
 
@@ -53,7 +53,7 @@ public class InternetServiceAppService
             foreach (var name in names.Where(n => !service.Devices.Any(d => d.DeviceName.Equals(n, StringComparison.OrdinalIgnoreCase))))
                 service.Devices.Add(new Device { DeviceName = name });
         }
-        await _db.SaveChangesAsync(ct);
+        await SaveUniqueAsync(ct);
         return await GetAsync(id, ct);
     }
 
@@ -105,11 +105,25 @@ public class InternetServiceAppService
         errors.AddIf("serviceName", CommonRules.ValidateRequired(r.ServiceName, "El nombre del servicio", 100));
         errors.AddIf("serviceDescription", CommonRules.ValidateRequired(r.ServiceDescription, "La descripción", 150));
         if (r.SpeedMbps is < 1 or > 100_000) errors.Add("speedMbps", "La velocidad debe estar entre 1 y 100000 Mbps.");
-        if (r.Price <= 0 || r.Price > 99_999_999m) errors.Add("price", "El precio debe ser mayor a 0.");
+        // Se valida el precio ya redondeado a 2 decimales (el que se almacena): 0.001 no puede guardarse como 0.00.
+        if (decimal.Round(r.Price, 2) <= 0 || r.Price > 99_999_999m) errors.Add("price", "El precio debe ser mayor a 0 y menor a 100 000 000.");
         if (r.Devices?.Any(d => d?.Trim().Length > 50) == true) errors.Add("devices", "El nombre del equipo no puede superar 50 caracteres.");
         if (!errors.HasErrors && await _db.Services.AnyAsync(s => s.ServiceName == r.ServiceName.Trim() && s.ServiceId != id, ct))
             errors.Add("serviceName", "Ya existe un servicio con ese nombre.");
         errors.ThrowIfAny();
+    }
+
+    /// <summary>Altas/renombres simultáneos con el mismo nombre: el índice único filtrado decide y se responde 409 (no 500).</summary>
+    private async Task SaveUniqueAsync(CancellationToken ct)
+    {
+        try
+        {
+            await _db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
+        {
+            throw new ConflictException("Ya existe un servicio con ese nombre.");
+        }
     }
 
     private static void Apply(Service s, ServiceRequest r)
@@ -165,7 +179,7 @@ public class CatalogAppService
         var description = await ValidateMethodAsync(request, null, ct);
         var method = new MethodPayment { Description = description };
         _db.MethodPayments.Add(method);
-        await _db.SaveChangesAsync(ct);
+        await SaveMethodAsync(ct);
         return new MethodPaymentDto(method.MethodPaymentId, method.Description);
     }
 
@@ -174,7 +188,7 @@ public class CatalogAppService
         var method = await _db.MethodPayments.FirstOrDefaultAsync(m => m.MethodPaymentId == id, ct)
                      ?? throw new NotFoundException("Forma de pago no encontrada.");
         method.Description = await ValidateMethodAsync(request, id, ct);
-        await _db.SaveChangesAsync(ct);
+        await SaveMethodAsync(ct);
         return new MethodPaymentDto(method.MethodPaymentId, method.Description);
     }
 
@@ -186,6 +200,18 @@ public class CatalogAppService
             throw new BusinessRuleException("La forma de pago está en uso por contratos vigentes.");
         method.IsDeleted = true;
         await _db.SaveChangesAsync(ct);
+    }
+
+    private async Task SaveMethodAsync(CancellationToken ct)
+    {
+        try
+        {
+            await _db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
+        {
+            throw new ConflictException("Ya existe una forma de pago con esa descripción.");
+        }
     }
 
     private async Task<string> ValidateMethodAsync(MethodPaymentRequest request, int? id, CancellationToken ct)
@@ -262,4 +288,12 @@ public class MenuAppService
             .OrderBy(rm => rm.Menu!.MenuOrder)
             .Select(rm => new MenuItemDto(rm.MenuId, rm.Menu!.Title, rm.Menu.Route, rm.Menu.Icon, rm.Menu.MenuOrder))
             .ToListAsync(ct);
+}
+
+internal static class DbUpdateExceptionExtensions
+{
+    /// <summary>Violación de índice único de SQL Server (2601 / 2627) detectada por el mensaje del proveedor.</summary>
+    public static bool IsUniqueViolation(this DbUpdateException ex) =>
+        ex.InnerException?.Message.Contains("UNIQUE", StringComparison.OrdinalIgnoreCase) == true
+        || ex.InnerException?.Message.Contains("duplicate", StringComparison.OrdinalIgnoreCase) == true;
 }

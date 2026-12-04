@@ -1,124 +1,157 @@
-import { Component, NgModule, OnInit, inject, signal } from '@angular/core';
+import { Component, NgModule, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { HomeSummary, ROLES } from '../../core/models/models';
 import { HomeApi, UsersApi } from '../../core/services/api.services';
 import { AuthService, ToastService } from '../../core/services/core.services';
+import { ConfirmService } from '../../shared/components/ui-components';
 import { SharedModule } from '../../shared/shared.module';
 
 @Component({
   selector: 'app-welcome',
   standalone: false,
   template: `
+    <header class="page-header">
+      <div>
+        <div class="eyebrow">{{ today | date: 'EEEE d \\'de\\' MMMM, y' }}</div>
+        <h1 class="page-title">Bienvenido, {{ auth.user()?.fullName }}</h1>
+        <p class="page-subtitle">{{ roleDescription() }}</p>
+      </div>
+      <div class="page-actions">
+        @if (isCashier()) { <a routerLink="/cashier/cash" class="btn btn-primary">Ir a procesos de caja</a> }
+        @if (isManager()) { <a routerLink="/manager/turns" class="btn btn-primary">Generar turnos</a> }
+        @if (isAdmin()) { <a routerLink="/dashboard" class="btn btn-primary">Ver dashboard</a> }
+      </div>
+    </header>
+
     @if (summary(); as s) {
-      <div class="welcome-hero rounded-4 p-4 mb-4 text-white shadow-sm">
-        <div class="small opacity-75">{{ today | date: 'fullDate' }}</div>
-        <h1 class="h3 fw-semibold mb-1">¡Bienvenido, {{ s.user.fullName }}!</h1>
-        <div class="opacity-75">{{ s.user.rolName | titlecase }} · {{ s.user.username }}</div>
+      <div class="kpi-grid">
+        <app-kpi tone="feature" label="Turnos atendidos hoy" [value]="s.turnsAttendedToday" [hint]="s.turnsScope" />
+        @if (!isCashier()) {
+          <app-kpi tone="amber" label="Pendientes de aprobación" [value]="s.pendingApprovals.length"
+                   [hint]="isAdmin() ? 'Usuarios por aprobar' : 'Registrados por usted'" />
+        } @else {
+          <app-kpi tone="blue" label="Cajas asignadas" [value]="s.assignedCashes.length" [hint]="availableHint()" />
+        }
+        <app-kpi tone="teal" label="Estado de la cuenta" [value]="s.user.statusDescription" [hint]="'Rol: ' + (s.user.rolName | titlecase)" />
+        <app-kpi tone="slate" label="Último acceso" [value]="(s.user.lastLogin | date: 'shortTime') ?? '—'" [hint]="(s.user.lastLogin | date: 'fullDate') ?? ''" />
       </div>
 
-      <div class="row g-4">
-        <div class="col-lg-7">
-          <div class="card border-0 shadow-sm h-100">
-            <div class="card-header bg-white fw-semibold"><i class="bi bi-person-vcard me-1"></i>Datos del usuario</div>
-            <div class="card-body">
-              <dl class="row mb-0">
-                <dt class="col-sm-4">Usuario</dt><dd class="col-sm-8">{{ s.user.username }}</dd>
-                <dt class="col-sm-4">Nombre</dt><dd class="col-sm-8">{{ s.user.fullName }}</dd>
-                <dt class="col-sm-4">Correo</dt><dd class="col-sm-8">{{ s.user.email }}</dd>
-                <dt class="col-sm-4">Rol</dt><dd class="col-sm-8">{{ s.user.rolName }}</dd>
-                <dt class="col-sm-4">Estado</dt>
-                <dd class="col-sm-8"><app-status-badge [status]="s.user.statusId" [label]="s.user.statusDescription" /></dd>
-                <dt class="col-sm-4">Fecha de registro</dt><dd class="col-sm-8">{{ s.user.creationDate | date: 'medium' }}</dd>
-                <dt class="col-sm-4">Último acceso</dt><dd class="col-sm-8">{{ s.user.lastLogin | date: 'medium' }}</dd>
-                @if (s.user.createdByUsername) {
-                  <dt class="col-sm-4">Creado por</dt><dd class="col-sm-8">{{ s.user.createdByUsername }}</dd>
-                }
+      <div class="row g-3">
+        <div class="col-xl-4">
+          <section class="panel h-100 mb-0">
+            <div class="profile-head">
+              <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+              <div class="min-w-0">
+                <div class="nm">{{ s.user.fullName }}</div>
+                <div class="d-flex align-items-center gap-2 small"><span class="text-muted-2">{{ s.user.username }}</span>
+                  <app-status-badge [status]="s.user.statusId" [label]="s.user.statusDescription" /></div>
+              </div>
+            </div>
+            <div class="panel-body">
+              <dl class="definition-grid">
+                <dt>Correo electrónico</dt><dd>{{ s.user.email }}</dd>
+                <dt>Rol</dt><dd>{{ s.user.rolName | titlecase }}</dd>
+                <dt>Fecha de registro</dt><dd>{{ s.user.creationDate | date: 'medium' }}</dd>
+                <dt>Último acceso</dt><dd>{{ (s.user.lastLogin | date: 'medium') ?? '—' }}</dd>
+                @if (s.user.createdByUsername) { <dt>Registrado por</dt><dd>{{ s.user.createdByUsername }}</dd> }
+                @if (s.user.dateApproval) { <dt>Fecha de aprobación</dt><dd>{{ s.user.dateApproval | date: 'medium' }}</dd> }
               </dl>
             </div>
-          </div>
-        </div>
-        <div class="col-lg-5">
-          <div class="card border-0 shadow-sm h-100 kpi-card">
-            <div class="card-body d-flex flex-column justify-content-center text-center">
-              <i class="bi bi-ticket-detailed fs-1 text-primary"></i>
-              <div class="display-4 fw-bold">{{ s.turnsAttendedToday }}</div>
-              <div class="fw-semibold">Turnos atendidos hoy</div>
-              <div class="small text-muted">{{ s.turnsScope }}</div>
-            </div>
-          </div>
+          </section>
         </div>
 
-        @if (isCashier()) {
-          <div class="col-12">
-            <div class="card border-0 shadow-sm">
-              <div class="card-header bg-white fw-semibold"><i class="bi bi-safe me-1"></i>Mis cajas asignadas</div>
-              <div class="card-body">
-                @if (s.assignedCashes.length === 0) { <p class="text-muted mb-0">No tiene cajas asignadas. Contacte a su gestor.</p> }
-                <div class="row g-3">
+        <div class="col-xl-8">
+          @if (isCashier()) {
+            <section class="panel h-100 mb-0">
+              <div class="panel-header"><h2 class="panel-title">Cajas asignadas</h2><span class="count-badge">{{ s.assignedCashes.length }}</span></div>
+              <table class="table data-table table-stack">
+                <thead><tr><th>Caja</th><th>Estado</th><th>Disponibilidad</th></tr></thead>
+                <tbody>
                   @for (c of s.assignedCashes; track c.cashId) {
-                    <div class="col-md-4">
-                      <div class="border rounded-3 p-3">
-                        <div class="fw-semibold">{{ c.cashDescription }}</div>
-                        <div class="small text-muted">
-                          @if (c.sessionUsername) { En uso por {{ c.sessionUsername }} } @else { Disponible }
-                        </div>
-                      </div>
-                    </div>
+                    <tr>
+                      <td data-label="Caja" class="fw-semibold">{{ c.cashDescription }}</td>
+                      <td data-label="Estado"><app-status-badge [status]="c.active ? 'ACT' : 'INA'" [label]="c.active ? 'Activa' : 'Inactiva'" /></td>
+                      <td data-label="Disponibilidad">
+                        @if (c.sessionUsername) { <span class="status status-teal">Operada por {{ c.sessionUsername }}</span> }
+                        @else { <span class="status status-neutral">Disponible</span> }
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr class="empty-row"><td colspan="3"><app-empty-state title="Sin cajas asignadas" message="Solicite la asignación a su gestor." /></td></tr>
                   }
-                </div>
-                <a routerLink="/cashier/cash" class="btn btn-primary btn-sm mt-3"><i class="bi bi-cash-coin me-1"></i>Ir a procesos de caja</a>
+                </tbody>
+              </table>
+            </section>
+          } @else {
+            <section class="panel h-100 mb-0">
+              <div class="panel-header">
+                <h2 class="panel-title">{{ isAdmin() ? 'Usuarios pendientes de aprobación' : 'Mis usuarios pendientes de aprobación' }}</h2>
+                <span class="count-badge">{{ s.pendingApprovals.length }}</span>
               </div>
-            </div>
-          </div>
-        }
-
-        @if (showPending()) {
-          <div class="col-12">
-            <div class="card border-0 shadow-sm">
-              <div class="card-header bg-white fw-semibold d-flex justify-content-between">
-                <span><i class="bi bi-hourglass-split me-1"></i>Usuarios pendientes de aprobación</span>
-                <span class="badge text-bg-warning">{{ s.pendingApprovals.length }}</span>
-              </div>
-              <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                  <thead class="table-light"><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Creado por</th><th>Fecha</th>
-                    @if (isAdmin()) { <th class="text-end">Acciones</th> }</tr></thead>
+              <div class="table-scroll">
+                <table class="table data-table table-stack">
+                  <thead><tr><th>Usuario</th><th>Rol</th><th>Registrado por</th><th>Fecha</th>
+                    @if (isAdmin()) { <th class="col-actions">Acciones</th> }</tr></thead>
                   <tbody>
                     @for (u of s.pendingApprovals; track u.userId) {
                       <tr>
-                        <td>{{ u.username }}</td><td>{{ u.fullName }}</td><td>{{ u.rolName }}</td>
-                        <td>{{ u.createdByUsername }}</td><td>{{ u.creationDate | date: 'short' }}</td>
+                        <td data-label="Usuario"><span class="fw-semibold">{{ u.username }}</span><span class="cell-sub">{{ u.fullName }}</span></td>
+                        <td data-label="Rol">{{ u.rolName | titlecase }}</td>
+                        <td data-label="Registrado por">{{ u.createdByUsername }}</td>
+                        <td data-label="Fecha" class="col-date">{{ u.creationDate | date: 'short' }}</td>
                         @if (isAdmin()) {
-                          <td class="text-end text-nowrap">
-                            <button class="btn btn-sm btn-success me-1" (click)="approve(u.userId)"><i class="bi bi-check-lg"></i> Aprobar</button>
-                            <button class="btn btn-sm btn-outline-danger" (click)="reject(u.userId)"><i class="bi bi-x-lg"></i> Rechazar</button>
+                          <td class="col-actions">
+                            <div class="table-actions">
+                              <button class="btn btn-sm btn-teal" (click)="approve(u.userId)">Aprobar</button>
+                              <button class="btn btn-sm btn-ghost-danger" (click)="reject(u.userId, u.username)">Rechazar</button>
+                            </div>
                           </td>
                         }
                       </tr>
                     } @empty {
-                      <tr><td colspan="6" class="text-center text-muted py-3">No hay usuarios pendientes de aprobación.</td></tr>
+                      <tr class="empty-row"><td colspan="5"><app-empty-state title="Sin pendientes" message="No hay usuarios esperando aprobación." /></td></tr>
                     }
                   </tbody>
                 </table>
               </div>
-            </div>
-          </div>
-        }
+            </section>
+          }
+        </div>
       </div>
+    } @else {
+      <section class="panel"><app-skeleton [rows]="6" /></section>
     }`,
 })
 export class WelcomeComponent implements OnInit {
   private api = inject(HomeApi);
   private users = inject(UsersApi);
-  private auth = inject(AuthService);
+  readonly auth = inject(AuthService);
   private toast = inject(ToastService);
+  private confirm = inject(ConfirmService);
 
   readonly summary = signal<HomeSummary | null>(null);
   readonly today = new Date();
 
   isAdmin = () => this.auth.role() === ROLES.admin;
+  isManager = () => this.auth.role() === ROLES.manager;
   isCashier = () => this.auth.role() === ROLES.cashier;
-  showPending = () => this.auth.role() === ROLES.manager || this.auth.role() === ROLES.admin;
+
+  readonly initials = computed(() =>
+    (this.auth.user()?.fullName ?? '').split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]!.toUpperCase()).join(''));
+
+  readonly roleDescription = computed(() => {
+    switch (this.auth.role()) {
+      case ROLES.admin: return 'Supervise la operación, apruebe usuarios y administre cajas, servicios y catálogos.';
+      case ROLES.manager: return 'Asigne cajeros a las cajas, genere turnos y registre nuevos usuarios.';
+      default: return 'Atienda los turnos de su caja: contratos, pagos, cambios de servicio y cancelaciones.';
+    }
+  });
+
+  readonly availableHint = computed(() => {
+    const cashes = this.summary()?.assignedCashes ?? [];
+    const free = cashes.filter(c => c.active && !c.sessionUsername).length;
+    return `${free} disponible(s) para operar`;
+  });
 
   ngOnInit(): void { this.load(); }
 
@@ -133,14 +166,18 @@ export class WelcomeComponent implements OnInit {
     this.users.approve(id).subscribe(() => { this.toast.success('Usuario aprobado.'); this.load(); });
   }
 
-  reject(id: number): void {
-    if (!confirm('¿Rechazar el usuario? Se eliminará lógicamente.')) return;
+  async reject(id: number, username: string): Promise<void> {
+    const ok = await this.confirm.ask({
+      title: 'Rechazar usuario', message: `El usuario ${username} será rechazado y eliminado lógicamente.`,
+      confirmText: 'Rechazar', tone: 'danger',
+    });
+    if (!ok) return;
     this.users.reject(id).subscribe(() => { this.toast.success('Usuario rechazado.'); this.load(); });
   }
 }
 
 @NgModule({
   declarations: [WelcomeComponent],
-  imports: [SharedModule, RouterModule.forChild([{ path: '', component: WelcomeComponent, title: 'Bienvenida' }])],
+  imports: [SharedModule, RouterModule.forChild([{ path: '', component: WelcomeComponent, title: 'Inicio' }])],
 })
 export class HomeModule {}
