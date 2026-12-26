@@ -1,6 +1,6 @@
 # Imágenes con versión fija: una reconstrucción no cambia de SDK ni de runtime sin un commit que lo diga.
 # ---------- Build ----------
-FROM mcr.microsoft.com/dotnet/sdk:10.0.405 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0.101 AS build
 WORKDIR /src
 COPY Directory.Build.props InternetCash.sln ./
 COPY src/InternetCash.Domain/InternetCash.Domain.csproj src/InternetCash.Domain/
