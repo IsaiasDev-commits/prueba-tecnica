@@ -84,7 +84,8 @@ sequenceDiagram
   lo comprueba con una excepción que lleva una cadena de conexión en el mensaje.
 - **Logs:** JSON en producción, con el id de correlación en el ámbito. No se registran contraseñas, tokens ni cuerpos
   de petición, ni direcciones de correo: los envíos se identifican por el asunto o el id de la invitación. La ruta de
-  la petición se registra codificada (`ToUriComponent`), así que un salto de línea en la URL no falsea líneas.
+  la petición se registra codificada (`ToUriComponent`) y, como el id de correlación, pasa por `LogSanitizer.SingleLine`,
+  que quita los saltos de línea: un valor enviado por el cliente no puede falsear líneas del log.
 - **Auditoría:** las acciones administrativas y financieras (usuarios, pagos y anulaciones, contratos, cajas y
   arqueos, cargas masivas) guardan quién, qué, cuándo, desde qué IP, con qué correlación, y el antes y después sin
   secretos. Se escribe en la misma transacción que el cambio. El trigger `tr_auditlog_append_only` rechaza `UPDATE`

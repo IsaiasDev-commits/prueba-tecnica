@@ -5,8 +5,12 @@ const app = journey();
 let world: World;
 test.beforeAll(() => { world = loadWorld(); });
 
+/** Direcciones que genera newWorld(): solo estas se consultan en Mailpit, aunque lleguen leídas de .run/world.json. */
+const TEST_ADDRESS = /^e2e[a-z]{4}\d{6}@e2e\.local$/;
+
 /** Token del último correo de recuperación enviado a la dirección (Mailpit). El enlace debe llevarlo en el fragmento. */
 async function resetToken(address: string): Promise<string> {
+  if (!TEST_ADDRESS.test(address)) throw new Error(`Dirección de prueba inesperada: ${address}`);
   for (let i = 0; i < 30; i++) {
     const search = await (await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${address}`)}`)).json();
     if (search.messages?.length) {

@@ -4,16 +4,26 @@ Qué se prueba, cómo ejecutar cada nivel, el último resultado real y los lími
 
 ## Última ejecución completa
 
-**Fecha:** 2026-12-26, 03:17 UTC (22:17 en Ecuador). **Comando:** `node scripts/test-all.mjs backend frontend stack`,
-sobre un stack creado desde cero y destruido al terminar.
+**Fecha:** 2026-12-26, 05:35 UTC (00:35 en Ecuador). **Comando:** `node scripts/test-all.mjs backend frontend stack`,
+sobre un stack creado desde cero y destruido al terminar. Incluye el día de negocio del frontend
+(`shared/utils/dates.ts`), la corrección de zona horaria del E2E y `LogSanitizer`.
 
-- **Resultado:** 15/15 pasos en 6 min 49 s, sin reintentos.
-  - **Backend:** 0 advertencias; 172/172 unitarias; 112/112 de integración con SQL Server real.
-  - **Frontend:** tipos sin errores, 122/122 en Vitest, `check:arch` OK y build de producción.
+- **Resultado:** 15/15 pasos en 9 min 25 s, sin reintentos.
+  - **Backend:** 0 advertencias; 182/182 unitarias; 112/112 de integración con SQL Server real.
+  - **Frontend:** tipos sin errores, 140/140 en Vitest, `check:arch` OK y build de producción.
   - **Stack:** E2E 53/53; Newman con 190 peticiones y 277 aserciones, 0 fallos; batería 1104/1104 sobre 100/100
-    endpoints; concurrencia 14/14.
-- **Evidencia:** [`test-all-output.txt`](evidence/phase12/test-all-output.txt) y
-  [`test-all-summary.json`](evidence/phase12/test-all-summary.json).
+    endpoints; concurrencia OK.
+- **Evidencia:** [`frontend-business-date-test-all-output.txt`](evidence/phase12/frontend-business-date-test-all-output.txt).
+  Ejecuciones anteriores del mismo día:
+  - 05:15 UTC: [`e2e-timezone-test-all-output.txt`](evidence/phase12/e2e-timezone-test-all-output.txt);
+  - 03:17 UTC: [`test-all-output.txt`](evidence/phase12/test-all-output.txt) y
+    [`test-all-summary.json`](evidence/phase12/test-all-summary.json).
+- **Navegador en otra fecha:** antes de esta ejecución, el E2E completo pasó 53/53 con el navegador en
+  `Pacific/Honolulu` (todavía el 25 de diciembre) mientras en Ecuador ya era el 26
+  ([evidencia](evidence/phase12/frontend-business-date.txt)).
+- **Fallo de Playwright en GitHub Actions (ejecución 51899114556):** 42 pasadas, 1 fallida y 10 sin ejecutar, a las 23:55
+  de Ecuador. El navegador del runner estaba en UTC y su «hoy» ya era el día siguiente. Se reprodujo en local y se corrigió
+  ([evidencia](evidence/phase12/e2e-ci-timezone-failure.txt)).
 - **Ejecución fallida de la fase 11:** a las 01:47 UTC la batería dio 1102/1103 porque su script calculaba «hoy» en UTC y la
   API filtra por día de negocio. Corregido en el script, sin cambiar la expectativa
   ([evidencia](evidence/phase11/endpoint-audit-business-date-failure.txt)).
@@ -25,9 +35,9 @@ Las ejecuciones anteriores, con las salidas de cada suite por separado, están e
 
 | Nivel | Dónde | Qué cubre | Base de datos |
 |-------|-------|-----------|---------------|
-| Unitarias | `Backend/tests/InternetCash.Tests` (20 clases) | Invariantes del dominio y objetos de valor; servicios con dobles; lectores y escritores CSV/XLSX; comprobante PDF; reglas de arquitectura (capas, IL, un tipo por archivo); regresiones de auditoría | Ninguna o en memoria |
+| Unitarias | `Backend/tests/InternetCash.Tests` (23 clases) | Invariantes del dominio y objetos de valor; servicios con dobles; lectores y escritores CSV/XLSX; comprobante PDF; reglas de arquitectura (capas, IL, un tipo por archivo); regresiones de auditoría | Ninguna o en memoria |
 | Integración | `Backend/tests/InternetCash.IntegrationTests` (20 clases) | La API completa (`WebApplicationFactory`) con migraciones y procedimientos reales: Problem Details, matriz de autorización, sesión y recuperación en tiempo constante, límites de peticiones, importaciones, idempotencia, interbloqueos, concurrencia, arqueo, reportes, exportación y auditoría | SQL Server 2022 en Testcontainers, una base por clase |
-| Frontend | `Frontend/src/**/*.spec.ts` (30 archivos) | Validadores, guards e interceptores (también fechas UTC con descargas binarias); componentes con `TestBed`; estados de carga y foco | — |
+| Frontend | `Frontend/src/**/*.spec.ts` (32 archivos) | Validadores, guards e interceptores (también fechas UTC con descargas binarias); día de negocio con el navegador en UTC, Argentina y Ecuador; componentes con `TestBed`; estados de carga y foco | — |
 | E2E | `e2e/` (Playwright Test, 7 specs) | Recorridos reales en Chrome de los tres perfiles (detalle debajo) | Stack Docker completo |
 | Contrato HTTP | `Postman/` (Newman) | 190 peticiones; también sirve de documentación ejecutable de la API | Stack Docker |
 | Batería de endpoints | `audit/endpoint-audit.mjs` | Cada endpoint de Swagger sin token, con token manipulado, caducado o revocado y con los 3 roles; casos límite con persistencia comprobada por SQL; reinicio de la API; ausencia de 5xx | Stack Docker |
@@ -141,6 +151,7 @@ Docker. La primera ejecución autorizada en GitHub es la prueba pendiente de est
 - **Mundo compartido.** `01-auth` crea un identificador de ejecución, y cada spec deja en `e2e/.run/world.json` lo que crea: usuarios, caja, servicios, cliente, contrato, pago, etc. Así, las pruebas del cajero operan con los usuarios que dio de alta el administrador desde la interfaz, no con datos sembrados. Se puede repetir la suite sobre el mismo stack: todos los datos llevan el sufijo de la ejecución.
 - **Una sesión por archivo** (`journey()`, modo serie). Tras cada paso se comprueba que no hubo errores de JavaScript ni respuestas HTTP inesperadas (4xx/5xx). El único 4xx esperado siempre es el 401 de `/api/auth/refresh` sin sesión. Una prueba negativa que provoca un 4xx lo declara con `allowHttp`. Si algo falla, se adjuntan una captura y la traza.
 - **Descargas reales.** Se guarda el archivo y se verifica su contenido: firma `%PDF`, cabecera del CSV, ZIP del XLSX.
+- **Zona horaria.** El frontend calcula el día de negocio en la zona del negocio, sea cual sea la del navegador. `dates.spec.ts` lo prueba con el navegador en UTC, Argentina y Ecuador, con el reloj fijado a las 04:55 UTC. Además, el E2E completo pasó con el navegador en `Pacific/Honolulu` ([evidencia](evidence/phase12/frontend-business-date.txt)). El navegador emula la zona del negocio (`timezoneId`, `BUSINESS_TZ`, por defecto `America/Guayaquil`), y las fechas que calculan las pruebas salen de `businessToday()`. El frontend toma «hoy» del reloj del navegador. El runner de CI está en UTC: sin esta emulación, entre las 19:00 y las 24:00 de Ecuador la fecha del navegador sería la del día siguiente. Así falló la ejecución 51899114556 de GitHub Actions (42 pasadas, 1 fallida, 10 sin ejecutar; [evidencia](evidence/phase12/e2e-ci-timezone-failure.txt)).
 - **Límites de peticiones.** `e2e/compose.e2e.yml` sube solo tres límites del stack de pruebas: inicio de sesión, recuperación y cargas masivas. Los límites de producción cortarían con 429 una segunda ejecución desde la misma IP, que es el comportamiento correcto en producción. Los limitadores siguen cubiertos por `RateLimitingTests` (integración): inicio de sesión, recuperación, cabeceras reenviadas falsificadas y cargas masivas.
 
 Esta suite sustituye al recorrido funcional de v1 (`audit/e2e`, `MODE=full`). `audit/e2e` conserva `MODE=screens` para generar capturas.
@@ -168,6 +179,9 @@ Revisión de las alertas de CodeQL en el PR de entrega:
 |-------|-------|----------|
 | `EmailMaskingTests` (4 casos) | Sustituida por `EmailLogPrivacyTests` (3 pruebas) | La máscara dejaba la primera letra y el dominio completo, y CodeQL lo señaló como dato privado. Los logs ya no llevan el destinatario, así que `EmailAddressMasking` dejó de usarse y se eliminó. La prueba nueva exige más: captura los logs de las dos colas y del despachador (incluido un reintento) y comprueba que no aparecen ni el nombre ni el dominio. Control negativo: devolver el destinatario al log de cola llena la hace fallar. Además destapó que el aviso de cola llena nunca se registraba (`DropWrite` hace que `TryWrite` devuelva `true` al descartar) |
 | `ExpiredTokenCleanupTests` | Sin `ExpiredTokenCleanupService` en su fábrica; mismas aserciones | El servicio purga al arrancar en paralelo con la prueba. Si su ciclo caía entre la inserción de los trabajos y la de sus errores, la segunda violaba `FK_importjoberror_importjob_importjob_importjobid` (fallo en CI). Reproducido ejecutando el purgado entre los dos `SaveChanges`. Las pruebas llaman al purgador directamente |
+| `05-reports` (resumen diario y exportaciones) | La fecha de «hoy» se calcula con `businessToday()` en la zona del negocio, no con la zona del proceso de Node; el navegador emula esa zona | Fallo en CI, que está en UTC, a las 23:55 de Ecuador ([evidencia](evidence/phase12/e2e-ci-timezone-failure.txt)). Las aserciones no cambian: el resumen del día del negocio debe contener los cobros del recorrido |
+| `AdminAuditComponent` (rango de la auditoría) | Ninguna aserción cambia. El spec fija el navegador en `America/Guayaquil` antes de cada prueba, y una prueba nueva repite el rango con el navegador en UTC y en Argentina | `toUtcRange` convierte ahora los días con la zona del negocio. La expectativa original compara con la medianoche local, que solo coincide con la de Ecuador si el proceso está en esa zona: sin fijarla, la prueba dependería del equipo (en CI, UTC) |
+| `06-account` (recuperación) | Antes de consultar Mailpit se comprueba que la dirección tenga la forma que genera `newWorld()` | CodeQL «File data in outbound network request»: la dirección se lee de `.run/world.json`. Es una comprobación añadida; no se quitó ninguna |
 
 La sección 12b de la batería verifica con datos reales el comprobante de un pago anulado, el orden del historial, el
 arqueo y las sesiones de caja, los ingresos del día y la exportación con su límite de 93 días y su registro en
@@ -175,6 +189,7 @@ auditoría. Un cambio de expectativa posterior se añade a esta tabla con su cau
 
 ## Limitaciones conocidas
 
+- **Horas mostradas.** Las horas de pagos, sesiones y auditoría se muestran en la zona del equipo del usuario (`UtcDatesInterceptor` y el pipe `date`). El día de negocio no depende de ella (`shared/utils/dates.ts`), pero un usuario con el equipo en otra zona ve esas horas en su hora local.
 - **Un solo navegador.** El E2E corre en Chrome de escritorio con viewports móviles emulados. No se probó en Firefox, Safari ni en dispositivos reales.
 - **Accesibilidad.** Lighthouse (`audit/a11y/a11y.mjs`) solo mide login, inicio, caja y caja en operación (100 en las cuatro). Las de arqueo, ingresos, historial, exportación y auditoría no tienen medición Lighthouse. El E2E sí prueba su manejo con teclado donde aplica (cerrar diálogos con Escape, foco tras las descargas).
 - **Capturas.** El modo de capturas (`audit/e2e`, `MODE=screens`) no se portó a Playwright Test. Sigue siendo un script aparte y no forma parte del runner.

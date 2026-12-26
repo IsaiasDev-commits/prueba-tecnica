@@ -6,6 +6,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { ConfirmService } from '../../../shared/services/confirm.service';
 import { initials } from '../../../shared/utils/text';
+import { today as businessToday } from '../../../shared/utils/dates';
 import { loadable } from '../../../shared/state/loadable';
 import { RouterLink } from '@angular/router';
 import { KpiComponent } from '../../../shared/components/kpi/kpi.component';
@@ -38,7 +39,8 @@ export class WelcomeComponent implements OnInit {
 
   readonly summaryState = loadable<HomeSummary | null>(null);
   readonly summary = this.summaryState.value;
-  readonly today = new Date();
+  /** Día de negocio (AAAA-MM-DD); el pipe date lo muestra como fecha de calendario, sin convertir de zona. */
+  readonly today = businessToday();
 
   isAdmin = () => this.auth.role() === ROLES.admin;
   isManager = () => this.auth.role() === ROLES.manager;

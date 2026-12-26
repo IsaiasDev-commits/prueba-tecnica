@@ -33,8 +33,9 @@ public static partial class CorrelationId
             return Task.CompletedTask;
         });
 
+        // El id ya cumple SafeFormat; LogSanitizer lo garantiza también en el punto donde entra al log.
         var logger = context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("InternetCash.Request");
-        using (logger.BeginScope("CorrelationId:{CorrelationId}", id))
+        using (logger.BeginScope("CorrelationId:{CorrelationId}", LogSanitizer.SingleLine(id)))
             await next();
     });
 }

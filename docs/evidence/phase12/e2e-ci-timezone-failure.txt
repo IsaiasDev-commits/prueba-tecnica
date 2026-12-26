@@ -1,0 +1,49 @@
+Fallo de Playwright en GitHub Actions: ejecución 51899114556, commit b1ce208, job «Stack Docker (E2E Playwright, Newman, ...)»
+=====================================================================================================================
+
+Datos públicos del job (API de GitHub sin autenticación):
+- Inicio del job: 2026-12-26T04:55Z, es decir, 23:55 del 25 de diciembre en Ecuador (UTC-5).
+- Única anotación: «Process completed with exit code 1».
+- El artefacto stack-results (stack-04.log) y el log del job exigen autenticación: la API respondió HTTP 403. El diagnóstico
+  se hizo reproduciendo el fallo en local, no leyendo el artefacto.
+
+Resultado en CI: 42 pruebas pasaron y el resto no llegó a ejecutarse.
+
+Causa
+-----
+El runner de CI está en UTC, y el navegador de Playwright usaba esa zona. La aplicación toma «hoy» del reloj local del
+navegador (Frontend/src/app/shared/utils/dates.ts) y la API filtra por el día de negocio (App:TimeZone = America/Guayaquil).
+Entre las 19:00 y las 24:00 de Ecuador, la fecha UTC ya es la del día siguiente. Por eso «resumen diario» pedía los ingresos
+del 26 de diciembre, cuando los cobros del recorrido estaban registrados el 25. La lista de cajas llegaba vacía y
+`expect(cash).toMatchObject(...)` recibía `undefined`.
+
+Cuentas de la cadena (un worker, sin reintentos):
+auth + admin + manager + cashier = 42 pruebas, y todas pasan. La prueba 43 es la primera de reports y falla. Como los
+proyectos dependen unos de otros, no se ejecutan las 5 restantes de reports, las 2 de account ni las 3 de responsive:
+10 en total. 42 + 1 + 10 = 53.
+
+Reproducción local (2026-12-26 00:08 en Ecuador, 05:08 UTC)
+----------------------------------------------------------
+A esa hora UTC y Ecuador ya compartían fecha. Para que el navegador tuviera una fecha distinta a la del negocio se emuló
+Pacific/Honolulu (todavía 25 de diciembre). Se usó una configuración temporal que solo cambiaba timezoneId y que se borró
+después.
+
+  REPRO_TZ=Pacific/Honolulu npx playwright test -c playwright.tz-repro.config.ts   (stack icash-e2e recién creado)
+
+     Error: expect(received).toMatchObject(expected)
+     Received has value: undefined
+     test-results\05-reports-resumen-diario--494f4-ecen-en-su-caja-y-su-cajero-reports\test-failed-1.png
+   1 failed
+   10 did not run
+   42 passed (1.1m)
+
+El resultado es el mismo que en CI: misma prueba, mismo error y el mismo número de pruebas pasadas y sin ejecutar.
+
+Corrección (sin tocar expectativas)
+-----------------------------------
+- e2e/support/env.ts: BUSINESS_TZ (por defecto America/Guayaquil) y businessToday(), que calcula «hoy» con Intl en la zona
+  del negocio, sea cual sea la zona del proceso de Node.
+- e2e/playwright.config.ts: timezoneId = BUSINESS_TZ en todos los proyectos. El navegador emula la zona de los usuarios.
+- e2e/tests/05-reports.spec.ts: usa businessToday() en lugar del cálculo con getTimezoneOffset del proceso.
+
+La verificación posterior está en docs/TESTING.md («Última ejecución completa»).

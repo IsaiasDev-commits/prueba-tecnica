@@ -26,6 +26,20 @@ pública de GitHub. Ninguna está en código generado: no hay alertas en `Migrat
 Los falsos positivos se dejan en el código tal cual. Si se descartan en GitHub, conviene hacerlo con el motivo de
 esta tabla, no ocultándolos con supresiones en el código.
 
+## Segunda revisión: commit `b1ce208`
+
+La comprobación «CodeQL» del commit `b1ce208` dejó 28 alertas, ninguna alta. Quedan 5 de seguridad medias. Las demás son
+las mismas notas de calidad ya clasificadas arriba.
+
+| Alerta | Ubicación | Por qué seguía | Acción |
+|---|---|---|---|
+| Log entries created from user input | `AppExceptionHandler.cs` (2), `RateLimitPolicies.cs` (1) | CodeQL no reconoce `ToUriComponent()` como sanitizador, aunque la ruta ya salía codificada | `LogSanitizer.SingleLine` quita `\r` y `\n` justo antes de registrar el valor. CodeQL sí reconoce ese patrón (`String.Replace` de saltos de línea). `LogSanitizerTests` lo cubre |
+| Log entries created from user input | `CorrelationId.cs` (1, dos orígenes: `X-Correlation-Id` y `X-Request-Id`) | La validación con `^[A-Za-z0-9._-]{1,64}$` no cuenta como barrera para CodeQL | El valor ya validado pasa además por `LogSanitizer.SingleLine` al entrar en el ámbito del log. El comportamiento no cambia |
+| File data in outbound network request | `e2e/tests/06-account.spec.ts` | La dirección consultada en Mailpit se lee de `.run/world.json` | Antes de la petición se exige que la dirección tenga la forma de `newWorld()` (`^e2e[a-z]{4}\d{6}@e2e\.local$`); si no, la prueba falla con un error explícito |
+
+No se añadieron supresiones ni se cambió la configuración de CodeQL. Los avisos de Dependency review (OpenSSF Scorecard
+por debajo de 3 en dependencias transitivas de desarrollo) son advertencias, y el job terminó en verde.
+
 ## Otros fallos del PR
 
 - **Backend, `ExpiredTokenCleanupTests`:** condición de carrera entre la prueba y el servicio de limpieza, que purga

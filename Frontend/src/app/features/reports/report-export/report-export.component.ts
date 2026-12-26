@@ -4,7 +4,7 @@ import { ReportsApi } from '../../../core/api';
 import { ExportFormat, ExportReport } from '../../../core/models/models';
 import { submission } from '../../../shared/state/submission';
 import { saveBlob } from '../../../shared/utils/download';
-import { isoDate, today } from '../../../shared/utils/dates';
+import { daysAgo, today } from '../../../shared/utils/dates';
 
 /** Rango máximo en días: el mismo límite que aplica la API (ReportExportAppService.MaxDays). */
 export const MAX_EXPORT_DAYS = 93;
@@ -42,7 +42,7 @@ export class ReportExportComponent {
   readonly form = new FormGroup({
     report: new FormControl<ExportReport>('payments', { nonNullable: true }),
     format: new FormControl<ExportFormat>('xlsx', { nonNullable: true }),
-    from: new FormControl(isoDate(new Date(Date.now() - 6 * DAY_MS)), { nonNullable: true, validators: Validators.required }),
+    from: new FormControl(daysAgo(6), { nonNullable: true, validators: Validators.required }),
     to: new FormControl(today(), { nonNullable: true, validators: Validators.required }),
   }, { validators: validRange });
   readonly exporting = submission();

@@ -11,10 +11,7 @@ import { PaginatorComponent } from '../../../shared/components/paginator/paginat
 import { loadable } from '../../../shared/state/loadable';
 import { serverPage } from '../../../shared/state/server-page';
 import { CASH_COUNT_STATUS, differenceKind } from '../../../shared/utils/cash-count';
-import { isoDate, today } from '../../../shared/utils/dates';
-
-/** Primer día del rango por defecto: últimos 7 días. */
-const weekAgo = (): string => isoDate(new Date(Date.now() - 6 * 86_400_000));
+import { daysAgo, today } from '../../../shared/utils/dates';
 
 /**
  * Historial de sesiones de caja con su arqueo (supervisión): quién abrió cada caja, con qué fondo, cuánto efectivo
@@ -34,7 +31,7 @@ export class CashSessionsComponent implements OnInit {
   readonly statusKeys = Object.keys(CASH_COUNT_STATUS) as CashSessionStatus[];
   readonly differenceKind = differenceKind;
   readonly filter = this.fb.group({
-    from: [weekAgo()], to: [today()], cashId: [null as number | null], status: [null as CashSessionStatus | null],
+    from: [daysAgo(6)], to: [today()], cashId: [null as number | null], status: [null as CashSessionStatus | null],
   });
   readonly cashes = loadable<Cash[]>([]);
   readonly sessions = serverPage<CashSessionSummary>((page, size) => this.api.list(this.filter.getRawValue(), page, size));

@@ -9,7 +9,7 @@ import { ModalComponent } from '../../../shared/components/modal/modal.component
 import { PaginatorComponent } from '../../../shared/components/paginator/paginator.component';
 import { loadable } from '../../../shared/state/loadable';
 import { serverPage } from '../../../shared/state/server-page';
-import { isoDate, today } from '../../../shared/utils/dates';
+import { addDays, daysAgo, startOfBusinessDay, today } from '../../../shared/utils/dates';
 
 /** Nombre legible de cada acción; una acción nueva sin traducir se muestra con su código. */
 export const AUDIT_ACTION_LABELS: Record<string, string> = {
@@ -26,13 +26,14 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
 export const actionLabel = (action: string): string => AUDIT_ACTION_LABELS[action] ?? action;
 
 /**
- * Rango de días locales del formulario como instantes UTC para la API: `from` al inicio del primer día y `to` (excluido)
- * al inicio del día siguiente al último.
+ * Rango de días de negocio del formulario como instantes UTC para la API: `from` al inicio del primer día y `to`
+ * (excluido) al inicio del día siguiente al último, en la zona del negocio.
  */
 export function toUtcRange(from: string | null, to: string | null): Pick<AuditQuery, 'from' | 'to'> {
-  const start = (day: string) => new Date(`${day}T00:00:00`);
-  const next = (day: string) => { const d = start(day); d.setDate(d.getDate() + 1); return d; };
-  return { from: from ? start(from).toISOString() : null, to: to ? next(to).toISOString() : null };
+  return {
+    from: from ? startOfBusinessDay(from).toISOString() : null,
+    to: to ? startOfBusinessDay(addDays(to, 1)).toISOString() : null,
+  };
 }
 
 /** Detalle JSON con sangría; si no es JSON válido se muestra tal cual. */
@@ -54,7 +55,7 @@ export class AdminAuditComponent implements OnInit {
   readonly label = actionLabel;
   readonly pretty = prettyDetails;
   readonly filter = this.fb.group({
-    from: [isoDate(new Date(Date.now() - 6 * 86_400_000)) as string | null], to: [today() as string | null],
+    from: [daysAgo(6) as string | null], to: [today() as string | null],
     action: [null as string | null], entityType: [''], entityId: [''],
   });
   readonly actions = loadable<string[]>([]);

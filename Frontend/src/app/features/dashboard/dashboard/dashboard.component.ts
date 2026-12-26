@@ -4,7 +4,7 @@ import { OperationIndicators, UserIndicators } from '../../../core/models/models
 import { DashboardApi } from '../../../core/api';
 import { ToastService } from '../../../core/services/toast.service';
 import { CHART_COLORS, ChartItem } from '../../../shared/components/charts/chart.models';
-import { isoDate } from '../../../shared/utils/dates';
+import { addDays, daysAgo, today } from '../../../shared/utils/dates';
 import { UserStatus } from '../../../core/constants/statuses';
 import { loadable } from '../../../shared/state/loadable';
 import { KpiComponent } from '../../../shared/components/kpi/kpi.component';
@@ -57,8 +57,8 @@ export class DashboardComponent implements OnInit {
   readonly tab = signal<DetailTab>('cashes');
 
   filter = this.fb.nonNullable.group({
-    from: isoDate(new Date(Date.now() - 30 * 86400000)),
-    to: isoDate(new Date()),
+    from: daysAgo(30),
+    to: today(),
   });
 
   /** Totales del periodo calculados a partir de los indicadores devueltos por la API. */
@@ -81,8 +81,7 @@ export class DashboardComponent implements OnInit {
     const o = this.ops();
     if (!o) return [] as string[];
     const days: string[] = [];
-    const end = new Date(`${o.to}T00:00:00`);
-    for (let d = new Date(`${o.from}T00:00:00`); d <= end && days.length < 120; d.setDate(d.getDate() + 1)) days.push(isoDate(d));
+    for (let d = o.from; d <= o.to && days.length < 120; d = addDays(d, 1)) days.push(d);
     return days;
   });
 

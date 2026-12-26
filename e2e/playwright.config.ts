@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import { WEB, guardSharedEnvironment } from './support/env';
+import { BUSINESS_TZ, WEB, guardSharedEnvironment } from './support/env';
 
 guardSharedEnvironment();
 
@@ -31,6 +31,7 @@ export default defineConfig({
     baseURL: WEB,
     channel: 'chrome',
     locale: 'es-EC',
+    timezoneId: BUSINESS_TZ, // el navegador de CI está en UTC; los usuarios están en Ecuador
     viewport: { width: 1366, height: 768 },
     acceptDownloads: true,
     trace: 'retain-on-failure',
@@ -41,6 +42,6 @@ export default defineConfig({
     name,
     testMatch: new RegExp(`\\d{2}-${name}\\.spec\\.ts$`),
     dependencies: i === 0 ? [] : [chain[i - 1]],
-    use: { ...devices['Desktop Chrome'], channel: 'chrome', viewport: { width: 1366, height: 768 } },
+    use: { ...devices['Desktop Chrome'], channel: 'chrome', viewport: { width: 1366, height: 768 }, timezoneId: BUSINESS_TZ },
   })),
 });

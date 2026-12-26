@@ -1,11 +1,9 @@
-import { ADMIN, PASS, type World, loadWorld } from '../support/env';
+import { ADMIN, PASS, type World, businessToday as today, loadWorld } from '../support/env';
 import { expect, journey, test } from '../support/app';
 
 const app = journey();
 let world: World;
 test.beforeAll(() => { world = loadWorld(); });
-
-const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 
 test('resumen diario: los cobros del recorrido aparecen en su caja y su cajero', async () => {
   const a = app();

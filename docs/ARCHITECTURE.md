@@ -163,7 +163,8 @@ flowchart TB
 | Un patrón por flujo | Cargas: `Loadable` y `serverPage()`, con estados de carga, error con reintento y vacío. Operaciones: `submission()`, una a la vez y con el error manejado. Flujos del formulario: `takeUntilDestroyed` | `shared/state/` |
 | Sesión | Token de acceso en memoria y renovación compartida entre pestañas con Web Locks | `core/services/auth.service.ts` |
 | Fechas | La API devuelve UTC sin zona; `UtcDatesInterceptor` las marca como UTC para mostrarlas en hora local | `core/interceptors/utc-dates.ts` |
-| Guarda automática | `npm run check:arch` falla con componentes de más de 250 líneas, `any`, NgModules o `subscribe` sin manejo de error ni `takeUntilDestroyed` | `Frontend/scripts/check-architecture.mjs` |
+| Día de negocio | «Hoy», los rangos por defecto y el inicio de cada día se calculan en la zona del negocio (`environment.businessTimeZone`, igual a `App:TimeZone`), no en la del navegador. `check:arch` exige que coincidan y que nadie más calcule fechas con `getTimezoneOffset` | `shared/utils/dates.ts` |
+| Guarda automática | `npm run check:arch` falla con componentes de más de 250 líneas, `any`, NgModules, `subscribe` sin manejo de error ni `takeUntilDestroyed`, fechas calculadas fuera de `shared/utils/dates.ts` o una zona del negocio distinta de la de la API | `Frontend/scripts/check-architecture.mjs` |
 
 ## Programación orientada a objetos y SOLID
 

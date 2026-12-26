@@ -113,12 +113,17 @@ commit que cada cambio.
 - 21 archivos de backend volvían a declarar varios tipos (reintroducidos entre las fases 4 y 10).
 - Una zona horaria inexistente en `App:TimeZone` se sustituía en silencio por UTC−5. Ahora la API no arranca.
 - La salida del runner de pruebas y la evidencia guardada llevaban rutas absolutas del equipo.
+- El E2E fallaba en CI (UTC) entre las 19:00 y las 24:00 de Ecuador: el navegador calculaba «hoy» con la fecha UTC.
+  Ahora emula la zona del negocio.
+- El frontend calculaba «hoy», los rangos por defecto y los límites del filtro de auditoría con la zona del navegador.
+  Ahora usa la zona del negocio (`shared/utils/dates.ts`), sea cual sea la del equipo del usuario.
 
 ### Seguridad
 
 - Paquete transitivo vulnerable `Microsoft.Bcl.Cryptography` actualizado a 10.0.16.
 - Swagger solo en Development.
 - Los logs de correo no incluyen el destinatario.
+- La ruta y el id de correlación se registran sin saltos de línea (`LogSanitizer`).
 - `X-Forwarded-For` solo se acepta desde proxies conocidos.
 - Los enlaces de recuperación e invitación llevan el token en el fragmento (`#token=`), no en la query: ya no queda
   en los logs de nginx ni del proxy TLS. Los enlaces con `?token=` siguen funcionando, y nginx los registra sin la

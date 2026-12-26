@@ -10,6 +10,17 @@ export const ADMIN = { username: process.env.ADMIN_USER ?? 'admin2025', password
 export const PASS = 'Clave2025X';
 
 /**
+ * Zona del negocio (App:TimeZone de la API). Las fechas que calculan las pruebas son de esta zona. El runner de CI
+ * está en UTC: entre las 19:00 y las 24:00 de Ecuador su fecha ya es la del día siguiente. El navegador emula esta zona
+ * como lo tendrían sus usuarios, de modo que las horas mostradas coinciden. El frontend calcula el día de negocio sin
+ * depender de la zona del navegador (shared/utils/dates.ts).
+ */
+export const BUSINESS_TZ = process.env.BUSINESS_TZ ?? 'America/Guayaquil';
+
+/** Hoy en la zona del negocio, AAAA-MM-DD (independiente de la zona del proceso de Node). */
+export const businessToday = (): string => new Intl.DateTimeFormat('en-CA', { timeZone: BUSINESS_TZ }).format(new Date());
+
+/**
  * El recorrido crea usuarios, bloquea cuentas y restablece contraseñas: nunca contra desarrollo (:4200) ni
  * demostración (:4300), salvo que se fuerce con ALLOW_SHARED_ENV=1.
  */

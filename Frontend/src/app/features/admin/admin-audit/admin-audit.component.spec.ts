@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { AuditLog } from '../../../core/models/models';
+import { restoreBrowserZone, setBrowserZone } from '../../../shared/utils/browser-zone.testing';
 import { AdminAuditComponent, actionLabel, prettyDetails, toUtcRange } from './admin-audit.component';
 
 const log = (over: Partial<AuditLog> = {}): AuditLog => ({
@@ -13,10 +14,22 @@ describe('AdminAuditComponent', () => {
   let backend: HttpTestingController;
 
   beforeEach(() => {
+    // Navegador en la zona del negocio: la medianoche local de las expectativas es la de Ecuador en cualquier equipo
+    // (en CI el proceso está en UTC). Otras zonas del navegador se prueban aparte.
+    setBrowserZone('America/Guayaquil');
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     backend = TestBed.inject(HttpTestingController);
   });
-  afterEach(() => backend.verify());
+  afterEach(() => {
+    backend.verify();
+    restoreBrowserZone();
+  });
+
+  it.each(['UTC', 'America/Argentina/Buenos_Aires'])('con el navegador en %s, el rango usa los días de Ecuador', zone => {
+    setBrowserZone(zone);
+    expect(toUtcRange('2026-12-01', '2026-12-15')).toEqual({ from: '2026-12-01T05:00:00.000Z', to: '2026-12-16T05:00:00.000Z' });
+    expect(toUtcRange('2026-12-31', '2026-12-31')).toEqual({ from: '2026-12-31T05:00:00.000Z', to: '2027-01-01T05:00:00.000Z' });
+  });
 
   it('traduce acciones conocidas, convierte el rango a UTC y formatea el JSON', () => {
     expect(actionLabel('cash.close')).toBe('Cierre de caja (arqueo)');
