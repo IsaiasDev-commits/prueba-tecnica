@@ -14,7 +14,7 @@ RUN dotnet publish src/InternetCash.Api/InternetCash.Api.csproj -c Release -o /a
 
 # ---------- Runtime ----------
 # Versión fijada: 10.0.16 corrige CVE-2026-128145 (GHSA-jhxf-6qff-p2jg) en el runtime.
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.16
+FROM mcr.microsoft.com/dotnet/aspnet:11.0.1
 WORKDIR /app
 ENV ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080
