@@ -1,0 +1,12 @@
+Controles negativos de la revisión de CodeQL (2026-12-26).
+
+1) EmailLogPrivacyTests: el log de cola llena vuelve a incluir el destinatario.
+    0 Error(s)
+  Failed InternetCash.Tests.EmailLogPrivacyTests.Full_email_queue_logs_the_drop_without_the_recipient [12 ms]
+     Error: Assert.DoesNotContain() Failure: Sub-string found
+Failed!  - Failed:     1, Passed:     2, Skipped:     0, Total:     3, Duration: 2 s - InternetCash.Tests.dll (net10.0)
+
+2) ImportFileStoreTests: sin la comprobación de extensión en SaveAsync.
+    0 Error(s)
+  Failed InternetCash.Tests.ImportFileStoreTests.An_extension_with_a_path_cannot_write_outside_the_folder [5 ms]
+Failed!  - Failed:     1, Passed:     5, Skipped:     0, Total:     6, Duration: 53 ms - InternetCash.Tests.dll (net10.0)

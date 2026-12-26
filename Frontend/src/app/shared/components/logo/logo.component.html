@@ -1,0 +1,18 @@
+<span class="d-inline-flex align-items-center gap-2">
+  <svg [attr.width]="size" [attr.height]="size" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+    <rect width="40" height="40" rx="10" fill="#2563EB" />
+    <path d="M27.4 8.3a5.2 5.2 0 0 1 7.2 0" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".55" />
+    <path d="M25 5.6a8.6 8.6 0 0 1 12 0" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".3" />
+    <polyline points="8.5,28.5 15.5,20 21.5,24 31,13" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+    <circle cx="8.5" cy="28.5" r="2.6" fill="#fff" />
+    <circle cx="15.5" cy="20" r="2.6" fill="#fff" />
+    <circle cx="21.5" cy="24" r="2.6" fill="#fff" />
+    <circle cx="31" cy="13" r="3.6" fill="#2DD4BF" stroke="#fff" stroke-width="1.6" />
+  </svg>
+  @if (word) {
+    <span class="logo-word" [style.font-size.px]="size * 0.5">
+      <span class="fw-bold" [style.color]="tone === 'light' ? '#F8FAFC' : '#0F172A'" style="letter-spacing: -0.01em">Internet</span><span class="fw-bold" [style.color]="tone === 'light' ? '#2DD4BF' : '#0D9488'">Cash</span>
+      @if (tagline) { <span class="d-block fw-normal" [style.color]="tone === 'light' ? '#94A3B8' : '#64748B'" style="font-size: 0.6875rem; letter-spacing: 0.02em; margin-top: -2px">{{ tagline }}</span> }
+    </span>
+  }
+</span>

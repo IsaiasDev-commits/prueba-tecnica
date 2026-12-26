@@ -1,0 +1,9 @@
+Antes del cambio (misma medición):
+1366..390 px: "$493.226,00" cortado (26px); 320 px: completo (una columna)
+
+Después:
+1366 [{"text":"$493.226,00","clipped":false,"font":"26px"}] grande: {"clipped":false,"h":33}
+1024 [{"text":"$493.226,00","clipped":false,"font":"26px"}] grande: {"clipped":false,"h":33}
+768 [{"text":"$493.226,00","clipped":false,"font":"26px"}] grande: {"clipped":false,"h":33}
+390 [{"text":"$493.226,00","clipped":false,"font":"17px"}] grande: {"clipped":false,"h":21}
+320 [{"text":"$493.226,00","clipped":false,"font":"26px"}] grande: {"clipped":false,"h":33}

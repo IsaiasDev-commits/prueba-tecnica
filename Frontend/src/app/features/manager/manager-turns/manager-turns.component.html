@@ -1,0 +1,104 @@
+<header class="page-header">
+  <div>
+    <div class="eyebrow">Gestión</div>
+    <h1 class="page-title">Turnos</h1>
+    <p class="page-subtitle">Asignación de turnos por caja. El código se genera según el tipo de atención (AC0001, PS0001…).</p>
+  </div>
+</header>
+@if (catalogsFailed()) {
+  <div class="note note-danger mb-3" role="alert">
+    <app-icon name="alert" [size]="15" /><span>No se pudieron cargar las cajas, los tipos de atención o los estados.</span>
+    <button class="btn btn-sm btn-outline-danger ms-auto" type="button" (click)="loadCatalogs()">Reintentar</button>
+  </div>
+}
+<div class="row g-3">
+  <div class="col-xxl-3 col-xl-4">
+    <section class="panel">
+      <div class="panel-header"><h2 class="panel-title">Generar turno</h2></div>
+      <div class="panel-body">
+        <form [formGroup]="form" (ngSubmit)="create()" novalidate>
+          <div class="mb-3">
+            <label class="form-label" for="t-cash">Caja<span class="req">*</span></label>
+            <select id="t-cash" class="form-select" formControlName="cashId" aria-describedby="t-cash-help"
+                    [class.is-invalid]="form.controls.cashId.invalid && form.controls.cashId.touched">
+              <option [ngValue]="null">Seleccione…</option>
+              @for (c of activeCashes(); track c.cashId) { <option [ngValue]="c.cashId">{{ c.cashDescription }} ({{ c.users.length }} cajero/s)</option> }
+            </select>
+            <div class="form-text" id="t-cash-help">Solo cajas activas con cajeros asignados.</div>
+            <app-field-error [control]="form.controls.cashId" />
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="t-type">Tipo de atención<span class="req">*</span></label>
+            <select id="t-type" class="form-select" formControlName="attentionTypeId" [class.is-invalid]="form.controls.attentionTypeId.invalid && form.controls.attentionTypeId.touched">
+              <option [ngValue]="null">Seleccione…</option>
+              @for (t of types(); track t.id) { <option [ngValue]="t.id">{{ t.id }} – {{ t.description }}</option> }
+            </select>
+            <app-field-error [control]="form.controls.attentionTypeId" />
+          </div>
+          <button class="btn btn-primary w-100" type="submit" [disabled]="submitting.active()">Generar turno</button>
+        </form>
+        @if (last(); as t) {
+          <div class="ticket mt-3 fade-in" role="status" aria-live="polite">
+            <div class="d-flex justify-content-between align-items-start">
+              <span class="small text-muted-2">Turno generado</span>
+              <span class="small text-muted-2">{{ t.date | date: 'shortTime' }}</span>
+            </div>
+            <div class="ticket-code">{{ t.description }}</div>
+            <div class="small fw-medium">{{ t.attentionTypeDescription }}</div>
+            <div class="small text-muted-2">{{ t.cashDescription }}</div>
+          </div>
+        }
+      </div>
+    </section>
+  </div>
+  <div class="col-xxl-9 col-xl-8">
+    <section class="panel">
+      <form class="toolbar" [formGroup]="filter" (ngSubmit)="search()">
+        <div><label class="form-label" for="f-date">Fecha</label><input id="f-date" type="date" class="form-control form-control-sm" formControlName="date" /></div>
+        <div><label class="form-label" for="f-cash">Caja</label>
+          <select id="f-cash" class="form-select form-select-sm" formControlName="cashId"><option [ngValue]="null">Todas</option>
+            @for (c of cashes(); track c.cashId) { <option [ngValue]="c.cashId">{{ c.cashDescription }}</option> }</select></div>
+        <div><label class="form-label" for="f-status">Estado</label>
+          <select id="f-status" class="form-select form-select-sm" formControlName="statusId"><option [ngValue]="null">Todos</option>
+            @for (s of statuses(); track s.id) { <option [ngValue]="s.id">{{ s.description }}</option> }</select></div>
+        <div class="form-check align-self-center mb-0 mt-3">
+          <input class="form-check-input" type="checkbox" id="mine" formControlName="onlyMine" />
+          <label class="form-check-label small" for="mine">Solo asignados por mí</label>
+        </div>
+        <button class="btn btn-sm btn-outline-primary" type="submit">Buscar</button>
+        <span class="ms-auto small text-muted-2 align-self-center">{{ turnsPage.total() }} turnos</span>
+      </form>
+      @if (!turnsState.loaded()) { <app-load-state [state]="turnsState" [rows]="8" (retry)="load()" /> } @else {
+        <div class="table-responsive">
+          <table class="table table-hover data-table table-nowrap table-stack">
+            <thead><tr><th>Turno</th><th>Tipo de atención</th><th>Caja</th><th>Estado</th><th>Cajero</th><th>Asignado por</th><th class="col-actions">Acciones</th></tr></thead>
+            <tbody>
+              @for (t of turnsPage.items(); track t.turnId) {
+                <tr>
+                  <td data-label="Turno"><span class="turn-code-badge">{{ t.description }}</span></td>
+                  <td data-label="Tipo de atención">{{ t.attentionTypeDescription }}</td>
+                  <td data-label="Caja">{{ t.cashDescription }}</td>
+                  <td data-label="Estado"><app-status-badge [status]="t.statusId" [label]="t.statusDescription" /></td>
+                  <td data-label="Cajero">{{ t.cashierUsername ?? '—' }}</td>
+                  <td data-label="Asignado por">{{ t.gestorUsername }}</td>
+                  <td class="col-actions">
+                    @if (t.statusId === TurnStatus.Pending) {
+                      <div class="table-actions">
+                        <select class="form-select form-select-sm" style="width: 170px" [ngModel]="t.cashId" (ngModelChange)="reassign(t, $event)"
+                                [attr.aria-label]="'Reasignar caja del turno ' + t.description">
+                          @for (c of activeCashes(); track c.cashId) { <option [ngValue]="c.cashId">{{ c.cashDescription }}</option> }
+                        </select>
+                        <button class="btn btn-sm btn-ghost-danger" [disabled]="submitting.active()" (click)="remove(t)">Eliminar</button>
+                      </div>
+                    }
+                  </td>
+                </tr>
+              } @empty { <tr class="empty-row"><td colspan="7"><app-empty-state title="Sin turnos" message="No hay turnos para el filtro seleccionado." /></td></tr> }
+            </tbody>
+          </table>
+        </div>
+        <app-paginator [total]="turnsPage.total()" [page]="turnsPage.page()" [pageSize]="turnsPage.pageSize" (pageChange)="turnsPage.load($event)" />
+      }
+    </section>
+  </div>
+</div>

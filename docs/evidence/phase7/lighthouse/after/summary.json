@@ -1,0 +1,30 @@
+[
+  {
+    "page": "login",
+    "path": "/auth/login",
+    "finalUrl": "/auth/login",
+    "score": 100,
+    "failing": []
+  },
+  {
+    "page": "inicio",
+    "path": "/home",
+    "finalUrl": "/home",
+    "score": 100,
+    "failing": []
+  },
+  {
+    "page": "caja",
+    "path": "/cashier/cash",
+    "finalUrl": "/cashier/cash",
+    "score": 100,
+    "failing": []
+  },
+  {
+    "page": "caja-operando",
+    "path": "/cashier/cash",
+    "finalUrl": "/cashier/cash",
+    "score": 100,
+    "failing": []
+  }
+]

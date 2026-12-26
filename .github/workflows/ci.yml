@@ -1,0 +1,128 @@
+# Integración continua: los mismos niveles que scripts/test-all.mjs (detalle en docs/TESTING.md).
+# Acciones fijadas por SHA (inmutables), con la versión en el comentario; Dependabot las mantiene al día.
+name: CI
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+  NODE_VERSION: "22.23.5"
+
+jobs:
+  backend:
+    name: Backend (build, formato, pruebas, dependencias)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: Backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "10.0.405"
+      - name: Restaurar
+        run: dotnet restore InternetCash.sln
+      - name: Formato y analizadores (dotnet format)
+        run: dotnet format InternetCash.sln --verify-no-changes --no-restore
+      - name: Compilar (advertencias como errores)
+        run: dotnet build InternetCash.sln -c Release --no-restore -warnaserror
+      - name: Pruebas unitarias
+        run: dotnet test tests/InternetCash.Tests -c Release --no-build --logger trx --results-directory TestResults
+      - name: Pruebas de integración (SQL Server real con Testcontainers)
+        run: >-
+          dotnet test tests/InternetCash.IntegrationTests -c Release --no-build --logger trx --results-directory TestResults
+          --blame-hang --blame-hang-timeout 4m
+      - name: Paquetes NuGet vulnerables (incluidos los transitivos)
+        run: |
+          dotnet list InternetCash.sln package --vulnerable --include-transitive | tee vulnerable.txt
+          if grep -q "has the following vulnerable packages" vulnerable.txt; then
+            echo "::error::Hay paquetes NuGet con vulnerabilidades conocidas"
+            exit 1
+          fi
+      - name: Resultados de las pruebas
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-test-results
+          path: Backend/TestResults
+          if-no-files-found: ignore
+
+  frontend:
+    name: Frontend (tipos, pruebas, arquitectura, build, dependencias)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: Frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: Frontend/package-lock.json
+      # npm 11, como en Frontend/Dockerfile: npm 10.9 falla al resolver el árbol de dependencias.
+      - name: Instalar dependencias
+        run: npx -y npm@11 ci --no-audit --no-fund
+      - name: Tipos (aplicación y pruebas)
+        run: |
+          npx tsc -p tsconfig.app.json --noEmit
+          npx tsc -p tsconfig.spec.json --noEmit
+      - name: Pruebas (Vitest)
+        run: npx ng test --watch=false
+      - name: Reglas de arquitectura
+        run: npm run check:arch
+      - name: Build de producción
+        run: npx ng build
+      # Bloquea por vulnerabilidades altas en lo que llega al navegador. Las del tooling de desarrollo se informan sin
+      # bloquear: su corrección exige Angular 22 (riesgo aceptado y documentado en docs/SECURITY.md).
+      - name: npm audit (dependencias de producción, bloqueante)
+        run: npm audit --omit=dev --audit-level=high
+      - name: npm audit (todas, informativo)
+        continue-on-error: true
+        run: npm audit
+
+  stack:
+    name: Stack Docker (E2E Playwright, Newman, batería de endpoints, concurrencia)
+    needs: [backend, frontend]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - name: Dependencias del E2E
+        working-directory: e2e
+        run: npm ci --no-audit --no-fund
+      - name: npm audit del E2E (bloqueante)
+        working-directory: e2e
+        run: npm audit --audit-level=high
+      # Playwright usa el Google Chrome estable que trae la imagen ubuntu-24.04 (canal chrome).
+      - name: Stack limpio y suites de caja negra
+        run: node scripts/test-all.mjs stack
+      - name: Registros e informes
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: stack-results
+          path: |
+            test-results/
+            e2e/reports/
+            e2e/test-results/
+          if-no-files-found: ignore

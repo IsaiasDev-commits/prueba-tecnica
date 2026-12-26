@@ -1,0 +1,64 @@
+Día de negocio en el frontend, sin depender de la zona del navegador (2026-12-26)
+==================================================================================
+
+Antes: Frontend/src/app/shared/utils/dates.ts calculaba «hoy» con el reloj local del navegador
+(isoDate(new Date())). Los rangos por defecto restaban 24 h de reloj local, y el filtro de auditoría convertía los días
+con la medianoche local. Un navegador en UTC o en Argentina (UTC−3) pasaba al día siguiente antes que Ecuador.
+
+Ahora: dates.ts es el único lugar donde se calculan fechas de negocio.
+- businessDate(instante, zona) y today() usan Intl con environment.businessTimeZone (America/Guayaquil).
+- addDays y daysAgo hacen aritmética de calendario.
+- startOfBusinessDay da la medianoche de Ecuador para el filtro de auditoría.
+- La usan inicio, panel, auditoría, turnos del gestor, sesiones de caja, ingresos del día y exportación.
+- check:arch exige que environment.businessTimeZone coincida con App:TimeZone de la API, y que fuera de dates.ts nadie
+  use getTimezoneOffset ni toISOString().slice(0, 10).
+
+1. Pruebas unitarias (Vitest; navegador simulado con process.env.TZ y reloj fijado)
+----------------------------------------------------------------------------------
+dates.spec.ts (16) y admin-audit.component.spec.ts (+2). Navegador en UTC, America/Argentina/Buenos_Aires y
+America/Guayaquil:
+- 2026-12-26T04:55Z → businessDate = 2026-12-25 (Ecuador); 2026-12-26 en UTC y en Argentina.
+- 04:59:59.999Z → día 25; 05:00Z → día 26 (Argentina: 02:59:59.999Z → 25, 03:00Z → 26).
+- today() con el reloj en 04:55Z da 2026-12-25 con los tres navegadores. daysAgo(6) = 2026-12-19, daysAgo(30) = 2026-11-25.
+- Cambio de año: 2027-01-01T04:30Z → 2026-12-31; 05:30Z → 2027-01-01.
+- startOfBusinessDay('2026-12-25') = 2026-12-25T05:00:00.000Z con los tres navegadores.
+- toUtcRange('2026-12-01', '2026-12-15') = 05:00Z del 1 al 05:00Z del 16, con el navegador en UTC y en Argentina.
+
+Resultado: ng test → Test Files 32 passed (32), Tests 140 passed (140). Antes eran 122; hay 18 nuevas.
+
+2. Control negativo: today() y toUtcRange con la lógica anterior
+---------------------------------------------------------------
+today() devolvía isoDate(new Date()) y toUtcRange usaba new Date(`${from}T00:00:00`):
+
+     × today() con el navegador en UTC da el día de Ecuador
+     × today() con el navegador en America/Argentina/Buenos_Aires da el día de Ecuador
+     × el cambio de año también sigue a Ecuador con el navegador en UTC
+     × el cambio de año también sigue a Ecuador con el navegador en America/Argentina/Buenos_Aires
+     × con el navegador en UTC, el rango usa los días de Ecuador
+     × con el navegador en America/Argentina/Buenos_Aires, el rango usa los días de Ecuador
+ Test Files  2 failed (2)
+      Tests  6 failed | 14 passed (20)
+
+Los casos con el navegador en Ecuador pasan también con la lógica anterior. Eso es lo esperado: el fallo solo aparece
+cuando la zona del navegador difiere de la del negocio. Después se restauró el código.
+
+3. Control negativo de check:arch
+---------------------------------
+businessTimeZone cambiado a America/Argentina/Buenos_Aires, y una línea con getTimezoneOffset en welcome.component.ts:
+
+3 incumplimiento(s):
+  features/home/welcome/welcome.component.ts:85  [fecha] getTimezoneOffset(: use los helpers de shared/utils/dates.ts
+  features/home/welcome/welcome.component.ts:85  [fecha] toISOString().slice(0, 10): use los helpers de shared/utils/dates.ts
+  environments/environment.ts  [zona] businessTimeZone America/Argentina/Buenos_Aires ≠ App:TimeZone America/Guayaquil de la API
+exit=1
+
+Restaurado: «Reglas de arquitectura: sin incumplimientos.»
+
+4. E2E completo con el navegador en otra fecha
+----------------------------------------------
+2026-12-26 a las 05:34 UTC: en Ecuador era el 26 (00:34) y en Pacific/Honolulu todavía el 25 (19:34). Stack icash-e2e
+recién creado. Configuración temporal que solo cambiaba timezoneId a Pacific/Honolulu; se borró después.
+
+Antes de este cambio, la misma prueba daba: 1 failed, 10 did not run, 42 passed (e2e-ci-timezone-failure.txt).
+Ahora:
+  53 passed (1.6m)

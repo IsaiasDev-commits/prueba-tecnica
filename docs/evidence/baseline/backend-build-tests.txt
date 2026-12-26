@@ -1,0 +1,14 @@
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:17.76
+Test run for /src/tests/InternetCash.Tests/bin/Release/net10.0/InternetCash.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:    76, Skipped:     0, Total:    76, Duration: 7 s - InternetCash.Tests.dll (net10.0)
+
+real	0m28.950s
+user	0m0.167s
+sys	0m0.198s

@@ -24,7 +24,7 @@ async function call(method, path, token, body) {
   });
   const text = await res.text();
   const data = text ? JSON.parse(text) : null;
-  if (!res.ok) throw new Error(`${method} ${path} → ${res.status}: ${data?.message ?? text} ${data?.errors ? JSON.stringify(data.errors) : ''}`);
+  if (!res.ok) throw new Error(`${method} ${path} → ${res.status}: ${data?.detail ?? data?.message ?? text} ${data?.errors ? JSON.stringify(data.errors) : ''}`);
   return data;
 }
 const login = async (username, password = PASS) => (await call('POST', '/api/auth/login', null, { username, password })).token;
@@ -81,8 +81,9 @@ function log(msg) { console.log('·', msg); }
 async function main() {
   const admin = await login(...ADMIN);
 
+  // v2: el listado de usuarios está paginado en el servidor ({ items, totalCount, ... }).
   const existing = await call('GET', '/api/users?search=msalazar01', admin);
-  if (existing.length) {
+  if (existing.totalCount > 0) {
     console.log('El entorno de demostración ya contiene datos (usuario msalazar01). No se realizaron cambios.');
     return;
   }

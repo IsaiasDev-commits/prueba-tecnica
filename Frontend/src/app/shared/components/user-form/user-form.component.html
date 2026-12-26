@@ -1,0 +1,57 @@
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <fieldset class="form-section">
+    <legend class="form-section-title w-100">Cuenta</legend>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label" [for]="id + 'username'">Usuario<span class="req">*</span></label>
+        <input class="form-control" [id]="id + 'username'" formControlName="username" maxlength="20" autocomplete="off"
+               [class.is-invalid]="invalid('username')" />
+        <div class="form-text">8 a 20 caracteres, letras y al menos un número.</div>
+        <app-field-error [control]="form.get('username')" />
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" [for]="id + 'rol'">Rol<span class="req">*</span></label>
+        <select class="form-select" [id]="id + 'rol'" formControlName="rolId" [class.is-invalid]="invalid('rolId')">
+          <option [ngValue]="roleIds.manager">Gestor</option>
+          <option [ngValue]="roleIds.cashier">Cajero</option>
+        </select>
+        <app-field-error [control]="form.get('rolId')" />
+      </div>
+    </div>
+  </fieldset>
+  <fieldset class="form-section">
+    <legend class="form-section-title w-100">Datos personales</legend>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label" [for]="id + 'fullName'">Nombre completo<span class="req">*</span></label>
+        <input class="form-control" [id]="id + 'fullName'" formControlName="fullName" maxlength="100" [class.is-invalid]="invalid('fullName')" />
+        <app-field-error [control]="form.get('fullName')" />
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" [for]="id + 'email'">Correo electrónico<span class="req">*</span></label>
+        <input class="form-control" [id]="id + 'email'" type="email" formControlName="email" maxlength="100" [class.is-invalid]="invalid('email')" />
+        <app-field-error [control]="form.get('email')" />
+      </div>
+    </div>
+  </fieldset>
+  <fieldset class="form-section">
+    <legend class="form-section-title w-100">Seguridad</legend>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label" [for]="id + 'password'">
+          Contraseña @if (!user) { <span class="req">*</span> }
+        </label>
+        <input class="form-control" [id]="id + 'password'" type="password" formControlName="password" maxlength="30" autocomplete="new-password"
+               [class.is-invalid]="invalid('password')" />
+        <div class="form-text">
+          {{ user ? 'Déjela vacía para conservar la actual. ' : '' }}8 a 30 caracteres, al menos un número y una mayúscula.
+        </div>
+        <app-field-error [control]="form.get('password')" />
+      </div>
+    </div>
+  </fieldset>
+  <div class="form-actions">
+    <button type="button" class="btn btn-outline-secondary" (click)="cancelled.emit()">Cancelar</button>
+    <button type="submit" class="btn btn-primary" [disabled]="busy">{{ user ? 'Guardar cambios' : 'Registrar usuario' }}</button>
+  </div>
+</form>

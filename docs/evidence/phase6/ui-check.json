@@ -1,0 +1,52 @@
+{
+  "web": "http://localhost:4210",
+  "date": "2026-12-15T13:44:19.601Z",
+  "failed": 0,
+  "results": [
+    {
+      "name": "Clientes: la API devuelve una página (20 de 100 000)",
+      "ok": true,
+      "detail": "items=20 total=100000"
+    },
+    {
+      "name": "Clientes: el paginador muestra el total del servidor",
+      "ok": true,
+      "detail": "Mostrando 1–20 de 100000 Anterior Página 1 de 5000 Siguiente"
+    },
+    {
+      "name": "Clientes: \"Siguiente\" pide la página 2 al servidor",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Clientes: la búsqueda va al servidor y vuelve a la página 1",
+      "ok": true,
+      "detail": "total=5000"
+    },
+    {
+      "name": "Usuarios: página de 20 con el total del servidor",
+      "ok": true,
+      "detail": "total=2003"
+    },
+    {
+      "name": "Usuarios: el conteo \"Todos\" viene del dashboard, no de la página",
+      "ok": true,
+      "detail": "Todos=2003"
+    },
+    {
+      "name": "Usuarios: la búsqueda (con espera) filtra en el servidor",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Dashboard: operations incluye la actividad diaria",
+      "ok": true,
+      "detail": "días=31"
+    },
+    {
+      "name": "Dashboard: no descarga los listados de turnos ni pagos",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

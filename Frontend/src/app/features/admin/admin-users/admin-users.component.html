@@ -1,0 +1,94 @@
+<header class="page-header">
+  <div>
+    <div class="eyebrow">Administración</div>
+    <h1 class="page-title">Usuarios</h1>
+    <p class="page-subtitle">Gestores y cajeros: datos, estado, aprobación y carga masiva.</p>
+  </div>
+  <div class="page-actions"><button class="btn btn-primary" (click)="openCreate()">Nuevo usuario</button></div>
+</header>
+
+@if (counts()[UserStatus.Pending]) {
+  <div class="callout" role="status">
+    <span><strong>{{ counts()[UserStatus.Pending] }} usuario(s)</strong> registrados por gestores esperan su aprobación.</span>
+    @if (status() !== UserStatus.Pending) { <button class="btn btn-sm btn-warning" (click)="setStatus(UserStatus.Pending)">Revisar pendientes</button> }
+  </div>
+}
+
+<section class="panel">
+  <div class="toolbar">
+    <div class="segmented" role="tablist" aria-label="Filtrar por estado">
+      @for (t of statusTabs; track t.id) {
+        <button type="button" role="tab" [class.active]="status() === t.id" [attr.aria-selected]="status() === t.id" (click)="setStatus(t.id)">
+          {{ t.label }} <span class="n">{{ t.id ? (counts()[t.id] || 0) : totalUsers() }}</span>
+        </button>
+      }
+    </div>
+    <div class="toolbar-grow">
+      <label class="visually-hidden" for="u-search">Buscar usuario</label>
+      <div class="search-input">
+        <app-icon name="search" [size]="15" />
+        <input id="u-search" class="form-control form-control-sm" [ngModel]="search()" (ngModelChange)="onSearch($event)"
+               placeholder="Buscar por usuario, nombre o correo" />
+      </div>
+    </div>
+    <div>
+      <label class="visually-hidden" for="u-rol">Rol</label>
+      <select id="u-rol" class="form-select form-select-sm" [ngModel]="rolId()" (ngModelChange)="setRol($event)">
+        <option [ngValue]="null">Todos los roles</option><option [ngValue]="1">Administrador</option><option [ngValue]="2">Gestor</option><option [ngValue]="3">Cajero</option>
+      </select>
+    </div>
+  </div>
+  @if (!usersState.loaded()) { <app-load-state [state]="usersState" [rows]="8" (retry)="load()" /> } @else {
+    <div class="table-responsive">
+      <table class="table table-hover data-table table-stack">
+        <thead><tr><th style="min-width: 240px">Usuario</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Último acceso</th><th class="col-actions">Acciones</th></tr></thead>
+        <tbody>
+          @for (u of usersPage.items(); track u.userId) {
+            <tr [class.row-highlight]="u.statusId === UserStatus.Pending">
+              <td data-label="Usuario">
+                <div class="d-flex align-items-center gap-2">
+                  <span class="avatar d-none d-md-inline-flex" style="width: 30px; height: 30px; font-size: 0.6875rem" aria-hidden="true">{{ ini(u.fullName) }}</span>
+                  <div><span class="fw-semibold">{{ u.username }}</span><span class="cell-sub">{{ u.fullName }}</span></div>
+                </div>
+              </td>
+              <td data-label="Correo">{{ u.email }}</td>
+              <td data-label="Rol">{{ u.rolName | titlecase }}</td>
+              <td data-label="Estado"><app-status-badge [status]="u.statusId" [label]="u.statusDescription" /></td>
+              <td data-label="Último acceso" class="col-date">{{ (u.lastLogin | date: 'short') ?? '—' }}</td>
+              <td class="col-actions">
+                @if (u.rolName !== 'ADMINISTRADOR') {
+                  <div class="table-actions">
+                    @if (u.statusId === UserStatus.Pending) {
+                      <button class="btn btn-sm btn-teal" [disabled]="submitting.active()" (click)="approve(u)">Aprobar</button>
+                      <button class="btn btn-sm btn-ghost-danger" [disabled]="submitting.active()" (click)="reject(u)">Rechazar</button>
+                    } @else {
+                      <select class="form-select form-select-sm status-select" [ngModel]="u.statusId" (ngModelChange)="changeStatus(u, $event)"
+                              [attr.aria-label]="'Estado de ' + u.username">
+                        <option [value]="UserStatus.Active">Activo</option><option [value]="UserStatus.Inactive">Inactivo</option><option [value]="UserStatus.Blocked">Bloqueado</option>
+                      </select>
+                    }
+                    <button class="btn btn-sm btn-ghost-primary" title="Editar" (click)="openEdit(u)">Editar</button>
+                    <button class="btn btn-sm btn-ghost-danger" title="Eliminar" [disabled]="submitting.active()" (click)="remove(u)">Eliminar</button>
+                  </div>
+                } @else { <span class="text-muted-2 small">Cuenta del sistema</span> }
+              </td>
+            </tr>
+          } @empty {
+            <tr class="empty-row"><td colspan="6"><app-empty-state title="Sin resultados" message="No hay usuarios que coincidan con los filtros." /></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-paginator [total]="usersPage.total()" [page]="usersPage.page()" [pageSize]="usersPage.pageSize" (pageChange)="usersPage.load($event)" />
+  }
+</section>
+
+<app-bulk-upload title="Carga masiva de gestores y cajeros"
+  [columns]="['username', 'fullname', 'email', 'rol']"
+  [sample]="['cajero0001', 'Nombre Apellido', 'cajero@correo.com', 'CAJERO']"
+  note="Sin contraseñas: cada usuario recibe un correo para establecer la suya."
+  [uploader]="bulkUpload" (uploaded)="load()" />
+
+<app-modal [open]="modalOpen()" [title]="editing() ? 'Editar usuario' : 'Nuevo usuario'" size="lg" (closed)="modalOpen.set(false)">
+  <app-user-form [user]="editing()" [busy]="submitting.active()" (saved)="save($event)" (cancelled)="modalOpen.set(false)" />
+</app-modal>

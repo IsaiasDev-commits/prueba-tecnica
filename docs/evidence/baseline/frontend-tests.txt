@@ -1,0 +1,25 @@
+❯ Building...
+✔ Building...
+Initial chunk files                          | Names                                     |  Raw size
+styles.css                                   | styles                                    | 419.82 kB | 
+spec-app-core-guards-guards.js               | spec-app-core-guards-guards               |  24.56 kB | 
+spec-app-shared-validators-app-validators.js | spec-app-shared-validators-app-validators |   4.80 kB | 
+chunk-CGZBV6BD.js                            | -                                         |   4.07 kB | 
+spec-app-core-interceptors-utc-dates.js      | spec-app-core-interceptors-utc-dates      |   2.81 kB | 
+init-testbed.js                              | init-testbed                              |   1.27 kB | 
+vitest-mock-patch.js                         | vitest-mock-patch                         | 974 bytes | 
+polyfills.js                                 | polyfills                                 | 121 bytes | 
+
+                                             | Initial total                             | 458.42 kB
+
+Application bundle generation complete. [7.932 seconds] - 2026-12-12T18:01:06.758Z
+
+
+ RUN  v4.1.12 Frontend
+
+
+ Test Files  3 passed (3)
+      Tests  14 passed (14)
+   Start at  13:01:08
+   Duration  8.52s (transform 656ms, setup 4.44s, import 805ms, tests 121ms, environment 16.00s)
+

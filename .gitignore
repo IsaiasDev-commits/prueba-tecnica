@@ -17,10 +17,12 @@ Thumbs.db
 *.zip
 .env.*
 !.env.example
+!.env.prod.example
 # Herramientas locales de IA / IDE
 .kilo/
 .claude/
 .idea/
+.vscode/
 # Capturas: solo las definitivas forman parte de la entrega (las anteriores se conservan localmente)
 docs/capturas/*
 !docs/capturas/final/
@@ -28,3 +30,7 @@ docs/capturas/*
 audit/evidence/e2e-screens-demo-fallos/
 # Material privado de preparación de la defensa técnica (no forma parte de la entrega)
 DEFENSA_TECNICA.md
+# Registros del runner de pruebas (scripts/test-all.mjs)
+/test-results/
+# Respaldos locales de SQL Server (scripts/db/backup.sh)
+/backups/

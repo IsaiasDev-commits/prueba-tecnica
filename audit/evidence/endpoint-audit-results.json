@@ -1,17 +1,17 @@
 {
-  "run": "321877",
+  "run": "260318",
   "api": "http://localhost:5500",
-  "date": "2026-12-04T04:59:21.559Z",
-  "total": 994,
-  "passed": 994,
+  "date": "2026-12-11T18:38:15.113Z",
+  "total": 998,
+  "passed": 998,
   "failed": 0,
   "swaggerEndpoints": 85,
   "coveredEndpoints": 85,
   "uncovered": [],
   "byEndpoint": {
     "POST /api/auth/login": {
-      "total": 44,
-      "pass": 44
+      "total": 48,
+      "pass": 48
     },
     "POST /api/auth/forgot-password": {
       "total": 13,
@@ -3269,19 +3269,19 @@
     {
       "section": "03 Login y estados de usuario",
       "endpoint": "POST /api/auth/login",
-      "scenario": "Intento fallido 3 (bloquea sin anunciarlo) → 401 genérico",
-      "expected": "401",
-      "got": 401,
+      "scenario": "Intento fallido 3 (bloquea la cuenta) → 403 «Cuenta bloqueada…»",
+      "expected": "403",
+      "got": 403,
       "pass": true
     },
     {
       "section": "03 Login y estados de usuario",
       "endpoint": "POST /api/auth/login",
-      "scenario": "Intento fallido 3 (bloquea sin anunciarlo): mismo mensaje que un usuario inexistente (sin enumeración)",
+      "scenario": "Intento fallido 3 (bloquea la cuenta): mensaje «Cuenta bloqueada. Por favor, contacte con el administrador.»",
       "expected": "OK",
       "got": "OK",
       "pass": true,
-      "detail": "Usuario o contraseña incorrectos. Tras 3 intentos fallidos la cuenta se bloquea; si no recuerda su contraseña, use «¿Olvidó su contraseña?»."
+      "detail": "Cuenta bloqueada. Por favor, contacte con el administrador."
     },
     {
       "section": "03 Login y estados de usuario",
@@ -3294,36 +3294,53 @@
     {
       "section": "03 Login y estados de usuario",
       "endpoint": "POST /api/auth/login",
-      "scenario": "Usuario bloqueado con contraseña incorrecta → 401 genérico",
-      "expected": "401",
-      "got": 401,
+      "scenario": "Usuario bloqueado con contraseña incorrecta → 403 «Cuenta bloqueada…»",
+      "expected": "403",
+      "got": 403,
       "pass": true
     },
     {
       "section": "03 Login y estados de usuario",
       "endpoint": "POST /api/auth/login",
-      "scenario": "Usuario bloqueado con contraseña incorrecta: mismo mensaje que un usuario inexistente (sin enumeración)",
+      "scenario": "Usuario bloqueado con contraseña incorrecta: mensaje «Cuenta bloqueada. Por favor, contacte con el administrador.»",
       "expected": "OK",
       "got": "OK",
       "pass": true,
-      "detail": "Usuario o contraseña incorrectos. Tras 3 intentos fallidos la cuenta se bloquea; si no recuerda su contraseña, use «¿Olvidó su contraseña?»."
+      "detail": "Cuenta bloqueada. Por favor, contacte con el administrador."
     },
     {
       "section": "03 Login y estados de usuario",
       "endpoint": "POST /api/auth/login",
-      "scenario": "Usuario bloqueado con contraseña CORRECTA (no es oráculo de contraseñas) → 401 genérico",
-      "expected": "401",
-      "got": 401,
+      "scenario": "Usuario bloqueado con contraseña CORRECTA (mismo aviso: no revela la contraseña) → 403 «Cuenta bloqueada…»",
+      "expected": "403",
+      "got": 403,
       "pass": true
     },
     {
       "section": "03 Login y estados de usuario",
       "endpoint": "POST /api/auth/login",
-      "scenario": "Usuario bloqueado con contraseña CORRECTA (no es oráculo de contraseñas): mismo mensaje que un usuario inexistente (sin enumeración)",
+      "scenario": "Usuario bloqueado con contraseña CORRECTA (mismo aviso: no revela la contraseña): mensaje «Cuenta bloqueada. Por favor, contacte con el administrador.»",
       "expected": "OK",
       "got": "OK",
       "pass": true,
-      "detail": "Usuario o contraseña incorrectos. Tras 3 intentos fallidos la cuenta se bloquea; si no recuerda su contraseña, use «¿Olvidó su contraseña?»."
+      "detail": "Cuenta bloqueada. Por favor, contacte con el administrador."
+    },
+    {
+      "section": "03 Login y estados de usuario",
+      "endpoint": "POST /api/auth/login",
+      "scenario": "Usuario bloqueado entrando por correo → 403 «Cuenta bloqueada…»",
+      "expected": "403",
+      "got": 403,
+      "pass": true
+    },
+    {
+      "section": "03 Login y estados de usuario",
+      "endpoint": "POST /api/auth/login",
+      "scenario": "Usuario bloqueado entrando por correo: mensaje «Cuenta bloqueada. Por favor, contacte con el administrador.»",
+      "expected": "OK",
+      "got": "OK",
+      "pass": true,
+      "detail": "Cuenta bloqueada. Por favor, contacte con el administrador."
     },
     {
       "section": "03 Login y estados de usuario",
@@ -3340,7 +3357,7 @@
       "expected": "OK",
       "got": "OK",
       "pass": true,
-      "detail": "mediana inexistente=110 ms, existente=111 ms"
+      "detail": "mediana inexistente=111 ms, existente=115 ms"
     },
     {
       "section": "03 Login y estados de usuario",
@@ -3427,6 +3444,23 @@
     {
       "section": "03 Login y estados de usuario",
       "endpoint": "POST /api/auth/login",
+      "scenario": "Usuario bloqueado por el administrador intenta entrar → 403 «Cuenta bloqueada…»",
+      "expected": "403",
+      "got": 403,
+      "pass": true
+    },
+    {
+      "section": "03 Login y estados de usuario",
+      "endpoint": "POST /api/auth/login",
+      "scenario": "Usuario bloqueado por el administrador intenta entrar: mensaje «Cuenta bloqueada. Por favor, contacte con el administrador.»",
+      "expected": "OK",
+      "got": "OK",
+      "pass": true,
+      "detail": "Cuenta bloqueada. Por favor, contacte con el administrador."
+    },
+    {
+      "section": "03 Login y estados de usuario",
+      "endpoint": "POST /api/auth/login",
       "scenario": "Usuario eliminado lógicamente con contraseña correcta → 401 genérico",
       "expected": "401",
       "got": 401,
@@ -3456,16 +3490,16 @@
       "expected": "OK",
       "got": "OK",
       "pass": true,
-      "detail": "BD=BLO|3; respuestas=401,401,401,401,401,401,401,401"
+      "detail": "BD=BLO|3; respuestas=401,403,401,403,403,403,403,403"
     },
     {
       "section": "03 Login y estados de usuario",
       "endpoint": "POST /api/auth/login",
-      "scenario": "Concurrencia: se cuentan exactamente 3 fallos (sin actualizaciones perdidas) y todas las respuestas son 401 genéricas",
+      "scenario": "Concurrencia: se cuentan exactamente 3 fallos (sin actualizaciones perdidas): 2 × 401 genéricos y el resto 403 «Cuenta bloqueada…»",
       "expected": "OK",
       "got": "OK",
       "pass": true,
-      "detail": "BD=BLO|3; respuestas=401,401,401,401,401,401,401,401"
+      "detail": "BD=BLO|3; respuestas=401,403,401,403,403,403,403,403"
     },
     {
       "section": "03 Login y estados de usuario",
@@ -5362,7 +5396,7 @@
       "expected": "OK",
       "got": "OK",
       "pass": true,
-      "detail": "201,409,409,409,409,409"
+      "detail": "409,201,409,409,409,409"
     },
     {
       "section": "08 Cajas",
@@ -5563,7 +5597,7 @@
       "expected": "OK",
       "got": "OK",
       "pass": true,
-      "detail": "200,200,409,409,409"
+      "detail": "409,409,200,200,409"
     },
     {
       "section": "08 Cajas",
@@ -5796,7 +5830,7 @@
       "expected": "OK",
       "got": "OK",
       "pass": true,
-      "detail": "AC0012"
+      "detail": "AC0009"
     },
     {
       "section": "09 Turnos",
@@ -5821,7 +5855,7 @@
       "expected": "OK",
       "got": "OK",
       "pass": true,
-      "detail": "PS0006"
+      "detail": "PS0003"
     },
     {
       "section": "09 Turnos",
@@ -5830,7 +5864,7 @@
       "expected": "OK",
       "got": "OK",
       "pass": true,
-      "detail": "AC0012 → AC0013"
+      "detail": "AC0009 → AC0010"
     },
     {
       "section": "09 Turnos",
@@ -5980,7 +6014,7 @@
       "expected": "OK",
       "got": "OK",
       "pass": true,
-      "detail": "CA0004..CA0021"
+      "detail": "CA0005..CA0017"
     },
     {
       "section": "09 Turnos",
@@ -6814,7 +6848,7 @@
       "expected": "OK",
       "got": "OK",
       "pass": true,
-      "detail": "201,409,409,409,409,409,409,409"
+      "detail": "409,201,409,409,409,409,409,409"
     },
     {
       "section": "11 Clientes",
@@ -6968,7 +7002,7 @@
       "expected": "OK",
       "got": "OK",
       "pass": true,
-      "detail": "7|31 → 7|31"
+      "detail": "3|19 → 3|19"
     },
     {
       "section": "12 Contratos, pagos y atenciones",
@@ -7089,7 +7123,7 @@
       "expected": "OK",
       "got": "OK",
       "pass": true,
-      "detail": "200,400,400"
+      "detail": "400,200,400"
     },
     {
       "section": "12 Contratos, pagos y atenciones",
@@ -7122,7 +7156,7 @@
       "expected": "OK",
       "got": "OK",
       "pass": true,
-      "detail": "2027-12-04T04:59:06.6526684 vs 2027-12-04T04:59:06.6526684"
+      "detail": "2027-12-11T18:38:03.3677764 vs 2027-12-11T18:38:03.3677764"
     },
     {
       "section": "12 Contratos, pagos y atenciones",
@@ -7511,7 +7545,7 @@
       "expected": "OK",
       "got": "OK",
       "pass": true,
-      "detail": "2026-12-04T04:59:08.7355165"
+      "detail": "2026-12-11T18:38:05.0899158"
     },
     {
       "section": "12 Contratos, pagos y atenciones",
@@ -7785,7 +7819,7 @@
       "expected": "OK",
       "got": "OK",
       "pass": true,
-      "detail": "200,400,400,400,400"
+      "detail": "400,200,400,400,400"
     },
     {
       "section": "13 Exclusividad de caja",
@@ -7826,7 +7860,7 @@
       "expected": "OK",
       "got": "OK",
       "pass": true,
-      "detail": "dueños=31; 409,200,409,200,409,200,409,200"
+      "detail": "dueños=18; 409,200,409,200,409,200,409,200"
     },
     {
       "section": "13 Exclusividad de caja",
@@ -7961,7 +7995,7 @@
       "expected": "OK",
       "got": "OK",
       "pass": true,
-      "detail": "api=6 bd=6"
+      "detail": "api=4 bd=4"
     },
     {
       "section": "14 Menú, bienvenida y dashboard",
@@ -8038,7 +8072,7 @@
       "expected": "OK",
       "got": "OK",
       "pass": true,
-      "detail": "api=65"
+      "detail": "api=52"
     },
     {
       "section": "14 Menú, bienvenida y dashboard",
@@ -8081,7 +8115,7 @@
       "expected": "OK",
       "got": "OK",
       "pass": true,
-      "detail": "api=19 bd=19"
+      "detail": "api=16 bd=16"
     },
     {
       "section": "14 Menú, bienvenida y dashboard",
@@ -8090,7 +8124,7 @@
       "expected": "OK",
       "got": "OK",
       "pass": true,
-      "detail": "api=51"
+      "detail": "api=42"
     },
     {
       "section": "14 Menú, bienvenida y dashboard",
@@ -8099,7 +8133,7 @@
       "expected": "OK",
       "got": "OK",
       "pass": true,
-      "detail": "api=45.42 bd=45.42"
+      "detail": "api=25.52 bd=25.52"
     },
     {
       "section": "14 Menú, bienvenida y dashboard",
@@ -8161,7 +8195,7 @@
     {
       "section": "14 Menú, bienvenida y dashboard",
       "endpoint": "GET /api/dashboard/operations",
-      "scenario": "Solo \"hasta\" (2026-12-04) → 200",
+      "scenario": "Solo \"hasta\" (2026-12-11) → 200",
       "expected": "200",
       "got": 200,
       "pass": true

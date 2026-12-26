@@ -1,0 +1,44 @@
+<header class="page-header">
+  <div>
+    <div class="eyebrow">Gestión</div>
+    <h1 class="page-title">Registro de usuarios</h1>
+    <p class="page-subtitle">Los usuarios registrados por un gestor quedan pendientes hasta que un administrador los apruebe.</p>
+  </div>
+</header>
+<div class="row g-3">
+  <div class="col-xl-7">
+    <section class="panel">
+      <div class="panel-header"><h2 class="panel-title">Nuevo gestor o cajero</h2></div>
+      <div class="panel-body"><app-user-form [user]="null" [busy]="submitting.active()" (saved)="save($event)" (cancelled)="reset()" /></div>
+    </section>
+  </div>
+  <div class="col-xl-5">
+    <section class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">Pendientes de aprobación</h2><span class="count-badge">{{ pending().length }}</span>
+      </div>
+      @if (pendingState.loaded()) {
+        <div class="table-scroll">
+          <table class="table data-table table-stack">
+            <thead><tr><th>Usuario</th><th>Rol</th><th>Registrado</th><th>Estado</th></tr></thead>
+            <tbody>
+              @for (u of pending(); track u.userId) {
+                <tr>
+                  <td data-label="Usuario"><span class="fw-semibold">{{ u.username }}</span><span class="cell-sub">{{ u.fullName }}</span></td>
+                  <td data-label="Rol">{{ u.rolName | titlecase }}</td>
+                  <td data-label="Registrado" class="col-date">{{ u.creationDate | date: 'short' }}</td>
+                  <td data-label="Estado"><app-status-badge [status]="UserStatus.Pending" label="Pendiente" /></td>
+                </tr>
+              } @empty { <tr class="empty-row"><td colspan="4"><app-empty-state title="Sin pendientes" message="No tiene usuarios esperando aprobación." /></td></tr> }
+            </tbody>
+          </table>
+        </div>
+      } @else { <app-load-state [state]="pendingState" [rows]="4" (retry)="loadPending()" /> }
+    </section>
+  </div>
+</div>
+<app-bulk-upload title="Carga masiva de gestores y cajeros (quedarán pendientes de aprobación)"
+  [columns]="['username', 'fullname', 'email', 'rol']"
+  [sample]="['cajero0001', 'Nombre Apellido', 'cajero@correo.com', 'CAJERO']"
+  note="Sin contraseñas: cada usuario recibe un correo para establecer la suya."
+  [uploader]="bulkUpload" (uploaded)="loadPending()" />

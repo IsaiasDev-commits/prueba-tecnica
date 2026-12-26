@@ -1,0 +1,24 @@
+demo/seed-demo.mjs contra la API v2 (2026-12-25, stack icash-e2e recién creado con down -v / up --wait, API :5500)
+
+Antes de la corrección el script era de v1: leía `existing.length` de GET /api/users, que en v2 está paginado
+({ items, totalCount }), así que la comprobación de "ya cargado" no funcionaba y una segunda ejecución habría
+intentado duplicar los datos. Los errores se leían de `message` (v2: `detail`, Problem Details).
+
+$ API=http://localhost:5500 node demo/seed-demo.mjs
+· Servicios: 6
+· Cajas: 5
+· Usuarios: 2 gestores y 5 cajeros
+· Usuarios pendientes de aprobación: 3
+· Asignaciones de cajeros registradas
+· Clientes: 14
+· Caja 01: 9 turnos atendidos y 1 anulado
+· Caja 01 (segundo cajero): 4 turnos atendidos
+· Caja 02: 6 turnos atendidos y 1 anulado
+· Turnos pendientes en cola: 6
+· Estados: 1 cajero bloqueado, 1 inactivo, 1 cliente inactivo
+Datos de demostración cargados. Contraseña de los usuarios de demostración: Demo2025X
+exit=0
+
+Segunda ejecución:
+El entorno de demostración ya contiene datos (usuario msalazar01). No se realizaron cambios.
+exit=0

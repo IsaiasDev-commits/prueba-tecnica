@@ -1,0 +1,4 @@
+v1 {"mode":"mouse","postOpenRequests":1,"disabledDuringRequest":false}
+v1 {"mode":"keyboard","postOpenRequests":2,"disabledDuringRequest":false}
+v2 {"mode":"mouse","postOpenRequests":1,"disabledDuringRequest":true}
+v2 {"mode":"keyboard","postOpenRequests":1,"disabledDuringRequest":true}

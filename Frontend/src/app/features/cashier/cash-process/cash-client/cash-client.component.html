@@ -1,0 +1,46 @@
+<section class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">Cliente</h2>
+    @if (desk.client()) { <button class="btn btn-sm btn-ghost-primary" type="button" (click)="change()">Cambiar cliente</button> }
+  </div>
+  <div class="panel-body">
+    @if (desk.client(); as c) {
+      <div class="client-head">
+        <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+        <div class="min-w-0">
+          <div class="nm">{{ c.name }} {{ c.lastName }}</div>
+          <div class="d-flex align-items-center gap-2 small">
+            <span class="text-mono text-muted-2">{{ c.identification }}</span>
+            <app-status-badge [active]="c.active" [label]="c.active ? 'Activo' : 'Inactivo'" />
+          </div>
+        </div>
+      </div>
+      <dl class="client-grid">
+        <div class="f"><dt class="l">Correo</dt><dd class="v">{{ c.email }}</dd></div>
+        <div class="f"><dt class="l">Teléfono</dt><dd class="v text-mono">{{ c.phoneNumber }}</dd></div>
+        <div class="f"><dt class="l">Contratos vigentes</dt><dd class="v fw-semibold">{{ desk.activeContracts().length }}</dd></div>
+        <div class="f f-wide"><dt class="l">Dirección</dt><dd class="v">{{ c.address }}</dd></div>
+        <div class="f"><dt class="l">Referencia</dt><dd class="v">{{ c.referenceAddress }}</dd></div>
+      </dl>
+    } @else {
+      <form class="d-flex flex-wrap gap-2 align-items-start" [formGroup]="searchForm" (ngSubmit)="search()" novalidate role="search">
+        <div class="search-field">
+          <label class="visually-hidden" for="search-ident">Identificación del cliente</label>
+          <div class="search-input">
+            <app-icon name="search" [size]="15" />
+            <input id="search-ident" class="form-control text-mono" formControlName="identification" maxlength="13" inputmode="numeric"
+                   placeholder="Cédula o RUC del cliente" autocomplete="off"
+                   [class.is-invalid]="searchForm.controls.identification.invalid && searchForm.controls.identification.touched" />
+          </div>
+          <app-field-error [control]="searchForm.controls.identification" />
+        </div>
+        <button class="btn btn-primary" type="submit" [disabled]="desk.submitting.active()">Buscar</button>
+      </form>
+      @if (desk.notFound()) {
+        <div class="note mt-3 mb-3" role="status"><app-icon name="info" [size]="15" /><span>El cliente no está registrado. Complete sus datos para registrarlo.</span></div>
+        <app-client-form [client]="null" [identification]="searchForm.controls.identification.value" [busy]="desk.submitting.active()"
+          (saved)="register($event)" (cancelled)="desk.notFound.set(false)" />
+      }
+    }
+  </div>
+</section>

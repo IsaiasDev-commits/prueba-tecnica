@@ -1,0 +1,189 @@
+<header class="page-header">
+  <div>
+    <div class="eyebrow">Administración</div>
+    <h1 class="page-title">Dashboard</h1>
+    <p class="page-subtitle">Indicadores de usuarios y de la operación de cajas calculados con la información registrada en el sistema.</p>
+  </div>
+  <form class="d-flex flex-wrap gap-2 align-items-end" [formGroup]="filter" (ngSubmit)="loadOperations()" aria-label="Filtro por fechas">
+    <div>
+      <label class="form-label small mb-1" for="dash-from">Desde</label>
+      <input id="dash-from" type="date" class="form-control form-control-sm" formControlName="from" />
+    </div>
+    <div>
+      <label class="form-label small mb-1" for="dash-to">Hasta</label>
+      <input id="dash-to" type="date" class="form-control form-control-sm" formControlName="to" />
+    </div>
+    <button class="btn btn-sm btn-primary" type="submit">Filtrar</button>
+    <button class="btn btn-sm btn-outline-secondary" type="button" (click)="loadUsers(); loadOperations()">Actualizar</button>
+  </form>
+</header>
+
+<!-- ===== Indicadores de usuarios ===== -->
+<h2 class="form-section-title">Usuarios</h2>
+@if (users(); as u) {
+  <div class="kpi-grid">
+    <app-kpi tone="green" label="Usuarios activos" [value]="u.active" [hint]="u.totalUsers + ' registrados en total'" />
+    <app-kpi tone="teal" label="Sesión activa" [value]="u.activeSessions" [hint]="u.withoutSession + ' activos sin sesión'" />
+    <app-kpi tone="amber" label="Pendientes de aprobación" [value]="u.pending" />
+    <app-kpi tone="red" label="Bloqueados" [value]="u.blocked" />
+    <app-kpi tone="slate" label="Inactivos" [value]="u.inactive" [hint]="u.deleted + ' eliminados'" />
+    <app-kpi tone="blue" label="Ingresos hoy" [value]="u.loginsToday" hint="Usuarios que iniciaron sesión" />
+  </div>
+} @else { <section class="panel"><app-load-state [state]="usersState" [rows]="3" (retry)="loadUsers()" /></section> }
+
+<!-- ===== Indicadores de operación del periodo ===== -->
+<h2 class="form-section-title mt-2">Operación del periodo
+  @if (ops(); as o) { <span class="text-lowercase fw-normal ms-1">({{ o.from | date: 'dd/MM/yyyy' }} – {{ o.to | date: 'dd/MM/yyyy' }})</span> }
+</h2>
+@if (ops(); as o) {
+  <div class="kpi-grid">
+    <app-kpi tone="feature" label="Recaudación" [value]="(totals().amount | currency: 'USD') ?? ''" [hint]="totals().payments + ' pagos registrados'" />
+    <app-kpi tone="green" label="Turnos atendidos" [value]="totals().attended" [hint]="'de ' + totals().created + ' generados'" />
+    <app-kpi tone="amber" label="Turnos pendientes" [value]="totals().pending" />
+    <app-kpi tone="red" label="Turnos anulados" [value]="totals().cancelled" />
+    <app-kpi tone="blue" label="Contratos registrados" [value]="totals().contracts" />
+  </div>
+
+  <div class="grid-2 section-gap">
+    <section class="panel">
+      <div class="panel-header"><h3 class="panel-title">Turnos generados por día</h3><span class="panel-meta">Registros de turnos del periodo</span></div>
+      <div class="panel-body">
+        @if (opsState.loaded()) { <app-column-chart [items]="turnsByDay()" color="#2563EB" ariaLabel="Turnos generados por día" /> }
+        @else { <app-load-state [state]="opsState" [rows]="4" (retry)="loadOperations()" /> }
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-header"><h3 class="panel-title">Recaudación diaria</h3><span class="panel-meta">Suma de pagos registrados por día</span></div>
+      <div class="panel-body">
+        @if (opsState.loaded()) { <app-column-chart [items]="amountByDay()" color="#0D9488" [currency]="true" ariaLabel="Recaudación diaria en dólares" /> }
+        @else { <app-load-state [state]="opsState" [rows]="4" (retry)="loadOperations()" /> }
+      </div>
+    </section>
+  </div>
+
+  <div class="grid-2 section-gap">
+    <section class="panel">
+      <div class="panel-header">
+        <h3 class="panel-title">Desempeño de cajeros</h3>
+        <div class="segmented" role="group" aria-label="Indicador de cajeros">
+          <button type="button" [class.active]="cashierMetric() === 'turns'" [attr.aria-pressed]="cashierMetric() === 'turns'" (click)="cashierMetric.set('turns')">Turnos</button>
+          <button type="button" [class.active]="cashierMetric() === 'amount'" [attr.aria-pressed]="cashierMetric() === 'amount'" (click)="cashierMetric.set('amount')">Recaudado</button>
+          <button type="button" [class.active]="cashierMetric() === 'contracts'" [attr.aria-pressed]="cashierMetric() === 'contracts'" (click)="cashierMetric.set('contracts')">Contratos</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <app-hbar-chart [items]="cashierChart()" [currency]="cashierMetric() === 'amount'" [color]="cashierMetric() === 'amount' ? '#0D9488' : '#2563EB'"
+                        ariaLabel="Desempeño de cajeros" emptyText="Sin actividad de cajeros en el periodo." />
+        <div class="small text-muted-2 mt-3">Se muestran los 8 cajeros con mayor valor. Detalle completo en la pestaña «Cajeros».</div>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-header">
+        <h3 class="panel-title">Desempeño de gestores</h3>
+        <div class="segmented" role="group" aria-label="Indicador de gestores">
+          <button type="button" [class.active]="managerMetric() === 'assigned'" [attr.aria-pressed]="managerMetric() === 'assigned'" (click)="managerMetric.set('assigned')">Asignados</button>
+          <button type="button" [class.active]="managerMetric() === 'attended'" [attr.aria-pressed]="managerMetric() === 'attended'" (click)="managerMetric.set('attended')">Atendidos</button>
+          <button type="button" [class.active]="managerMetric() === 'users'" [attr.aria-pressed]="managerMetric() === 'users'" (click)="managerMetric.set('users')">Usuarios</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <app-hbar-chart [items]="managerChart()" color="#7C3AED" ariaLabel="Desempeño de gestores" emptyText="Sin actividad de gestores en el periodo." />
+        <div class="small text-muted-2 mt-3">Se muestran los 8 gestores con mayor valor. Detalle completo en la pestaña «Gestores».</div>
+      </div>
+    </section>
+  </div>
+} @else { <section class="panel"><app-load-state [state]="opsState" [rows]="6" (retry)="loadOperations()" /></section> }
+
+<div class="grid-3 section-gap">
+  <section class="panel">
+    <div class="panel-header"><h3 class="panel-title">Usuarios por estado</h3></div>
+    <div class="panel-body">
+      @if (users(); as u) { <app-donut-chart [items]="statusChart()" centerLabel="usuarios" ariaLabel="Distribución de usuarios por estado" /> }
+      @else { <app-load-state [state]="usersState" [rows]="4" (retry)="loadUsers()" /> }
+    </div>
+  </section>
+  <section class="panel">
+    <div class="panel-header"><h3 class="panel-title">Tipos de atención</h3><span class="panel-meta">Turnos del periodo</span></div>
+    <div class="panel-body">
+      @if (ops()) { <app-donut-chart [items]="typeChart()" centerLabel="turnos" ariaLabel="Turnos por tipo de atención" emptyText="Sin turnos en el periodo." /> }
+      @else { <app-load-state [state]="opsState" [rows]="4" (retry)="loadOperations()" /> }
+    </div>
+  </section>
+  <section class="panel">
+    <div class="panel-header"><h3 class="panel-title">Usuarios por rol</h3></div>
+    <div class="panel-body">
+      @if (users(); as u) { <app-hbar-chart [items]="roleChart()" color="#0F172A" ariaLabel="Usuarios por rol" /> }
+      @else { <app-load-state [state]="usersState" [rows]="3" (retry)="loadUsers()" /> }
+    </div>
+  </section>
+</div>
+
+<!-- ===== Detalle (toda la información disponible, en tablas de altura limitada) ===== -->
+<section class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">Detalle</h2>
+    <div class="segmented" role="tablist" aria-label="Detalle del dashboard">
+      <button type="button" role="tab" [class.active]="tab() === 'cashes'" [attr.aria-selected]="tab() === 'cashes'" (click)="tab.set('cashes')">Cajas <span class="n">{{ ops()?.cashes?.length ?? 0 }}</span></button>
+      <button type="button" role="tab" [class.active]="tab() === 'cashiers'" [attr.aria-selected]="tab() === 'cashiers'" (click)="tab.set('cashiers')">Cajeros <span class="n">{{ ops()?.cashiers?.length ?? 0 }}</span></button>
+      <button type="button" role="tab" [class.active]="tab() === 'managers'" [attr.aria-selected]="tab() === 'managers'" (click)="tab.set('managers')">Gestores <span class="n">{{ ops()?.managers?.length ?? 0 }}</span></button>
+      <button type="button" role="tab" [class.active]="tab() === 'sessions'" [attr.aria-selected]="tab() === 'sessions'" (click)="tab.set('sessions')">Sesiones activas <span class="n">{{ users()?.sessions?.length ?? 0 }}</span></button>
+    </div>
+  </div>
+  <div class="table-scroll" role="tabpanel">
+    @switch (tab()) {
+      @case ('cashes') {
+        <table class="table data-table table-hover table-stack">
+          <thead><tr><th>Caja</th><th>Estado</th><th>Cajeros</th><th>En operación por</th><th class="text-end">Turnos</th><th class="text-end">Atendidos</th><th class="text-end">Pendientes</th><th class="text-end">Anulados</th></tr></thead>
+          <tbody>
+            @for (c of ops()?.cashes ?? []; track c.cashId) {
+              <tr>
+                <td data-label="Caja" class="fw-semibold">{{ c.cashDescription }}</td>
+                <td data-label="Estado"><app-status-badge [active]="c.active" [label]="c.active ? 'Activa' : 'Inactiva'" /></td>
+                <td data-label="Cajeros">{{ c.assignedUsers }}/{{ maxCashiers }}</td>
+                <td data-label="En operación por">@if (c.currentOperator) { <span class="status status-teal">{{ c.currentOperator }}</span> } @else { — }</td>
+                <td data-label="Turnos" class="text-end">{{ c.turnsCreated }}</td>
+                <td data-label="Atendidos" class="text-end">{{ c.turnsAttended }}</td>
+                <td data-label="Pendientes" class="text-end">{{ c.turnsPending }}</td>
+                <td data-label="Anulados" class="text-end">{{ c.turnsCancelled }}</td>
+              </tr>
+            } @empty { <tr class="empty-row"><td colspan="8">No hay cajas registradas.</td></tr> }
+          </tbody>
+        </table>
+      }
+      @case ('cashiers') {
+        <table class="table data-table table-hover table-stack">
+          <thead><tr><th>Cajero</th><th class="text-end">Turnos atendidos</th><th class="text-end">Atenciones</th><th class="text-end">Contratos</th><th class="text-end">Pagos</th><th class="text-end">Recaudado</th></tr></thead>
+          <tbody>
+            @for (c of ops()?.cashiers ?? []; track c.userId) {
+              <tr><td data-label="Cajero" class="fw-semibold">{{ c.username }}</td><td data-label="Turnos atendidos" class="text-end">{{ c.turnsAttended }}</td>
+                <td data-label="Atenciones" class="text-end">{{ c.attentions }}</td><td data-label="Contratos" class="text-end">{{ c.contractsCreated }}</td>
+                <td data-label="Pagos" class="text-end">{{ c.payments }}</td><td data-label="Recaudado" class="text-end money">{{ c.paymentsAmount | currency: 'USD' }}</td></tr>
+            } @empty { <tr class="empty-row"><td colspan="6">Sin cajeros registrados.</td></tr> }
+          </tbody>
+        </table>
+      }
+      @case ('managers') {
+        <table class="table data-table table-hover table-stack">
+          <thead><tr><th>Gestor</th><th class="text-end">Turnos asignados</th><th class="text-end">Atendidos</th><th class="text-end">Usuarios creados</th></tr></thead>
+          <tbody>
+            @for (m of ops()?.managers ?? []; track m.userId) {
+              <tr><td data-label="Gestor" class="fw-semibold">{{ m.username }}</td><td data-label="Turnos asignados" class="text-end">{{ m.turnsAssigned }}</td>
+                <td data-label="Atendidos" class="text-end">{{ m.turnsAttended }}</td><td data-label="Usuarios creados" class="text-end">{{ m.usersCreated }}</td></tr>
+            } @empty { <tr class="empty-row"><td colspan="4">Sin gestores registrados.</td></tr> }
+          </tbody>
+        </table>
+      }
+      @case ('sessions') {
+        <table class="table data-table table-hover table-stack">
+          <thead><tr><th>Usuario</th><th>Rol</th><th>Inicio de sesión</th><th>Última actividad</th></tr></thead>
+          <tbody>
+            @for (s of users()?.sessions ?? []; track s.userId + s.startDate) {
+              <tr><td data-label="Usuario" class="fw-semibold">{{ s.username }}</td><td data-label="Rol">{{ s.rolName | titlecase }}</td>
+                <td data-label="Inicio de sesión" class="col-date">{{ s.startDate | date: 'short' }}</td><td data-label="Última actividad" class="col-date">{{ s.lastActivity | date: 'shortTime' }}</td></tr>
+            } @empty { <tr class="empty-row"><td colspan="4">Sin sesiones activas en los últimos 30 minutos.</td></tr> }
+          </tbody>
+        </table>
+      }
+    }
+  </div>
+</section>

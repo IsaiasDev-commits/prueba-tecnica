@@ -1,5 +1,7 @@
 using InternetCash.Application.Abstractions;
-using InternetCash.Application.Dtos;
+using InternetCash.Application.Common;
+using InternetCash.Application.Dtos.Clients;
+using InternetCash.Application.Dtos.Common;
 using InternetCash.Domain;
 using InternetCash.Domain.Entities;
 using InternetCash.Domain.Exceptions;
@@ -12,27 +14,33 @@ public class ClientAppService
 {
     private readonly IAppDbContext _db;
     private readonly ICurrentUser _current;
-    private readonly ISpreadsheetReader _reader;
     private readonly IClock _clock;
 
-    public ClientAppService(IAppDbContext db, ICurrentUser current, ISpreadsheetReader reader, IClock clock)
+    public ClientAppService(IAppDbContext db, ICurrentUser current, IClock clock)
     {
         _db = db;
         _current = current;
-        _reader = reader;
         _clock = clock;
     }
 
-    public async Task<IReadOnlyList<ClientDto>> ListAsync(string? search, bool? active, CancellationToken ct = default)
+    /// <summary>
+    /// Listado paginado. Una búsqueda solo de dígitos es un prefijo de identificación (usa su índice único); otra
+    /// búsqueda se aplica a nombre, apellido y correo.
+    /// </summary>
+    public async Task<PagedResult<ClientDto>> ListAsync(string? search, bool? active, int page = 1, int pageSize = Paging.DefaultPageSize,
+        CancellationToken ct = default)
     {
+        Paging.EnsureValid(page, pageSize);
         var query = _db.Clients.AsNoTracking();
         if (active is { } a) query = query.Where(c => c.Active == a);
         if (!string.IsNullOrWhiteSpace(search))
         {
             var s = search.Trim();
-            query = query.Where(c => c.Identification.Contains(s) || c.Name.Contains(s) || c.LastName.Contains(s) || c.Email.Contains(s));
+            query = s.All(char.IsAsciiDigit)
+                ? query.Where(c => c.Identification.StartsWith(s))
+                : query.Where(c => EF.Property<string>(c, ShadowProperties.ClientSearchText).Contains(s.ToUpperInvariant()));
         }
-        return await query.OrderBy(c => c.LastName).ThenBy(c => c.Name).ToDto().ToListAsync(ct);
+        return await query.OrderBy(c => c.LastName).ThenBy(c => c.Name).ThenBy(c => c.ClientId).ToDto().ToPageAsync(page, pageSize, ct);
     }
 
     public async Task<ClientDto> GetAsync(int id, CancellationToken ct = default) =>
@@ -49,9 +57,9 @@ public class ClientAppService
 
     public async Task<ClientDto> CreateAsync(ClientRequest request, CancellationToken ct = default)
     {
-        var client = await BuildAsync(request, null, ct, null);
+        var client = await BuildAsync(request, null, ct);
         _db.Clients.Add(client);
-        await SaveUniqueAsync(ct);
+        await _db.SaveUniqueAsync(ClientValidation.DuplicateIdentification, ct);
         return await GetAsync(client.ClientId, ct);
     }
 
@@ -59,7 +67,7 @@ public class ClientAppService
     {
         var client = await _db.Clients.FirstOrDefaultAsync(c => c.ClientId == id, ct)
                      ?? throw new NotFoundException("Cliente no encontrado.");
-        var data = await BuildAsync(request, id, ct, null);
+        var data = await BuildAsync(request, id, ct);
         client.Name = data.Name;
         client.LastName = data.LastName;
         client.Identification = data.Identification;
@@ -67,7 +75,7 @@ public class ClientAppService
         client.PhoneNumber = data.PhoneNumber;
         client.Address = data.Address;
         client.ReferenceAddress = data.ReferenceAddress;
-        await SaveUniqueAsync(ct);
+        await _db.SaveUniqueAsync(ClientValidation.DuplicateIdentification, ct);
         return await GetAsync(id, ct);
     }
 
@@ -92,92 +100,14 @@ public class ClientAppService
     }
 
     /// <summary>Carga masiva. Columnas: name, lastname, identification, email, phonenumber, address, referenceaddress.</summary>
-    public async Task<BulkResult> BulkCreateAsync(Stream content, string fileName, CancellationToken ct = default)
+    private async Task<Client> BuildAsync(ClientRequest r, int? currentId, CancellationToken ct)
     {
-        var rows = _reader.Read(content, fileName);
-        if (rows.Count == 0) throw new BusinessRuleException("El archivo no contiene filas de datos.");
-
-        var errors = new List<BulkRowError>();
-        var created = new List<Client>();
-        var identifications = new HashSet<string>();
-
-        for (var i = 0; i < rows.Count; i++)
-        {
-            var row = rows[i];
-            var request = new ClientRequest(
-                Get(row, "name", "nombres"), Get(row, "lastname", "apellidos"), Get(row, "identification", "identificacion"),
-                Get(row, "email", "correo"), Get(row, "phonenumber", "telefono"), Get(row, "address", "direccion"),
-                Get(row, "referenceaddress", "referencia"));
-            try
-            {
-                var client = await BuildAsync(request, null, ct, identifications);
-                created.Add(client);
-                identifications.Add(client.Identification);
-            }
-            catch (ValidationException ex)
-            {
-                errors.Add(new BulkRowError(i + 2, string.Join(" ", ex.Errors.SelectMany(e => e.Value))));
-            }
-        }
-
-        if (created.Count > 0)
-        {
-            _db.Clients.AddRange(created);
-            await SaveUniqueAsync(ct);
-        }
-        return new BulkResult(rows.Count, created.Count, errors);
-    }
-
-    private async Task<Client> BuildAsync(ClientRequest r, int? currentId, CancellationToken ct, ISet<string>? pending)
-    {
-        var errors = new RuleErrors();
+        var errors = ClientValidation.Validate(r);
         var identification = r.Identification?.Trim() ?? string.Empty;
-        errors.AddIf("name", CommonRules.ValidateRequired(r.Name, "El nombre", 50));
-        errors.AddIf("lastName", CommonRules.ValidateRequired(r.LastName, "El apellido", 50));
-        errors.AddIf("identification", ClientRules.ValidateIdentification(identification));
-        errors.AddIf("email", CommonRules.ValidateEmail(r.Email?.Trim(), 120));
-        errors.AddIf("phoneNumber", ClientRules.ValidatePhone(r.PhoneNumber?.Trim()));
-        errors.AddIf("address", ClientRules.ValidateAddress(r.Address, "La dirección"));
-        errors.AddIf("referenceAddress", ClientRules.ValidateAddress(r.ReferenceAddress, "La referencia de la dirección"));
-
         if (!errors.HasErrors &&
-            (pending?.Contains(identification) == true ||
-             await _db.Clients.IgnoreQueryFilters().AnyAsync(c => c.Identification == identification && c.ClientId != currentId, ct)))
-            errors.Add("identification", "Ya existe un cliente registrado con esa identificación.");
+            await _db.Clients.IgnoreQueryFilters().AnyAsync(c => c.Identification == identification && c.ClientId != currentId, ct))
+            errors.Add("identification", ClientValidation.DuplicateIdentification);
         errors.ThrowIfAny();
-
-        return new Client
-        {
-            Name = r.Name.Trim(),
-            LastName = r.LastName.Trim(),
-            Identification = identification,
-            Email = r.Email!.Trim(),
-            PhoneNumber = r.PhoneNumber!.Trim(),
-            Address = r.Address.Trim(),
-            ReferenceAddress = r.ReferenceAddress.Trim(),
-            Active = true,
-            CreationDate = _clock.UtcNow,
-            UserCreate = _current.UserId
-        };
-    }
-
-    private async Task SaveUniqueAsync(CancellationToken ct)
-    {
-        try
-        {
-            await _db.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateException ex) when (ex.InnerException?.Message.Contains("UNIQUE", StringComparison.OrdinalIgnoreCase) == true
-                                           || ex.InnerException?.Message.Contains("duplicate", StringComparison.OrdinalIgnoreCase) == true)
-        {
-            throw new ConflictException("Ya existe un cliente registrado con esa identificación.");
-        }
-    }
-
-    private static string Get(IReadOnlyDictionary<string, string> row, params string[] keys)
-    {
-        foreach (var k in keys)
-            if (row.TryGetValue(k, out var v)) return v.Trim();
-        return string.Empty;
+        return ClientValidation.Create(r, _current.UserId, _clock.UtcNow);
     }
 }

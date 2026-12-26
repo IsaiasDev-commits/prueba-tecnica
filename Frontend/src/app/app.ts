@@ -1,12 +1,12 @@
 import { Component } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
+import { LoadingComponent } from './layout/loading/loading.component';
+import { ToastsComponent } from './layout/toasts/toasts.component';
+import { ConfirmDialogComponent } from './shared/components/confirm-dialog/confirm-dialog.component';
 
 @Component({
   selector: 'app-root',
-  standalone: false,
-  template: `
-    <router-outlet></router-outlet>
-    <app-toasts></app-toasts>
-    <app-confirm-dialog></app-confirm-dialog>
-    <app-loading></app-loading>`,
+  templateUrl: './app.html',
+  imports: [RouterOutlet, ToastsComponent, ConfirmDialogComponent, LoadingComponent],
 })
 export class App {}

@@ -1,0 +1,73 @@
+<section class="panel">
+  <div class="panel-header">
+    <div>
+      <h2 class="panel-title">{{ title }}</h2>
+      <div class="panel-meta mt-1">Columnas: <code>{{ columns.join(', ') }}</code></div>
+      @if (note) { <div class="panel-meta mt-1">{{ note }}</div> }
+    </div>
+    <button class="btn btn-sm btn-ghost-primary" type="button" (click)="downloadTemplate()">Descargar plantilla CSV</button>
+  </div>
+  <div class="panel-body">
+    <label class="dropzone mb-0" [class.is-over]="dragOver" [for]="inputId"
+           (dragover)="$event.preventDefault(); dragOver = true" (dragleave)="dragOver = false" (drop)="onDrop($event)">
+      <span class="dz-icon"><app-icon name="upload" [size]="18" /></span>
+      <span class="dz-text">
+        @if (file) { <span class="dz-file">{{ file.name }}</span> · {{ (file.size / 1024) | number: '1.0-1' }} KB }
+        @else { <span class="fw-medium">Arrastre el archivo aquí</span> o selecciónelo desde su equipo. Formatos .xlsx o .csv, máximo {{ maxMb }} MB y 100.000 filas. }
+      </span>
+      <input #fileInput [id]="inputId" type="file" class="form-control form-control-sm w-auto" accept=".xlsx,.csv" (change)="onFile($event)" />
+      <button class="btn btn-sm btn-primary" type="button" [disabled]="!file || busy()" [attr.aria-busy]="busy()"
+              (click)="$event.preventDefault(); submit(); fileInput.value = ''">
+        @if (busy()) { <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> }
+        Cargar archivo
+      </button>
+    </label>
+    @if (fileError) { <div class="field-error mt-2" role="alert"><app-icon name="error" [size]="13" />{{ fileError }}</div> }
+
+    @if (job(); as j) {
+      <div class="import-result fade-in">
+        @if (!finished()) {
+          <div class="mb-2" role="status" aria-live="polite">
+            @if (j.status === 'Queued') { En cola: «{{ j.fileName }}» se procesará en unos instantes. }
+            @else if (j.totalRows === 0) { Leyendo «{{ j.fileName }}»… }
+            @else { Procesando «{{ j.fileName }}»: {{ j.processedRows | number }} de {{ j.totalRows | number }} filas. }
+            Puede seguir trabajando; el resultado aparecerá aquí.
+          </div>
+          <div class="progress" role="progressbar" aria-label="Progreso de la carga" aria-valuemin="0" aria-valuemax="100"
+               [attr.aria-valuenow]="progress()">
+            <div class="progress-bar" [style.width.%]="progress()"></div>
+          </div>
+        } @else {
+          @if (j.status === 'Failed') {
+            <div class="alert alert-danger mb-3" role="alert">{{ j.failureReason || 'La importación no se pudo completar.' }}</div>
+          }
+          <div class="import-summary" role="status">
+            <div class="cell"><div class="l">Filas procesadas</div><div class="v">{{ j.processedRows | number }}</div></div>
+            <div class="cell"><div class="l">Registradas</div><div class="v text-success">{{ j.createdRows | number }}</div></div>
+            <div class="cell"><div class="l">Con errores</div><div class="v" [class.text-danger]="j.failedRows">{{ j.failedRows | number }}</div></div>
+          </div>
+          @if (j.failedRows > 0) {
+            <div class="d-flex align-items-center justify-content-between mt-3 mb-2 gap-2 flex-wrap">
+              <span class="panel-meta">Página {{ errorsPage() }} de {{ errorPages() }} · {{ errorsTotal() | number }} errores</span>
+              <button class="btn btn-sm btn-ghost-primary" type="button" [attr.aria-disabled]="downloading.active()" [attr.aria-busy]="downloading.active()" (click)="downloadErrors()">Descargar errores (CSV)</button>
+            </div>
+            <div class="table-responsive table-scroll border rounded" style="max-height: 260px">
+              <table class="table table-sm data-table">
+                <thead><tr><th style="width: 80px">Fila</th><th>Detalle del error</th></tr></thead>
+                <tbody>@for (e of errors(); track e.row) { <tr><td class="text-mono">{{ e.row }}</td><td>{{ e.message }}</td></tr> }</tbody>
+              </table>
+            </div>
+            @if (errorPages() > 1) {
+              <nav class="d-flex gap-2 mt-2" aria-label="Páginas de errores">
+                <button class="btn btn-sm btn-outline-secondary" type="button" [disabled]="errorsPage() <= 1"
+                        (click)="loadErrors(errorsPage() - 1)">Anterior</button>
+                <button class="btn btn-sm btn-outline-secondary" type="button" [disabled]="errorsPage() >= errorPages()"
+                        (click)="loadErrors(errorsPage() + 1)">Siguiente</button>
+              </nav>
+            }
+          }
+        }
+      </div>
+    }
+  </div>
+</section>

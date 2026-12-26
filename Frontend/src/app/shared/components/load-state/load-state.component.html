@@ -1,0 +1,10 @@
+@if (state.failed()) {
+  <div class="empty-state" role="alert">
+    <div class="empty-art"><app-icon name="error" [size]="36" [stroke]="1.5" /></div>
+    <div class="empty-title">No se pudo cargar la información</div>
+    <div>{{ state.error() }}</div>
+    <button type="button" class="btn btn-outline-primary btn-sm mt-3" (click)="retry.emit()">Reintentar</button>
+  </div>
+} @else {
+  <div aria-busy="true" aria-live="polite"><span class="visually-hidden">Cargando…</span><app-skeleton [rows]="rows" /></div>
+}

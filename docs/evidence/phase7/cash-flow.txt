@@ -1,0 +1,14 @@
+OK   el gestor crea un turno — CS0012
+OK   abre la caja — Caja 1
+OK   llama el turno — CS0012
+OK   cliente no registrado: ofrece el registro con la identificación buscada — 0957347412
+OK   registra al cliente y muestra su ficha
+OK   contrata un plan
+OK   flecha derecha mueve a la pestaña Pago con el foco — op-tab-payment
+OK   propone el precio del contrato como monto — 20
+OK   registra el pago con Idempotency-Key — d2dd58c9-f108-450b-be8a-e9e9ba54ef40
+OK   registra la atención y aparece en el historial del turno
+OK   finaliza el turno y cierra la caja
+OK   sin errores de JavaScript ni respuestas de error inesperadas
+
+12/12 comprobaciones correctas

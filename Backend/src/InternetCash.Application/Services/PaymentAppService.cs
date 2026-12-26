@@ -1,33 +1,56 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
 using InternetCash.Application.Abstractions;
-using InternetCash.Application.Dtos;
+using InternetCash.Application.Common;
+using InternetCash.Application.Dtos.Common;
+using InternetCash.Application.Dtos.Payments;
 using InternetCash.Domain;
 using InternetCash.Domain.Entities;
 using InternetCash.Domain.Exceptions;
+using InternetCash.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace InternetCash.Application.Services;
 
-public class PaymentAppService
+public partial class PaymentAppService
 {
     private readonly IAppDbContext _db;
     private readonly ICurrentUser _current;
     private readonly CashOperationGuard _guard;
     private readonly IClock _clock;
+    private readonly IReceiptRenderer _receipts;
+    private readonly string _companyName;
 
-    public PaymentAppService(IAppDbContext db, ICurrentUser current, CashOperationGuard guard, IClock clock)
+    public PaymentAppService(IAppDbContext db, ICurrentUser current, CashOperationGuard guard, IClock clock,
+        IReceiptRenderer receipts, IOptions<AppOptions> options)
     {
         _db = db;
         _current = current;
         _guard = guard;
         _clock = clock;
+        _receipts = receipts;
+        _companyName = options.Value.CompanyName;
     }
 
-    public async Task<IReadOnlyList<PaymentDto>> ListAsync(int? clientId, int? contractId, CancellationToken ct = default)
+    /// <summary>Pagos por fecha descendente; <c>includeVoided</c> incluye los anulados (solo administradores).</summary>
+    public async Task<PagedResult<PaymentDto>> ListAsync(int? clientId, int? contractId, int page = 1,
+        int pageSize = Paging.DefaultPageSize, bool includeVoided = false, CancellationToken ct = default)
     {
+        Paging.EnsureValid(page, pageSize);
         var query = _db.Payments.AsNoTracking();
+        if (includeVoided)
+        {
+            if (!_current.IsInRole(Roles.Admin))
+                throw new ForbiddenException("Solo un administrador puede consultar pagos anulados.");
+            // Activos y anulados; los borrados lógicos sin anulación (datos anteriores a la anulación con motivo) siguen ocultos.
+            query = query.IgnoreQueryFilters().Where(p => !p.IsDeleted || p.VoidedAt != null);
+        }
         if (clientId is { } c) query = query.Where(p => p.ClientId == c);
         if (contractId is { } k) query = query.Where(p => p.ContractId == k);
-        return await query.OrderByDescending(p => p.PaymentDate).ToDto().ToListAsync(ct);
+        return await query.OrderByDescending(p => p.PaymentDate).ThenByDescending(p => p.PaymentId).ToDto().ToPageAsync(page, pageSize, ct);
     }
 
     public async Task<PaymentDto> GetAsync(int id, CancellationToken ct = default) =>
@@ -35,100 +58,155 @@ public class PaymentAppService
         ?? throw new NotFoundException("Pago no encontrado.");
 
     /// <summary>Registra el pago de un contrato vigente. Si no se indica monto se usa el precio del servicio.</summary>
-    public async Task<PaymentDto> CreateAsync(CreatePaymentRequest request, CancellationToken ct = default)
+    public async Task<PaymentDto> CreateAsync(CreatePaymentRequest request, CancellationToken ct = default) =>
+        (await CreateAsync(request, idempotencyKey: null, ct)).Payment;
+
+    /// <summary>
+    /// Registra un pago de forma idempotente. Con <paramref name="idempotencyKey"/>, repetir la misma solicitud
+    /// (p. ej. un reintento tras perder la respuesta) devuelve el pago ya registrado en lugar de cobrar dos veces;
+    /// reutilizar la clave con otro contenido es un conflicto.
+    /// </summary>
+    /// <remarks>
+    /// La clave se comprueba antes de la operación (un reintento llega aunque el turno ya se haya finalizado) y otra
+    /// vez dentro del bloqueo de la caja, que serializa los pagos del cajero: dos envíos simultáneos con la misma
+    /// clave registran un solo pago. El índice único (cajero, clave) es la última barrera.
+    /// </remarks>
+    public async Task<PaymentResult> CreateAsync(CreatePaymentRequest request, string? idempotencyKey, CancellationToken ct = default)
     {
+        var key = NormalizeKey(idempotencyKey);
+        var hash = key is null ? null : RequestHash(request);
+        if (key is not null && await FindReplayAsync(key, hash!, ct) is { } replay) return new(replay, true);
+
         await using var op = await _guard.BeginTurnAsync(request.TurnId, requireInAttention: true, ct);
+        if (key is not null && await FindReplayAsync(key, hash!, ct) is { } concurrent) return new(concurrent, true);
         var turn = op.Turn!;
         var contract = await _db.Contracts.Include(c => c.Service).AsNoTracking()
                            .FirstOrDefaultAsync(c => c.ContractId == request.ContractId, ct)
                        ?? throw new NotFoundException("Contrato no encontrado.");
-        if (!ContractStatuses.ActiveStatuses.Contains(contract.StatusId))
+        if (!contract.IsActive)
             throw new BusinessRuleException("Solo se pueden registrar pagos de contratos vigentes.");
 
-        // Se valida el monto ya redondeado a 2 decimales (el que se almacena): 0.001 no puede registrarse como 0.00.
-        var amount = decimal.Round(request.Amount ?? contract.Service!.Price, 2);
-        if (amount <= 0 || amount > 99_999_999m)
+        if (!Money.TryCreatePositive(request.Amount ?? contract.Service!.Price, out var amount))
             throw new ValidationException("amount", "El monto debe ser mayor a 0 y menor a 100 000 000.");
         var methodId = request.MethodPaymentId ?? contract.MethodPaymentId;
         if (!await _db.MethodPayments.AnyAsync(m => m.MethodPaymentId == methodId, ct))
             throw new NotFoundException("Forma de pago no encontrada.");
         var reference = request.Reference?.Trim();
-        if (reference?.Length > 100) throw new ValidationException("reference", "La referencia no puede superar 100 caracteres.");
+        if (reference?.Length > FieldLengths.Payments.Reference)
+            throw new ValidationException("reference", $"La referencia no puede superar {FieldLengths.Payments.Reference} caracteres.");
 
         var payment = new Payment
         {
             PaymentDate = _clock.UtcNow,
             ClientId = contract.ClientId,
             ContractId = contract.ContractId,
-            Amount = amount,
+            Amount = amount.Amount,
             MethodPaymentId = methodId,
             UserCashierId = _current.UserId,
-            Reference = string.IsNullOrEmpty(reference) ? null : reference
+            CashSessionId = op.CashSessionId,
+            Reference = string.IsNullOrEmpty(reference) ? null : reference,
+            IdempotencyKey = key,
+            RequestHash = hash
         };
         _db.Payments.Add(payment);
         _db.Attentions.Add(_guard.BuildAttention(turn, contract.ClientId, AttentionTypes.Payment,
             $"Pago de {payment.Amount:0.00} del contrato {contract.ContractId}."));
-        await _db.SaveChangesAsync(ct);
+        try
+        {
+            await _db.SaveChangesAsync(ct);
+        }
+        catch (UniqueConstraintViolationException) when (key is not null)
+        {
+            // Solo posible si la misma clave llega por otra caja a la vez: el cliente reintenta y recibe el original.
+            throw new ConflictException("Hay otra solicitud con la misma Idempotency-Key en curso. Reintente en unos segundos.");
+        }
         await op.CommitAsync(ct);
-        return await GetAsync(payment.PaymentId, ct);
+        return new(await GetAsync(payment.PaymentId, ct), false);
     }
 
-    /// <summary>Anulación lógica de un pago (solo administradores).</summary>
-    public async Task DeleteAsync(int id, CancellationToken ct = default)
+    /// <summary>
+    /// Anula un pago (C2, solo administradores) registrando usuario, fecha y motivo. El pago deja de contar en
+    /// listados e indicadores, pero se puede consultar con <c>includeVoided</c> y queda en la auditoría.
+    /// </summary>
+    public async Task<PaymentDto> VoidAsync(int id, VoidPaymentRequest request, CancellationToken ct = default)
     {
-        var payment = await _db.Payments.FirstOrDefaultAsync(p => p.PaymentId == id, ct)
+        var payment = await _db.Payments.IgnoreQueryFilters().FirstOrDefaultAsync(p => p.PaymentId == id, ct)
                       ?? throw new NotFoundException("Pago no encontrado.");
-        payment.IsDeleted = true;
+        payment.Void(_current.UserId, request.Reason, _clock.UtcNow);
         await _db.SaveChangesAsync(ct);
-    }
-}
-
-public class AttentionAppService
-{
-    private readonly IAppDbContext _db;
-    private readonly CashOperationGuard _guard;
-
-    public AttentionAppService(IAppDbContext db, CashOperationGuard guard)
-    {
-        _db = db;
-        _guard = guard;
+        return await _db.Payments.IgnoreQueryFilters().Where(p => p.PaymentId == id).ToDto().FirstAsync(ct);
     }
 
-    public async Task<IReadOnlyList<AttentionDto>> ListAsync(int? turnId, int? clientId, CancellationToken ct = default)
+    /// <summary>
+    /// Comprobante del pago en PDF. Un pago anulado se emite marcado como ANULADO. Cada emisión queda en la auditoría
+    /// (las reimpresiones de comprobantes son un dato de control).
+    /// </summary>
+    public async Task<byte[]> ReceiptAsync(int id, CancellationToken ct = default)
     {
-        var query = _db.Attentions.AsNoTracking();
-        if (turnId is { } t) query = query.Where(a => a.TurnId == t);
-        if (clientId is { } c) query = query.Where(a => a.ClientId == c);
-        return await query.OrderByDescending(a => a.AttentionDate).ToDto().ToListAsync(ct);
-    }
+        var p = await _db.Payments.IgnoreQueryFilters().AsNoTracking()
+                    .Where(x => x.PaymentId == id && (!x.IsDeleted || x.VoidedAt != null))
+                    .Select(x => new
+                    {
+                        x.PaymentId,
+                        x.PaymentDate,
+                        x.Client!.Name,
+                        x.Client.LastName,
+                        x.Client.Identification,
+                        x.ContractId,
+                        x.Contract!.Service!.ServiceName,
+                        x.Contract.Service.SpeedMbps,
+                        Method = x.MethodPayment!.Description,
+                        x.Reference,
+                        x.Amount,
+                        Cash = x.CashSession == null ? null : x.CashSession.Cash!.CashDescription,
+                        Cashier = _db.Users.IgnoreQueryFilters().Where(u => u.UserId == x.UserCashierId).Select(u => u.FullName).FirstOrDefault(),
+                        x.VoidedAt,
+                        x.VoidReason,
+                    })
+                    .FirstOrDefaultAsync(ct)
+                ?? throw new NotFoundException("Pago no encontrado.");
 
-    public async Task<AttentionDto> GetAsync(int id, CancellationToken ct = default) =>
-        await _db.Attentions.Where(a => a.AttentionId == id).ToDto().FirstOrDefaultAsync(ct)
-        ?? throw new NotFoundException("Atención no encontrada.");
-
-    /// <summary>Registra una atención general al cliente (consultas, registro de datos, etc.).</summary>
-    public async Task<AttentionDto> CreateAsync(CreateAttentionRequest request, CancellationToken ct = default)
-    {
-        await using var op = await _guard.BeginTurnAsync(request.TurnId, requireInAttention: true, ct);
-        var turn = op.Turn!;
-        if (!await _db.Clients.AnyAsync(c => c.ClientId == request.ClientId, ct))
-            throw new NotFoundException("Cliente no encontrado.");
-        var detail = request.Detail?.Trim();
-        if (string.IsNullOrEmpty(detail)) throw new ValidationException("detail", "El detalle es obligatorio.");
-        if (detail.Length > 500) throw new ValidationException("detail", "El detalle no puede superar 500 caracteres.");
-
-        var attention = _guard.BuildAttention(turn, request.ClientId, AttentionTypes.CustomerService, detail);
-        _db.Attentions.Add(attention);
+        var pdf = _receipts.Render(new PaymentReceipt(
+            _companyName, p.PaymentId, _clock.ToLocal(p.PaymentDate), $"{p.Name} {p.LastName}", p.Identification, p.ContractId,
+            p.ServiceName, p.SpeedMbps, p.Method, p.Reference, p.Amount, p.Cash, p.Cashier ?? "—", _clock.ToLocal(_clock.UtcNow),
+            p.VoidedAt is { } v ? _clock.ToLocal(v) : null, p.VoidReason));
+        _db.AuditLogs.Add(AuditLog.Event(AuditActions.ReceiptIssued, nameof(Payment), id,
+            System.Text.Json.JsonSerializer.Serialize(new { voided = p.VoidedAt != null })));
         await _db.SaveChangesAsync(ct);
-        await op.CommitAsync(ct);
-        return await GetAsync(attention.AttentionId, ct);
+        return pdf;
     }
 
-    public async Task DeleteAsync(int id, CancellationToken ct = default)
+    private async Task<PaymentDto?> FindReplayAsync(string key, byte[] hash, CancellationToken ct)
     {
-        var attention = await _db.Attentions.FirstOrDefaultAsync(a => a.AttentionId == id, ct)
-                        ?? throw new NotFoundException("Atención no encontrada.");
-        attention.IsDeleted = true;
-        await _db.SaveChangesAsync(ct);
+        var userId = _current.UserId;
+        var prior = await _db.Payments.IgnoreQueryFilters().AsNoTracking()
+            .Where(p => p.UserCashierId == userId && p.IdempotencyKey == key)
+            .Select(p => new { p.PaymentId, p.RequestHash }).FirstOrDefaultAsync(ct);
+        if (prior is null) return null;
+        if (prior.RequestHash is null || !CryptographicOperations.FixedTimeEquals(prior.RequestHash, hash))
+            throw new IdempotencyConflictException();
+        return await _db.Payments.IgnoreQueryFilters().Where(p => p.PaymentId == prior.PaymentId).ToDto().FirstAsync(ct);
     }
+
+    /// <summary>Clave opcional: 1 a 64 caracteres de [A-Za-z0-9_-.:] (un UUID, por ejemplo).</summary>
+    private static string? NormalizeKey(string? key)
+    {
+        if (key is null) return null;
+        if (!KeyPattern().IsMatch(key))
+            throw new ValidationException("Idempotency-Key",
+                $"La clave debe tener entre 1 y {FieldLengths.Payments.IdempotencyKey} caracteres: letras, números, '-', '_', '.' o ':'.");
+        return key;
+    }
+
+    /// <summary>Huella de lo que define el cobro; el monto se normaliza (10 y 10.00 son la misma solicitud).</summary>
+    private static byte[] RequestHash(CreatePaymentRequest r)
+    {
+        var amount = r.Amount is { } a ? (a / 1.0000000000000000000000000000m).ToString(CultureInfo.InvariantCulture) : "";
+        var text = string.Join('\u001f', r.TurnId, r.ContractId, amount, r.MethodPaymentId?.ToString(CultureInfo.InvariantCulture) ?? "",
+            r.Reference?.Trim() ?? "");
+        return SHA256.HashData(Encoding.UTF8.GetBytes(text));
+    }
+
+    [GeneratedRegex(@"^[A-Za-z0-9_\-.:]{1,64}$")]
+    private static partial Regex KeyPattern();
 }

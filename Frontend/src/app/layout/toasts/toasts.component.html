@@ -1,0 +1,16 @@
+<div class="toast-stack" role="status" aria-live="polite">
+  @for (t of toast.toasts(); track t.id) {
+    <!-- El contenedor anuncia con cortesía; solo los errores interrumpen (role="alert"). -->
+    <div class="toast app-toast show" [ngClass]="'toast-' + t.type" [attr.role]="t.type === 'danger' ? 'alert' : null">
+      <span class="toast-ico"><app-icon [name]="icon(t.type)" [size]="18" /></span>
+      <div>
+        <div class="toast-title">{{ t.title }}</div>
+        <div class="toast-msg">{{ t.message }}</div>
+        @if (t.details?.length) {
+          <ul class="mb-0 mt-1 ps-3 toast-msg">@for (d of t.details; track $index) { <li>{{ d }}</li> }</ul>
+        }
+      </div>
+      <button type="button" class="btn-close" aria-label="Cerrar notificación" (click)="toast.dismiss(t.id)"></button>
+    </div>
+  }
+</div>

@@ -1,0 +1,25 @@
+# Actualizaciones semanales de dependencias (incluidas las correcciones de seguridad) como pull requests, que pasan
+# por CI y por la revisión de dependencias antes de fusionarse.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /Backend
+    schedule: { interval: weekly }
+    groups:
+      microsoft:
+        patterns: ["Microsoft.*", "System.*"]
+  - package-ecosystem: npm
+    directory: /Frontend
+    schedule: { interval: weekly }
+    groups:
+      angular:
+        patterns: ["@angular/*", "@angular-devkit/*"]
+  - package-ecosystem: npm
+    directory: /e2e
+    schedule: { interval: weekly }
+  - package-ecosystem: docker
+    directories: [/Backend, /Frontend]
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }

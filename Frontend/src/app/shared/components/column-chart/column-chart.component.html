@@ -1,0 +1,19 @@
+@if (hasData()) {
+  <svg class="colchart" [attr.viewBox]="'0 0 ' + W + ' ' + H" role="img" [attr.aria-label]="ariaLabel" style="max-height: 240px">
+    <g class="grid">
+      @for (t of ticks(); track $index) { <line x1="40" [attr.x2]="W" [attr.y1]="y(t)" [attr.y2]="y(t)" /> }
+    </g>
+    <g class="axis">
+      @for (t of ticks(); track $index) { <text x="34" [attr.y]="y(t) + 3" text-anchor="end">{{ short(t) }}</text> }
+      @for (p of points(); track p.label; let i = $index) {
+        @if (showLabel(i)) { <text [attr.x]="x(i) + bw() / 2" [attr.y]="H - 4" text-anchor="middle">{{ p.label }}</text> }
+      }
+    </g>
+    @for (p of points(); track p.label; let i = $index) {
+      <rect class="bar" [attr.x]="x(i)" [attr.y]="y(p.value)" [attr.width]="bw()" [attr.height]="Math.max(0, y(0) - y(p.value))"
+            rx="2" [style.--bar-color]="color"><title>{{ p.label }}: {{ format(p.value) }}</title></rect>
+    }
+  </svg>
+  <table class="visually-hidden"><caption>{{ ariaLabel }}</caption>
+    <tbody>@for (p of points(); track p.label) { <tr><th scope="row">{{ p.label }}</th><td>{{ format(p.value) }}</td></tr> }</tbody></table>
+} @else { <div class="chart-empty">{{ emptyText }}</div> }

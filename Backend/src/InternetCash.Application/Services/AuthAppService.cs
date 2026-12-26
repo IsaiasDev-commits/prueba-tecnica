@@ -1,8 +1,10 @@
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using InternetCash.Application.Abstractions;
-using InternetCash.Application.Dtos;
+using InternetCash.Application.Dtos.Auth;
+using InternetCash.Application.Dtos.Users;
 using InternetCash.Domain;
 using InternetCash.Domain.Entities;
 using InternetCash.Domain.Exceptions;
@@ -34,7 +36,7 @@ public class AuthAppService
         _options = options.Value;
     }
 
-    public async Task<LoginResponse> LoginAsync(LoginRequest request, string? ipAddress, CancellationToken ct = default)
+    public async Task<AuthResult> LoginAsync(LoginRequest request, string? ipAddress, CancellationToken ct = default)
     {
         var errors = new RuleErrors();
         if (string.IsNullOrWhiteSpace(request.Username)) errors.Add("username", "El usuario es obligatorio.");
@@ -46,37 +48,43 @@ public class AuthAppService
             .Select(u => (int?)u.UserId).FirstOrDefaultAsync(ct);
 
         // Sin enumeración de usuarios: mientras no se demuestre conocer la contraseña, la respuesta (código, mensaje y
-        // tiempo) es idéntica para un usuario inexistente, eliminado, bloqueado, pendiente, inactivo o con contraseña
-        // incorrecta. El estado de la cuenta solo se revela a quien envía la contraseña correcta.
+        // tiempo) es idéntica para un usuario inexistente, eliminado, pendiente, inactivo o con contraseña incorrecta.
+        // Excepción decidida por negocio: una cuenta BLOQUEADA se informa como tal (403) para que el usuario sepa que
+        // debe contactar al administrador.
         if (userId is null)
         {
-            _hasher.Verify(request.Password, DummyHash()); // mismo coste BCrypt que un usuario existente
+            // Mismo coste BCrypt que un usuario existente: el hasher verifica contra su hash ficticio (como con una cuenta
+            // sin contraseña), sin estado propio aquí.
+            _hasher.Verify(request.Password, User.NoPassword);
             throw new UnauthorizedException(InvalidCredentials);
         }
 
         // Los inicios de sesión de un mismo usuario se serializan (bloqueo de su fila hasta el commit):
         // intentos fallidos simultáneos no pueden evadir el bloqueo por 3 intentos (contador sin pérdidas)
         // y logins correctos simultáneos dejan una sola sesión activa.
-        await using var tx = await _db.Database.BeginTransactionAsync(ct);
+        await using var tx = await _db.BeginTransactionAsync(ct);
         await _sessions.LockUserAsync(userId.Value, ct);
         var user = await _db.Users.Include(u => u.Rol).FirstOrDefaultAsync(u => u.UserId == userId, ct)
                    ?? throw new UnauthorizedException(InvalidCredentials);
 
         var now = _clock.UtcNow;
         var passwordOk = _hasher.Verify(request.Password, user.Password);
-        // Una cuenta bloqueada (o con los intentos agotados) responde siempre igual, acierte o no la contraseña:
-        // así no sirve como oráculo para seguir probando contraseñas. Se desbloquea con la recuperación de contraseña.
-        var locked = user.StatusId == UserStatuses.Blocked || user.FailedAttempts >= SecurityPolicy.MaxFailedAttempts;
+        // Cuenta bloqueada: siempre el mismo aviso (acierte o no la contraseña), así no sirve como oráculo para seguir
+        // probando contraseñas. Se desbloquea por el administrador o con la recuperación de contraseña.
+        if (user.IsBlocked) throw new ForbiddenException(BlockedAccount);
+
+        var locked = user.HasExhaustedAttempts; // pendiente/inactiva con intentos agotados
         if (!passwordOk || locked)
         {
             if (!passwordOk && !locked)
             {
                 // Todo fallo cuenta (también en cuentas pendientes o inactivas); al tercero la cuenta activa se bloquea.
-                user.FailedAttempts++;
-                if (user.StatusId == UserStatuses.Active && user.FailedAttempts >= SecurityPolicy.MaxFailedAttempts)
-                    user.StatusId = UserStatuses.Blocked;
+                var blocked = user.RegisterFailedLogin();
+                _db.AuditLogs.Add(AuditLog.Event(blocked ? AuditActions.AccountBlocked : AuditActions.LoginFailed,
+                    nameof(User), user.UserId, JsonSerializer.Serialize(new { user.FailedAttempts })));
                 await _db.SaveChangesAsync(ct);
                 await tx.CommitAsync(ct);
+                if (blocked) throw new ForbiddenException(BlockedAccount);
             }
             throw new UnauthorizedException(InvalidCredentials);
         }
@@ -103,25 +111,92 @@ public class AuthAppService
             IpAddress = ipAddress
         };
         _db.UserSessions.Add(session);
-        user.FailedAttempts = 0;
-        user.LastLogin = now;
+        var refreshExpiresAt = now.AddHours(SecurityPolicy.SessionMaxHours);
+        var refreshToken = IssueRefreshToken(session.SessionId, now, refreshExpiresAt);
+        user.RegisterSuccessfulLogin(now);
+        _db.AuditLogs.Add(AuditLog.Event(AuditActions.LoginSucceeded, nameof(UserSession), session.SessionId, actorId: user.UserId));
         await _db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
 
-        var token = _tokens.CreateToken(user, user.Rol!.RolName, session.SessionId);
+        return await ResultAsync(user, session.SessionId, refreshToken, refreshExpiresAt, ct);
+    }
+
+    /// <summary>
+    /// Renueva el token de acceso con el token de refresco y lo rota. Presentar uno ya consumido indica que fue
+    /// copiado: se cierra la sesión (las dos copias dejan de servir) y queda en la auditoría.
+    /// </summary>
+    public async Task<AuthResult> RefreshAsync(string? rawToken, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(rawToken)) throw new UnauthorizedException(SessionEnded);
+        var now = _clock.UtcNow;
+        var hash = HashToken(rawToken.Trim());
+        var stored = await _db.RefreshTokens
+            .Include(r => r.Session).ThenInclude(s => s!.User).ThenInclude(u => u!.Rol)
+            .FirstOrDefaultAsync(r => r.TokenHash == hash, ct);
+        var session = stored?.Session;
+        var user = session?.User;
+        if (stored is null || session is null || user is null) throw new UnauthorizedException(SessionEnded);
+
+        if (stored.UsedAt is not null)
+        {
+            if (session.Active)
+            {
+                await using var tx = await _db.BeginTransactionAsync(ct);
+                _db.AuditLogs.Add(AuditLog.Event(AuditActions.RefreshTokenReused, nameof(UserSession), session.SessionId, actorId: user.UserId));
+                await _sessions.CloseUserSessionsAsync(user.UserId, ct);
+                await tx.CommitAsync(ct);
+            }
+            throw new UnauthorizedException(SessionEnded);
+        }
+        if (stored.ExpiresAt <= now || !session.Active || user.IsDeleted || user.StatusId != UserStatuses.Active)
+            throw new UnauthorizedException(SessionEnded);
+
+        stored.UsedAt = now;
+        session.LastActivity = now;
+        var next = IssueRefreshToken(session.SessionId, now, stored.ExpiresAt);
+        try
+        {
+            await _db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Otra petición consumió este mismo token a la vez: solo una de las dos obtiene el siguiente.
+            throw new UnauthorizedException(SessionEnded);
+        }
+        return await ResultAsync(user, session.SessionId, next, stored.ExpiresAt, ct);
+    }
+
+    private string IssueRefreshToken(Guid sessionId, DateTime now, DateTime expiresAt)
+    {
+        var raw = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
+        _db.RefreshTokens.Add(new RefreshToken
+        {
+            RefreshTokenId = Guid.NewGuid(),
+            SessionId = sessionId,
+            TokenHash = HashToken(raw),
+            CreatedAt = now,
+            ExpiresAt = expiresAt,
+        });
+        return raw;
+    }
+
+    private async Task<AuthResult> ResultAsync(User user, Guid sessionId, string refreshToken, DateTime refreshExpiresAt, CancellationToken ct)
+    {
+        var token = _tokens.CreateToken(user, user.Rol!.RolName, sessionId);
         var dto = await _db.Users.Where(u => u.UserId == user.UserId).ToDto(_db).FirstAsync(ct);
-        return new LoginResponse(token.Token, token.ExpiresAt, dto);
+        return new AuthResult(new LoginResponse(token.Token, token.ExpiresAt, dto), refreshToken, refreshExpiresAt);
     }
 
     public async Task LogoutAsync(int userId, Guid sessionId, CancellationToken ct = default)
     {
         var now = _clock.UtcNow;
-        await using var tx = await _db.Database.BeginTransactionAsync(ct);
+        await using var tx = await _db.BeginTransactionAsync(ct);
         var session = await _db.UserSessions.FirstOrDefaultAsync(s => s.SessionId == sessionId && s.UserId == userId, ct);
         if (session is { Active: true })
         {
             session.Active = false;
             session.EndDate = now;
+            _db.AuditLogs.Add(AuditLog.Event(AuditActions.Logout, nameof(UserSession), sessionId, actorId: userId));
         }
         await _db.SaveChangesAsync(ct);
         // Libera la caja (espera a que termine cualquier operación de caja en curso) y devuelve a PEN los turnos EAT.
@@ -143,7 +218,7 @@ public class AuthAppService
         if (session is null || session.IsDeleted || session.StatusId != UserStatuses.Active) return false;
 
         var now = _clock.UtcNow;
-        if (now - session.LastActivity > TimeSpan.FromMinutes(1))
+        if (now - session.LastActivity > TimeSpan.FromMinutes(SecurityPolicy.SessionActivityWriteIntervalMinutes))
         {
             await _db.UserSessions.Where(s => s.SessionId == sessionId)
                 .ExecuteUpdateAsync(s => s.SetProperty(x => x.LastActivity, now), ct);
@@ -153,7 +228,9 @@ public class AuthAppService
 
     public async Task ForgotPasswordAsync(ForgotPasswordRequest request, CancellationToken ct = default)
     {
-        new RuleErrors().Also(e => e.AddIf("email", CommonRules.ValidateEmail(request.Email))).ThrowIfAny();
+        var errors = new RuleErrors();
+        errors.AddIf("email", CommonRules.ValidateEmail(request.Email));
+        errors.ThrowIfAny();
 
         var email = request.Email.Trim();
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Email == email, ct);
@@ -176,7 +253,7 @@ public class AuthAppService
         });
         await _db.SaveChangesAsync(ct);
 
-        var link = $"{_options.FrontendUrl.TrimEnd('/')}/auth/reset-password?token={rawToken}";
+        var link = $"{_options.FrontendUrl.TrimEnd('/')}/auth/reset-password#token={rawToken}";
         var body = $"""
             <p>Hola <strong>{WebUtility.HtmlEncode(user.FullName)}</strong>,</p>
             <p>Recibimos una solicitud para restablecer la contraseña del usuario <strong>{WebUtility.HtmlEncode(user.Username)}</strong>.</p>
@@ -195,7 +272,7 @@ public class AuthAppService
 
         var now = _clock.UtcNow;
         var hash = HashToken(request.Token.Trim());
-        await using var tx = await _db.Database.BeginTransactionAsync(ct);
+        await using var tx = await _db.BeginTransactionAsync(ct);
         var reset = await _db.PasswordResets.Include(p => p.User)
             .FirstOrDefaultAsync(p => p.TokenHash == hash, ct);
 
@@ -216,9 +293,8 @@ public class AuthAppService
 
         // 2) Solo quien consumió el token aplica la nueva contraseña (misma transacción).
         var user = reset.User;
-        user.Password = _hasher.Hash(request.NewPassword);
-        user.FailedAttempts = 0;
-        if (user.StatusId == UserStatuses.Blocked) user.StatusId = UserStatuses.Active;
+        user.ResetPassword(_hasher.Hash(request.NewPassword));
+        _db.AuditLogs.Add(AuditLog.Event(AuditActions.PasswordReset, nameof(User), user.UserId, actorId: user.UserId));
         await _db.SaveChangesAsync(ct);
         await _sessions.CloseUserSessionsAsync(user.UserId, ct);
         await tx.CommitAsync(ct);
@@ -228,22 +304,12 @@ public class AuthAppService
         "Usuario o contraseña incorrectos. Tras 3 intentos fallidos la cuenta se bloquea; " +
         "si no recuerda su contraseña, use «¿Olvidó su contraseña?».";
 
-    private static string? _dummyHash;
+    private const string SessionEnded = "La sesión ha finalizado. Ingrese nuevamente.";
 
-    /// <summary>Hash BCrypt de una contraseña aleatoria, para igualar el tiempo de respuesta de usuarios inexistentes.</summary>
-    private string DummyHash() => _dummyHash ??= _hasher.Hash(Guid.NewGuid().ToString("N"));
+    private const string BlockedAccount = "Cuenta bloqueada. Por favor, contacte con el administrador.";
 
-    private const string InvalidResetToken ="El enlace de recuperación es inválido o ha expirado.";
+    private const string InvalidResetToken = "El enlace de recuperación es inválido o ha expirado.";
 
     internal static string HashToken(string token) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
-}
-
-internal static class RuleErrorsExtensions
-{
-    public static RuleErrors Also(this RuleErrors errors, Action<RuleErrors> action)
-    {
-        action(errors);
-        return errors;
-    }
 }

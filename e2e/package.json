@@ -1,0 +1,15 @@
+{
+  "name": "internetcash-e2e",
+  "private": true,
+  "description": "Pruebas E2E (Playwright Test) de los tres perfiles contra el stack Docker completo",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "report": "playwright show-report reports/html"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.57.0",
+    "@types/node": "^22.10.0",
+    "typescript": "~5.9.0"
+  }
+}

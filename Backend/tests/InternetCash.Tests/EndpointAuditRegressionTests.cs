@@ -1,8 +1,14 @@
-using InternetCash.Application.Dtos;
+using InternetCash.Application.Abstractions;
+using InternetCash.Application.Dtos.Cashes;
+using InternetCash.Application.Dtos.InternetServices;
+using InternetCash.Application.Dtos.Payments;
+using InternetCash.Application.Dtos.Turns;
 using InternetCash.Application.Services;
 using InternetCash.Domain;
 using InternetCash.Domain.Entities;
 using InternetCash.Domain.Exceptions;
+using InternetCash.Infrastructure.Services.Documents;
+using Microsoft.Extensions.Options;
 
 namespace InternetCash.Tests;
 
@@ -26,9 +32,9 @@ public class EndpointAuditRegressionTests
 
         public Env()
         {
-            Cashes = new CashAppService(T.Db, T.Current, T.Sp, T.Clock);
+            Cashes = new CashAppService(T.Db, T.Current, T.Sp, T.Clock, new CashSessionAppService(T.Db, T.Current, T.Clock));
             Turns = new TurnAppService(T.Db, T.Current, T.Sp, T.Guard, T.Clock);
-            Payments = new PaymentAppService(T.Db, T.Current, T.Guard, T.Clock);
+            Payments = new PaymentAppService(T.Db, T.Current, T.Guard, T.Clock, new PdfReceiptRenderer(), Options.Create(new AppOptions()));
 
             var a = new Cash { CashDescription = "Caja A", Active = true };
             var b = new Cash { CashDescription = "Caja B", Active = true };
@@ -36,8 +42,14 @@ public class EndpointAuditRegressionTests
             T.Db.Cashes.AddRange(a, b, empty);
             var client = new Client
             {
-                Name = "Ana", LastName = "Loor", Identification = "0102030405", Email = "ana@test.local", PhoneNumber = "0990000000",
-                Address = "Av. Principal 123 y Secundaria", ReferenceAddress = "Frente al parque central", Active = true
+                Name = "Ana",
+                LastName = "Loor",
+                Identification = "0102030405",
+                Email = "ana@test.local",
+                PhoneNumber = "0990000000",
+                Address = "Av. Principal 123 y Secundaria",
+                ReferenceAddress = "Frente al parque central",
+                Active = true
             };
             T.Db.Clients.Add(client);
             T.Db.Services.Add(new Service { ServiceId = 1, ServiceName = "Plan 100", ServiceDescription = "Fibra", SpeedMbps = 100, Price = 20m, Active = true });
@@ -47,8 +59,14 @@ public class EndpointAuditRegressionTests
                 new UserCash { CashId = b.CashId, UserId = T.Cashier2.UserId, AssignedBy = T.Manager.UserId });
             var contract = new Contract
             {
-                StartDate = T.Clock.UtcNow, EndDate = T.Clock.UtcNow.AddMonths(12), ServiceId = 1, StatusId = ContractStatuses.Current,
-                ClientId = client.ClientId, MethodPaymentId = 1, UserCreate = T.Cashier.UserId, CreationDate = T.Clock.UtcNow
+                StartDate = T.Clock.UtcNow,
+                EndDate = T.Clock.UtcNow.AddMonths(12),
+                ServiceId = 1,
+                StatusId = ContractStatuses.Current,
+                ClientId = client.ClientId,
+                MethodPaymentId = 1,
+                UserCreate = T.Cashier.UserId,
+                CreationDate = T.Clock.UtcNow
             };
             T.Db.Contracts.Add(contract);
             T.Db.SaveChanges();
@@ -185,8 +203,15 @@ public class EndpointAuditRegressionTests
         // Usuario creado por el gestor y rechazado (eliminado lógicamente): sí cuenta como "usuario creado".
         t.Db.Users.Add(new User
         {
-            Username = "rechazado01", FullName = "Rechazado", Email = "r@test.local", Password = "x", RolId = Roles.CashierId,
-            StatusId = UserStatuses.Inactive, CreationDate = t.Clock.UtcNow, UserCreate = t.Manager.UserId, IsDeleted = true
+            Username = "rechazado01",
+            FullName = "Rechazado",
+            Email = "r@test.local",
+            Password = "x",
+            RolId = Roles.CashierId,
+            StatusId = UserStatuses.Inactive,
+            CreationDate = t.Clock.UtcNow,
+            UserCreate = t.Manager.UserId,
+            IsDeleted = true
         });
         await t.Db.SaveChangesAsync();
 

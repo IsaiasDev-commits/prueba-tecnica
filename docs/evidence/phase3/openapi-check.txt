@@ -1,0 +1,1 @@
+Fase 3 (2026-12-12): swagger.json regenerado desde la rama, sha256 933bda8457af6dfdf5ef6271922eceb1050ca2b49c5134fddef2a6b08a05d1e0, idéntico a v1.0-evaluacion.

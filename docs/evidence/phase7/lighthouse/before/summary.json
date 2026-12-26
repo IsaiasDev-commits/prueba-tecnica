@@ -1,0 +1,62 @@
+[
+  {
+    "page": "login",
+    "path": "/auth/login",
+    "finalUrl": "/auth/login",
+    "score": 100,
+    "failing": []
+  },
+  {
+    "page": "inicio",
+    "path": "/home",
+    "finalUrl": "/home",
+    "score": 96,
+    "failing": [
+      {
+        "id": "color-contrast",
+        "title": "Background and foreground colors do not have a sufficient contrast ratio.",
+        "items": [
+          "<div class=\"nav-group-label\">",
+          "<div class=\"nav-group-label\">",
+          "<div class=\"eyebrow\">",
+          "<p class=\"page-subtitle\">"
+        ]
+      }
+    ]
+  },
+  {
+    "page": "caja",
+    "path": "/cashier/cash",
+    "finalUrl": "/cashier/cash",
+    "score": 96,
+    "failing": [
+      {
+        "id": "color-contrast",
+        "title": "Background and foreground colors do not have a sufficient contrast ratio.",
+        "items": [
+          "<div class=\"nav-group-label\">",
+          "<div class=\"nav-group-label\">",
+          "<div class=\"eyebrow\">",
+          "<p class=\"page-subtitle\">"
+        ]
+      }
+    ]
+  },
+  {
+    "page": "caja-operando",
+    "path": "/cashier/cash",
+    "finalUrl": "/cashier/cash",
+    "score": 96,
+    "failing": [
+      {
+        "id": "color-contrast",
+        "title": "Background and foreground colors do not have a sufficient contrast ratio.",
+        "items": [
+          "<div class=\"nav-group-label\">",
+          "<div class=\"nav-group-label\">",
+          "<div class=\"eyebrow\">"
+        ]
+      }
+    ]
+  }
+]

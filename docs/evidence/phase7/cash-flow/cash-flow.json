@@ -1,0 +1,65 @@
+{
+  "when": "2026-12-15T15:01:52.190Z",
+  "results": [
+    {
+      "name": "el gestor crea un turno",
+      "ok": true,
+      "detail": "CS0012"
+    },
+    {
+      "name": "abre la caja",
+      "ok": true,
+      "detail": "Caja 1"
+    },
+    {
+      "name": "llama el turno",
+      "ok": true,
+      "detail": "CS0012"
+    },
+    {
+      "name": "cliente no registrado: ofrece el registro con la identificación buscada",
+      "ok": true,
+      "detail": "0957347412"
+    },
+    {
+      "name": "registra al cliente y muestra su ficha",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "contrata un plan",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "flecha derecha mueve a la pestaña Pago con el foco",
+      "ok": true,
+      "detail": "op-tab-payment"
+    },
+    {
+      "name": "propone el precio del contrato como monto",
+      "ok": true,
+      "detail": "20"
+    },
+    {
+      "name": "registra el pago con Idempotency-Key",
+      "ok": true,
+      "detail": "d2dd58c9-f108-450b-be8a-e9e9ba54ef40"
+    },
+    {
+      "name": "registra la atención y aparece en el historial del turno",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "finaliza el turno y cierra la caja",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "sin errores de JavaScript ni respuestas de error inesperadas",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

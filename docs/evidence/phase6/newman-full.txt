@@ -1,0 +1,23 @@
+Newman 6, colección completa, API de la rama tras la fase 6 (C1/C2), Development, base nueva (Newman_p6e), Mailpit, 2026-12-13
+Ejecución dentro del espacio de red de la API (baseUrl http://localhost:8080): la cookie de refresco es Secure y Newman solo la devuelve por HTTP a localhost.
+Entorno de prueba: RateLimits__Login__PermitLimit=100000 (la colección hace más de 10 logins/min desde una IP).
+
+┌─────────────────────────┬───────────────────┬──────────────────┐
+│                         │          executed │           failed │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              iterations │                 1 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│                requests │               191 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│            test-scripts │               189 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│      prerequest-scripts │               199 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              assertions │               277 │                0 │
+├─────────────────────────┴───────────────────┴──────────────────┤
+│ total run duration: 17.8s                                      │
+├────────────────────────────────────────────────────────────────┤
+│ total data received: 295.34kB (approx)                         │
+├────────────────────────────────────────────────────────────────┤
+│ average response time: 35ms [min: 2ms, max: 428ms, s.d.: 55ms] │
+└────────────────────────────────────────────────────────────────┘

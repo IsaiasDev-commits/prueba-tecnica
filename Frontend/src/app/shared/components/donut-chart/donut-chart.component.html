@@ -1,0 +1,21 @@
+@if (total() > 0) {
+  <div class="donut-wrap">
+    <svg class="donut" [attr.width]="size" [attr.height]="size" viewBox="0 0 120 120" role="img" [attr.aria-label]="ariaLabel">
+      <circle cx="60" cy="60" r="46" fill="none" stroke="#EEF2F6" stroke-width="14" />
+      @for (s of segments(); track s.label) {
+        <circle cx="60" cy="60" r="46" fill="none" [attr.stroke]="s.color" stroke-width="14"
+                [attr.stroke-dasharray]="s.dash" [attr.stroke-dashoffset]="s.offset" transform="rotate(-90 60 60)">
+          <title>{{ s.label }}: {{ s.value }}</title>
+        </circle>
+      }
+      <text x="60" y="60" text-anchor="middle" class="donut-center-value">{{ total() }}</text>
+      <text x="60" y="76" text-anchor="middle" class="donut-center-label">{{ centerLabel }}</text>
+    </svg>
+    <ul class="legend">
+      @for (s of segments(); track s.label) {
+        <li><span class="dot" [style.background]="s.color"></span>{{ s.label }}<span class="v">{{ s.value }}</span>
+          <span class="text-muted-2 small" style="min-width: 3rem; text-align: right">{{ s.pct }}%</span></li>
+      }
+    </ul>
+  </div>
+} @else { <div class="chart-empty">{{ emptyText }}</div> }

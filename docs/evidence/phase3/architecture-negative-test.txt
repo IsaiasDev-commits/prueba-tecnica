@@ -1,0 +1,10 @@
+# Prueba negativa de ArchitectureTests (2026-12-12)
+# Infracciones temporales: ViolationProbeController (campo AppDbContext) y Application.Services.ViolationProbe (IDbContextTransaction). Eliminadas tras la prueba.
+    0 Error(s)
+Failed InternetCash.Tests.ArchitectureTests.Application_does_not_depend_on_database_provider_or_concrete_libraries [788 ms]
+Application depende de puertos, no de implementaciones. Tipos que la incumplen: InternetCash.Application.Services.ViolationProbe
+at InternetCash.Tests.ArchitectureTests.AssertSuccess(TestResult result, String rule) in /src/tests/InternetCash.Tests/ArchitectureTests.cs:line 30
+Failed InternetCash.Tests.ArchitectureTests.Controllers_use_application_services_not_persistence [109 ms]
+Los controladores delegan en servicios de Application. Tipos que la incumplen: InternetCash.Api.Controllers.ViolationProbeController
+at InternetCash.Tests.ArchitectureTests.AssertSuccess(TestResult result, String rule) in /src/tests/InternetCash.Tests/ArchitectureTests.cs:line 30
+Failed!  - Failed:     2, Passed:     5, Skipped:     0, Total:     7, Duration: 2 s - InternetCash.Tests.dll (net10.0)

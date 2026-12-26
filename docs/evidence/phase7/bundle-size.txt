@@ -1,0 +1,47 @@
+Tamaño del bundle de producción (ng build; misma máquina y mismas dependencias)
+
+=== Fase 6 (793f361): NgModules
+Initial chunk files   | Names            |  Raw size | Estimated transfer size
+chunk-5TS4BIYM.js     | -                | 402.41 kB |               104.69 kB
+styles-KVOZIBRD.css   | styles           | 346.21 kB |                39.69 kB
+polyfills-PVBU6XYV.js | polyfills        |  35.88 kB |                11.64 kB
+main-QMKXLEZO.js      | main             |  12.96 kB |                 4.58 kB
+                      | Initial total    | 797.45 kB |               160.59 kB
+Lazy chunk files      | Names            |  Raw size | Estimated transfer size
+chunk-EY75GSQL.js     | cashier-module   |  52.96 kB |                12.59 kB
+chunk-4CYUFQYO.js     | admin-module     |  36.72 kB |                 8.69 kB
+chunk-BBW67X2U.js     | manager-module   |  20.13 kB |                 5.69 kB
+chunk-SGKCP7JH.js     | dashboard-module |  18.88 kB |                 4.97 kB
+chunk-INJZUKOE.js     | auth-module      |  12.86 kB |                 3.60 kB
+chunk-CGMC2YYU.js     | home-module      |   9.19 kB |                 3.15 kB
+chunk-J2DHCGE7.js     | -                | 275 bytes |               275 bytes
+chunk-QL7Q6YBS.js     | -                | 150 bytes |               150 bytes
+chunk-26BKWCAC.js     | -                | 115 bytes |               115 bytes
+
+=== Fase 7 (HEAD): standalone, sin NgModules
+Initial chunk files   | Names            |  Raw size | Estimated transfer size
+styles-NNSNB6NR.css   | styles           | 346.67 kB |                39.76 kB
+chunk-WHJ2QAHV.js     | -                | 298.25 kB |                81.83 kB
+polyfills-LVNOU2XZ.js | polyfills        |  35.88 kB |                11.64 kB
+main-XYTWIDFA.js      | main             |  14.73 kB |                 5.10 kB
+chunk-YNRPUG4A.js     | -                |   2.30 kB |               956 bytes
+chunk-MZAI4A6O.js     | -                |   2.22 kB |               912 bytes
+chunk-PF7H4RDX.js     | -                | 440 bytes |               440 bytes
+chunk-5TT76EOE.js     | -                | 119 bytes |               119 bytes
+                      | Initial total    | 700.60 kB |               140.76 kB
+Lazy chunk files      | Names            |  Raw size | Estimated transfer size
+chunk-6PLUS6KF.js     | cashier-routes   |  57.08 kB |                13.31 kB
+chunk-3QNZLWDC.js     | -                |  44.36 kB |                 9.08 kB
+chunk-36JAOIHH.js     | admin-routes     |  37.78 kB |                 8.78 kB
+chunk-EKHBV26Z.js     | dashboard-routes |  26.21 kB |                 6.90 kB
+chunk-QU6HDAK7.js     | manager-routes   |  21.03 kB |                 5.90 kB
+chunk-PV5OILW4.js     | auth-routes      |  12.80 kB |                 3.58 kB
+chunk-NY4MOXCI.js     | -                |  11.80 kB |                 2.97 kB
+chunk-456GFQPU.js     | -                |  11.29 kB |                 4.01 kB
+chunk-2WJISRCW.js     | home-routes      |   9.37 kB |                 3.20 kB
+chunk-I3TUJ5QC.js     | -                |   4.73 kB |                 1.73 kB
+chunk-MHRBDPV4.js     | -                |   3.63 kB |                 1.59 kB
+chunk-DETHBNSD.js     | -                |   1.93 kB |               887 bytes
+chunk-HKQAW6H7.js     | -                |   1.21 kB |               627 bytes
+chunk-JS6F6UJZ.js     | -                | 746 bytes |               746 bytes
+chunk-QL7Q6YBS.js     | -                | 150 bytes |               150 bytes

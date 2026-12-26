@@ -1,0 +1,8 @@
+{
+  "name": "internetcash-a11y",
+  "private": true,
+  "description": "Accesibilidad con Lighthouse en páginas con sesión (fase 7)",
+  "type": "module",
+  "scripts": { "a11y": "node a11y.mjs" },
+  "devDependencies": { "lighthouse": "12.8.2", "puppeteer-core": "24.10.0" }
+}

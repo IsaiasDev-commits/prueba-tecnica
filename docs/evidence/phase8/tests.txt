@@ -1,0 +1,17 @@
+Fase 8 — resultados de las suites (16/12/2026)
+
+Backend (contenedor mcr.microsoft.com/dotnet/sdk:10.0, Release):
+  dotnet build InternetCash.sln            0 advertencias, 0 errores
+  tests/InternetCash.Tests                 Passed: 169, Failed: 0
+  tests/InternetCash.IntegrationTests      Passed: 106, Failed: 0 (SQL Server real con Testcontainers, 3 min 47 s)
+
+Frontend (PowerShell, Vitest):
+  tsc app y spec                           sin errores
+  ng test                                  27 archivos, 113 pruebas, todas en verde
+  npm run check:arch                       99 archivos, 46 componentes, sin incumplimientos
+  ng build                                 bundle inicial 705,36 kB
+
+API publicada (Release) contra la base de volumen Perf:
+  migraciones aplicadas al arrancar        CashCountAndPaymentSession, DailyIncomeMenu, ReportExportMenu, AuditMenu
+  backfill de pagos a sesiones             300 013 pagos; 13 asociados; 300 000 sintéticos (fase 6) sin sesión que
+                                           los cubra; 0 pagos sin asociar teniendo una sesión que los cubre

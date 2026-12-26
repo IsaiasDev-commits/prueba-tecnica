@@ -1,0 +1,1 @@
+<span class="capacity" [class.full]="assigned >= max" [attr.aria-label]="assigned + ' de ' + max + ' cupos ocupados'">@for (slot of slots; track slot) {<span class="slot" [class.on]="assigned >= slot"></span>}{{ assigned }}/{{ max }}</span>

@@ -8,11 +8,24 @@
 # PUERTOS: parametrizables para levantar entornos aislados en paralelo, por ejemplo el de demostración:
 #   docker compose -p internetcash-demo --env-file demo/demo.env up -d --build
 # (otro nombre de proyecto = otra red y otro volumen de SQL Server; no afecta a este entorno).
+#
+# PRODUCCIÓN: sume compose.prod.yml (secretos obligatorios, sin puertos de SQL Server ni de la API, sin Mailpit).
+# Detalle en docs/DEPLOYMENT.md.
+#
+# PRIVILEGIOS MÍNIMOS: api y web corren con usuario sin privilegios, sin capacidades de Linux, con el sistema de
+# archivos raíz de solo lectura (escriben solo en /tmp y en sus volúmenes) y sin poder escalar privilegios.
 name: internetcash
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
 
 services:
   sqlserver:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    # Versión fija (CU28 + GDR1 de SQL Server 2022). Corre como el usuario mssql, no como root.
+    image: mcr.microsoft.com/mssql/server:2022-CU28-GDR1-ubuntu-22.04
+    security_opt: ["no-new-privileges:true"]
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: ${SA_PASSWORD:-InternetCash#2025}
@@ -29,13 +42,17 @@ services:
       start_period: 20s
 
   mailpit:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:v1.34.1
     ports:
       - "${MAILPIT_UI_PORT:-8025}:8025"   # bandeja web para ver los correos de recuperación
       - "${MAILPIT_SMTP_PORT:-1025}:1025"
 
   api:
     build: ./Backend
+    <<: *hardening
+    # Archivos temporales de la exportación de informes; el resto del sistema de archivos es de solo lectura.
+    tmpfs:
+      - /tmp:size=256m,uid=1654,gid=1654,mode=0700
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
       ConnectionStrings__Default: "Server=sqlserver,1433;Database=InternetCash;User Id=sa;Password=${SA_PASSWORD:-InternetCash#2025};TrustServerCertificate=True;Encrypt=False"
@@ -47,6 +64,14 @@ services:
       Smtp__Port: "1025"
       App__FrontendUrl: ${FRONTEND_URL:-http://localhost:4200}
       Cors__Origins__0: ${FRONTEND_URL:-http://localhost:4200}
+      # IP real del cliente detrás de nginx (rate limiting y registro de sesiones). Solo se aceptan X-Forwarded-*
+      # desde esta red (las redes de Docker usan 172.16.0.0/12 por defecto). En producción indique la IP o red exacta
+      # del proxy y no publique el puerto de la API: quien llegue directo desde esa red podría fijar su X-Forwarded-For.
+      ForwardedHeaders__KnownNetworks__0: ${TRUSTED_PROXY_NETWORK:-172.16.0.0/12}
+      # Cargas masivas encoladas: el archivo debe sobrevivir a la recreación del contenedor hasta procesarse.
+      Imports__StoragePath: /app/imports
+    volumes:
+      - importdata:/app/imports
     ports:
       - "${API_PORT:-5000}:8080"
     depends_on:
@@ -54,13 +79,20 @@ services:
         condition: service_healthy
       mailpit:
         condition: service_started
+    # La salud la da el HEALTHCHECK de la imagen (/health/live).
 
   web:
     build: ./Frontend
+    <<: *hardening
+    # nginx-unprivileged guarda el pid y la caché de proxy en /tmp.
+    tmpfs:
+      - /tmp:size=64m,uid=101,gid=101,mode=0700
     ports:
-      - "${WEB_PORT:-4200}:80"
+      - "${WEB_PORT:-4200}:8080"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
 
 volumes:
   sqldata:
+  importdata:

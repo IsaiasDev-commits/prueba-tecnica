@@ -1,0 +1,36 @@
+<section class="panel">
+  <div class="panel-header"><h2 class="panel-title" id="contracts-title">Contratos del cliente</h2><span class="count-badge">{{ desk.contracts.value().length }}</span></div>
+  @if (desk.client()) {
+    @if (desk.contracts.loaded()) {
+      <ul class="contract-list list-unstyled mb-0" aria-labelledby="contracts-title">
+        @for (k of desk.contracts.value(); track k.contractId) {
+          <li class="contract-item" [ngClass]="contractClass(k.statusId)">
+            <div class="top">
+              <div>
+                <div class="svc">{{ k.serviceName }} <span class="text-muted-2 fw-normal">· {{ k.speedMbps }} Mbps</span></div>
+                <div class="meta">N.º {{ k.contractId }} · {{ k.methodPaymentDescription }}</div>
+              </div>
+              <div class="price">{{ k.price | currency: 'USD' }}</div>
+            </div>
+            <div class="d-flex justify-content-between align-items-center mt-2">
+              <app-status-badge [status]="k.statusId" [label]="k.statusDescription" />
+              <span class="meta">{{ k.startDate | date: 'dd/MM/yy' }} – {{ k.endDate | date: 'dd/MM/yy' }}</span>
+            </div>
+          </li>
+        } @empty { <li><app-empty-state icon="receipt" title="Sin contratos" message="El cliente aún no tiene contratos." /></li> }
+      </ul>
+    } @else { <app-load-state [state]="desk.contracts" [rows]="3" (retry)="desk.loadContracts()" /> }
+  } @else {
+    <app-empty-state icon="receipt" title="Sin cliente seleccionado" message="Busque al cliente para ver sus contratos." />
+  }
+</section>
+<section class="panel">
+  <div class="panel-header"><h2 class="panel-title" id="history-title">Historial del turno</h2><span class="count-badge">{{ desk.attentions.value().length }}</span></div>
+  @if (desk.attentions.failed()) { <app-load-state [state]="desk.attentions" [rows]="2" (retry)="desk.loadAttentions()" /> } @else {
+    <ul class="history" aria-labelledby="history-title">
+      @for (a of desk.attentions.value(); track a.attentionId) {
+        <li><span class="code">{{ a.attentionTypeId }}</span><span>{{ a.detail }}</span><span class="time">{{ a.attentionDate | date: 'shortTime' }} · {{ a.attentionTypeDescription }}</span></li>
+      } @empty { <li class="d-block"><app-empty-state title="Sin atenciones" message="Aún no se registran atenciones en este turno." /></li> }
+    </ul>
+  }
+</section>

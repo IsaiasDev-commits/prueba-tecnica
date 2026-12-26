@@ -1,0 +1,72 @@
+<header class="page-header">
+  <div>
+    <div class="eyebrow">Administración</div>
+    <h1 class="page-title">Cajas</h1>
+    <p class="page-subtitle">Cada caja admite hasta 2 cajeros asignados; solo uno puede operarla a la vez. La asignación la realiza el gestor.</p>
+  </div>
+  <div class="page-actions"><button class="btn btn-primary" (click)="openForm(null)">Nueva caja</button></div>
+</header>
+
+@if (cashesState.loaded()) {
+  <div class="kpi-grid">
+    <app-kpi tone="blue" label="Cajas activas" [value]="summary().active" [hint]="summary().total + ' registradas'" />
+    <app-kpi tone="teal" label="En operación" [value]="summary().operating" hint="Con un cajero operando" />
+    <app-kpi tone="green" label="Disponibles" [value]="summary().available" hint="Activas y sin operador" />
+    <app-kpi tone="slate" label="Inactivas" [value]="summary().inactive" />
+  </div>
+}
+
+<section class="panel">
+  @if (!cashesState.loaded()) { <app-load-state [state]="cashesState" [rows]="6" (retry)="load()" /> } @else {
+    <div class="table-responsive">
+      <table class="table table-hover data-table table-stack">
+        <thead><tr><th>Caja</th><th>Situación</th><th>Capacidad</th><th>Cajeros asignados</th><th class="col-actions">Acciones</th></tr></thead>
+        <tbody>
+          @for (c of cashes(); track c.cashId) {
+            <tr>
+              <td data-label="Caja" class="fw-semibold">{{ c.cashDescription }}</td>
+              <td data-label="Situación">
+                <app-cash-status [active]="c.active" [sessionUsername]="c.sessionUsername" />
+              </td>
+              <td data-label="Capacidad">
+                <app-cash-capacity [assigned]="c.users.length" />
+              </td>
+              <td data-label="Cajeros asignados">
+                <div class="d-flex flex-wrap gap-1 justify-content-end justify-content-md-start">
+                  @for (u of c.users; track u.userId) {
+                    <span class="person-chip" [class.is-operating]="u.userId === c.sessionUserId">
+                      <span class="avatar" aria-hidden="true">{{ ini(u.fullName) }}</span>{{ u.username }}
+                      @if (u.userId === c.sessionUserId) { <span class="small fw-semibold" style="color: #0F766E">· Operando</span> }
+                    </span>
+                  } @empty { <span class="text-muted-2">Sin asignar</span> }
+                </div>
+              </td>
+              <td class="col-actions">
+                <div class="table-actions">
+                  <button class="btn btn-sm btn-ghost-primary" (click)="openForm(c)">Editar</button>
+                  <button class="btn btn-sm btn-ghost-danger" [disabled]="submitting.active()" (click)="remove(c)">Eliminar</button>
+                </div>
+              </td>
+            </tr>
+          } @empty { <tr class="empty-row"><td colspan="5"><app-empty-state title="Sin cajas" message="Registre la primera caja de atención." /></td></tr> }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+<app-modal [open]="open()" [title]="editing() ? 'Editar caja' : 'Nueva caja'" (closed)="open.set(false)">
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <label class="form-label" for="cash-desc">Descripción<span class="req">*</span></label>
+    <input id="cash-desc" class="form-control" formControlName="cashDescription" maxlength="50" placeholder="Ej.: Caja 01 · Agencia Centro"
+           [class.is-invalid]="form.controls.cashDescription.invalid && form.controls.cashDescription.touched" />
+    <app-field-error [control]="form.controls.cashDescription" />
+    <div class="form-check form-switch mt-3">
+      <input class="form-check-input" type="checkbox" id="cashActive" formControlName="active" />
+      <label class="form-check-label" for="cashActive">Caja activa</label>
+    </div>
+    <div class="form-actions">
+      <button type="button" class="btn btn-outline-secondary" (click)="open.set(false)">Cancelar</button>
+      <button class="btn btn-primary" type="submit" [disabled]="submitting.active()">Guardar</button>
+    </div>
+  </form>
+</app-modal>

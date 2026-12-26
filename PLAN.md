@@ -298,20 +298,20 @@ Solo backend, pruebas, colección Postman, scripts de auditoría y documentació
 - [x] H8 Reasignar un turno a una caja sin cajeros: ahora 400
 - [x] H9 Gestor/admin anulaban turnos en atención de un cajero: solo se anulan turnos `PEN` sin la caja
 - [x] H10 Dashboard de operaciones contaba cajas/cajeros eliminados y pagos anulados (`IgnoreQueryFilters` propagado): corregido
-- [x] O2 Enumeración de usuarios en el login (código, mensaje y tiempo): respuesta idéntica sin la contraseña correcta; la cuenta bloqueada no es oráculo de contraseñas
+- [x] O2 Enumeración de usuarios en el login (código, mensaje y tiempo): respuesta idéntica sin la contraseña correcta; la cuenta bloqueada se informa con «Cuenta bloqueada. Por favor, contacte con el administrador.» (decisión del 11/12), igual acierte o no la contraseña
 - [x] O3 Mínimo privilegio: contratos, pagos y atenciones solo para cajero y administrador (el gestor no los necesita según el PDF ni la interfaz)
 - [x] O7 No se puede desactivar una caja con turnos pendientes o en atención (la reasignación sigue funcionando)
 
 ### Pruebas añadidas
-- [x] `audit/endpoint-audit.mjs`: 994 verificaciones sobre los 85 endpoints (matriz de roles, JWT, validaciones límite, inyección, concurrencia, integridad en BD, persistencia tras reinicio)
+- [x] `audit/endpoint-audit.mjs`: 998 verificaciones sobre los 85 endpoints (matriz de roles, JWT, validaciones límite, inyección, concurrencia, integridad en BD, persistencia tras reinicio)
 - [x] `audit/e2e/e2e-walkthrough.mjs`: recorrido E2E en Chrome de los 3 roles + recuperación, permisos, XSS, Swagger y responsive (antes era un script local fuera del repositorio)
 - [x] xUnit: +10 pruebas de regresión (75 en total); Postman: folder 15 con 36 peticiones de regresión (177 en total)
 
 ### Verificación final (misma versión del código)
-- xUnit 75/75 · vitest 14/14 · build de producción sin advertencias
+- xUnit 76/76 · vitest 14/14 · build de producción sin advertencias
 - Instalación limpia en entorno aislado (`audit/final.env`): 4 migraciones aplicadas, 22 tablas, 4 SP + 1 función
-- Auditoría 994/994 · Newman 177 peticiones / 236 aserciones / 0 fallos · concurrencia 14/14
-- E2E en Chrome 58/58 pasos (tras la corrección responsive final), 0 errores de consola inesperados, 0 respuestas 5xx
+- Auditoría 998/998 · Newman 177 peticiones / 236 aserciones / 0 fallos · concurrencia 14/14
+- E2E en Chrome 59/59 pasos (incluye el aviso de cuenta bloqueada), 0 errores de consola inesperados, 0 respuestas 5xx
 - Entornos de desarrollo y demostración reconstruidos con el código definitivo (migración aplicada, datos conservados)
 
 ### Correcciones finales autorizadas
@@ -321,6 +321,11 @@ Solo backend, pruebas, colección Postman, scripts de auditoría y documentació
 - [x] Capturas del administrador regeneradas sobre el demo (datos ficticios coherentes)
 - [x] Salvaguarda: batería, concurrencia y E2E funcional abortan si se apuntan a desarrollo o demostración
 - [x] Entorno temporal `icash-final` eliminado tras verificar que su volumen era independiente; `internetcash` e `internetcash-demo` operativos
+
+### Cambio posterior autorizado (2026-12-11)
+- [x] Mensaje de cuenta bloqueada: desde el 3.er intento fallido, «Cuenta bloqueada. Por favor, contacte con el administrador.» (403), igual acierte o no la contraseña; inexistente, pendiente, inactivo y contraseña incorrecta mantienen el mensaje genérico. xUnit 76/76, batería 998/998, Newman 177/236, concurrencia 14/14 y E2E 59/59 en entorno aislado; desarrollo y demo actualizados.
+
+- [x] Login: el error se muestra solo en el cuadro del formulario (el interceptor ya no añade la notificación emergente duplicada en `/auth/login`). Vitest 14/14, build sin advertencias, E2E 59/59; desarrollo y demo actualizados.
 
 ### Pendiente / limitaciones (ver `FINAL_REPORT.md`)
 - Sin limitación de tasa por IP (recomendación para producción)

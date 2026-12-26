@@ -33,7 +33,7 @@ contraseña, use «¿Olvidó su contraseña?»."— para un usuario inexistente,
 una contraseña incorrecta.
 
 - Usuario inexistente: se ejecuta una verificación BCrypt de relleno para igualar el tiempo de respuesta.
-- El tercer fallo bloquea la cuenta **sin anunciarlo** (antes devolvía un 403 informando el bloqueo).
+- El tercer fallo bloquea la cuenta **sin anunciarlo** (antes devolvía un 403 informando el bloqueo). **Actualización 11/12:** a petición del usuario, el bloqueo vuelve a informarse con «Cuenta bloqueada. Por favor, contacte con el administrador.» (403); ver más abajo.
 - **Cuenta bloqueada o con los intentos agotados:** responde igual acierte o no la contraseña. Al revisar mi primera
   versión detecté que, si el estado se revelaba tras una contraseña correcta, una cuenta bloqueada seguía sirviendo de
   oráculo de contraseñas sin límite; por eso nunca revela su estado. Se desbloquea con la recuperación de contraseña, que

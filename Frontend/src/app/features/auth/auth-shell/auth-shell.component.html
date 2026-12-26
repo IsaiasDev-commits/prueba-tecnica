@@ -1,0 +1,42 @@
+<div class="auth-layout">
+  <aside class="auth-aside">
+    <svg class="auth-art" viewBox="0 0 600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+  <g fill="none" stroke="#2DD4BF" stroke-opacity="0.10" stroke-width="1.5">
+    <circle cx="560" cy="860" r="120" /><circle cx="560" cy="860" r="210" /><circle cx="560" cy="860" r="300" /><circle cx="560" cy="860" r="390" />
+  </g>
+  <g stroke="#94A3B8" stroke-opacity="0.16" stroke-width="1.2">
+    <line x1="430" y1="110" x2="525" y2="205" /><line x1="525" y1="205" x2="465" y2="320" /><line x1="465" y1="320" x2="560" y2="410" />
+    <line x1="465" y1="320" x2="360" y2="420" /><line x1="360" y1="420" x2="470" y2="540" /><line x1="560" y1="410" x2="470" y2="540" />
+    <line x1="470" y1="540" x2="300" y2="610" /><line x1="300" y1="610" x2="190" y2="520" /><line x1="360" y1="420" x2="190" y2="520" />
+    <line x1="430" y1="110" x2="320" y2="190" /><line x1="320" y1="190" x2="465" y2="320" /><line x1="300" y1="610" x2="400" y2="720" />
+    <line x1="470" y1="540" x2="400" y2="720" />
+  </g>
+  <g fill="#CBD5E1" fill-opacity="0.28">
+    <circle cx="430" cy="110" r="4" /><circle cx="525" cy="205" r="5" /><circle cx="320" cy="190" r="3.5" /><circle cx="560" cy="410" r="4" />
+    <circle cx="360" cy="420" r="4.5" /><circle cx="190" cy="520" r="3.5" /><circle cx="300" cy="610" r="4" /><circle cx="400" cy="720" r="4" />
+  </g>
+  <g fill="#2DD4BF">
+    <circle cx="465" cy="320" r="6" fill-opacity="0.9" /><circle cx="465" cy="320" r="14" fill-opacity="0.12" />
+    <circle cx="470" cy="540" r="5" fill-opacity="0.75" /><circle cx="470" cy="540" r="12" fill-opacity="0.10" />
+  </g>
+</svg>
+    <app-logo [size]="38" tone="light" tagline="Gestión de caja" />
+    <div>
+      <h2>Caja y atención al cliente para su red de internet</h2>
+      <p>Plataforma interna para la gestión de turnos, contratos de servicio, pagos y atención en ventanilla.</p>
+      <ul class="auth-points">
+        <li><span class="pt"><app-icon name="check" [size]="13" [stroke]="3" /></span>Turnos por caja y tipo de atención, con cola en tiempo real</li>
+        <li><span class="pt"><app-icon name="check" [size]="13" [stroke]="3" /></span>Contratación, cambios de plan, formas de pago y cancelaciones</li>
+        <li><span class="pt"><app-icon name="check" [size]="13" [stroke]="3" /></span>Operación exclusiva por caja y registro de cada atención</li>
+      </ul>
+    </div>
+    <div class="auth-footer">Uso exclusivo del personal autorizado. Las operaciones quedan registradas.</div>
+  </aside>
+  <main class="auth-main">
+    <div class="auth-form fade-in">
+      <div class="mobile-brand"><app-logo [size]="36" tagline="Gestión de caja" /></div>
+      <ng-content />
+      <div class="auth-help">¿Problemas para ingresar? Contacte al administrador del sistema de su agencia.</div>
+    </div>
+  </main>
+</div>

@@ -1,7 +1,9 @@
-import { platformBrowser } from '@angular/platform-browser';
-import { AppModule } from './app/app-module';
+import { registerLocaleData } from '@angular/common';
+import localeEs from '@angular/common/locales/es-EC';
+import { bootstrapApplication } from '@angular/platform-browser';
+import { App } from './app/app';
+import { appConfig } from './app/app.config';
 
-platformBrowser().bootstrapModule(AppModule, {
-  
-})
-  .catch(err => console.error(err));
+registerLocaleData(localeEs);
+
+bootstrapApplication(App, appConfig).catch(err => console.error(err));

@@ -1,0 +1,120 @@
+<header class="page-header">
+  <div>
+    <div class="eyebrow">Caja</div>
+    <h1 class="page-title">Clientes</h1>
+    <p class="page-subtitle">Mantenimiento de clientes: datos personales, estado, contratos asociados y carga masiva.</p>
+  </div>
+  <div class="page-actions"><button class="btn btn-primary" (click)="openForm(null)">Nuevo cliente</button></div>
+</header>
+<section class="panel">
+  <form class="toolbar" [formGroup]="filter" (ngSubmit)="search()" role="search">
+    <div class="toolbar-grow">
+      <label class="form-label" for="c-search">Buscar</label>
+      <div class="search-input">
+        <app-icon name="search" [size]="15" />
+        <input id="c-search" class="form-control form-control-sm" formControlName="search" placeholder="Identificación, nombres, apellidos o correo" />
+      </div>
+    </div>
+    <div>
+      <label class="form-label" for="c-active">Estado</label>
+      <select id="c-active" class="form-select form-select-sm" formControlName="active">
+        <option [ngValue]="null">Todos</option><option [ngValue]="true">Activos</option><option [ngValue]="false">Inactivos</option>
+      </select>
+    </div>
+    <button class="btn btn-sm btn-outline-primary" type="submit">Buscar</button>
+    <span class="ms-auto small text-muted-2 align-self-center">{{ clientsPage.total() }} registros</span>
+  </form>
+  @if (!clientsState.loaded()) { <app-load-state [state]="clientsState" [rows]="8" (retry)="load()" /> } @else {
+    <div class="table-responsive">
+      <table class="table table-hover data-table table-stack">
+        <thead><tr><th>Cliente</th><th>Identificación</th><th>Contacto</th><th>Dirección</th><th>Estado</th><th class="col-actions">Acciones</th></tr></thead>
+        <tbody>
+          @for (c of clientsPage.items(); track c.clientId) {
+            <tr>
+              <td data-label="Cliente"><span class="fw-semibold">{{ c.name }} {{ c.lastName }}</span><span class="cell-sub">Desde {{ c.creationDate | date: 'mediumDate' }}</span></td>
+              <td data-label="Identificación" class="text-mono">{{ c.identification }}</td>
+              <td data-label="Contacto">{{ c.email }}<span class="cell-sub">{{ c.phoneNumber }}</span></td>
+              <td data-label="Dirección">{{ c.address }}<span class="cell-sub">{{ c.referenceAddress }}</span></td>
+              <td data-label="Estado">
+                <div class="form-check form-switch mb-0">
+                  <input class="form-check-input" type="checkbox" role="switch" [checked]="c.active" (change)="toggle(c)" [id]="'act' + c.clientId" />
+                  <label class="form-check-label small" [for]="'act' + c.clientId">{{ c.active ? 'Activo' : 'Inactivo' }}</label>
+                </div>
+              </td>
+              <td class="col-actions">
+                <div class="table-actions">
+                  <button class="btn btn-sm btn-ghost-primary" (click)="view(c)">Ver</button>
+                  <button class="btn btn-sm btn-ghost-primary" (click)="openForm(c)">Editar</button>
+                  <button class="btn btn-sm btn-ghost-danger" [disabled]="submitting.active()" (click)="remove(c)">Eliminar</button>
+                </div>
+              </td>
+            </tr>
+          } @empty { <tr class="empty-row"><td colspan="6"><app-empty-state title="Sin resultados" message="No hay clientes que coincidan con la búsqueda." /></td></tr> }
+        </tbody>
+      </table>
+    </div>
+    <app-paginator [total]="clientsPage.total()" [page]="clientsPage.page()" [pageSize]="clientsPage.pageSize" (pageChange)="clientsPage.load($event)" />
+  }
+</section>
+<app-bulk-upload title="Carga masiva de clientes"
+  [columns]="['name', 'lastname', 'identification', 'email', 'phonenumber', 'address', 'referenceaddress']"
+  [sample]="['Juan', 'Perez', '0912345678', 'juan@correo.com', '0991234567', 'Av. Principal 123 y Secundaria', 'Frente al parque central']"
+  [uploader]="bulkUpload" (uploaded)="load()" />
+
+<app-modal [open]="open()" [title]="editing() ? 'Editar cliente' : 'Nuevo cliente'" size="lg" (closed)="open.set(false)">
+  <app-client-form [client]="editing()" [busy]="submitting.active()" (saved)="save($event)" (cancelled)="open.set(false)" />
+</app-modal>
+
+<app-modal [open]="!!viewing()" title="Ficha del cliente" size="lg" (closed)="viewing.set(null)">
+  @if (viewing(); as c) {
+    <div class="client-head">
+      <span class="avatar" aria-hidden="true">{{ c.name.charAt(0) + c.lastName.charAt(0) }}</span>
+      <div><div class="nm">{{ c.name }} {{ c.lastName }}</div>
+        <div class="d-flex gap-2 align-items-center small"><span class="text-mono text-muted-2">{{ c.identification }}</span>
+          <app-status-badge [active]="c.active" [label]="c.active ? 'Activo' : 'Inactivo'" /></div></div>
+    </div>
+    <div class="client-grid mb-4">
+      <div class="f"><div class="l">Correo</div><div class="v">{{ c.email }}</div></div>
+      <div class="f"><div class="l">Teléfono</div><div class="v text-mono">{{ c.phoneNumber }}</div></div>
+      <div class="f"><div class="l">Cliente desde</div><div class="v">{{ c.creationDate | date: 'mediumDate' }}</div></div>
+      <div class="f" style="grid-column: span 2"><div class="l">Dirección</div><div class="v">{{ c.address }}</div></div>
+      <div class="f"><div class="l">Referencia</div><div class="v">{{ c.referenceAddress }}</div></div>
+    </div>
+    <h3 class="form-section-title">Contratos</h3>
+    @if (!detail.loaded()) { <app-load-state [state]="detail" [rows]="3" (retry)="view(c)" /> } @else {
+      <div class="table-responsive mb-4 border rounded">
+        <table class="table table-sm data-table table-stack">
+          <thead><tr><th>N.º</th><th>Servicio</th><th class="text-end">Precio</th><th>Forma de pago</th><th>Vigencia</th><th>Estado</th></tr></thead>
+          <tbody>
+            @for (k of viewContracts(); track k.contractId) {
+              <tr><td data-label="N.º" class="text-mono">{{ k.contractId }}</td><td data-label="Servicio">{{ k.serviceName }}<span class="cell-sub">{{ k.speedMbps }} Mbps</span></td>
+                <td data-label="Precio" class="text-end money">{{ k.price | currency: 'USD' }}</td><td data-label="Forma de pago">{{ k.methodPaymentDescription }}</td>
+                <td data-label="Vigencia" class="col-date">{{ k.startDate | date: 'dd/MM/yyyy' }} – {{ k.endDate | date: 'dd/MM/yyyy' }}</td>
+                <td data-label="Estado"><app-status-badge [status]="k.statusId" [label]="k.statusDescription" /></td></tr>
+            } @empty { <tr class="empty-row"><td colspan="6">El cliente no tiene contratos.</td></tr> }
+          </tbody>
+        </table>
+      </div>
+      <h3 class="form-section-title">Pagos registrados <span class="text-lowercase fw-normal">(total {{ paidTotal() | currency: 'USD' }})</span></h3>
+      @if (paymentsTruncated()) {
+        <p class="small text-muted-2 mb-2" role="note">Se muestran los {{ viewPayments().length }} pagos más recientes de {{ paymentsCount() }}; el total corresponde a los mostrados.</p>
+      }
+      <div class="table-responsive border rounded">
+        <table class="table table-sm data-table table-stack">
+          <thead><tr><th>Fecha</th><th>Contrato</th><th>Forma de pago</th><th>Referencia</th><th class="text-end">Monto</th><th class="col-actions">Comprobante</th></tr></thead>
+          <tbody>
+            @for (p of viewPayments(); track p.paymentId) {
+              <tr><td data-label="Fecha" class="col-date">{{ p.paymentDate | date: 'short' }}</td><td data-label="Contrato" class="text-mono">{{ p.contractId }}</td>
+                <td data-label="Forma de pago">{{ p.methodPaymentDescription }}</td><td data-label="Referencia">{{ p.reference ?? '—' }}</td>
+                <td data-label="Monto" class="text-end money">{{ p.amount | currency: 'USD' }}</td>
+                <td class="col-actions"><button class="btn btn-sm btn-ghost-primary" type="button" [attr.aria-disabled]="downloading.active()" [attr.aria-busy]="downloading.active()"
+                    [attr.aria-label]="'Descargar el comprobante del pago ' + p.paymentId" (click)="downloadReceipt(p)">PDF</button></td></tr>
+            } @empty { <tr class="empty-row"><td colspan="6">Sin pagos registrados.</td></tr> }
+          </tbody>
+        </table>
+      </div>
+    }
+    <h3 class="form-section-title mt-4">Historial</h3>
+    <app-client-history [clientId]="c.clientId" />
+  }
+</app-modal>

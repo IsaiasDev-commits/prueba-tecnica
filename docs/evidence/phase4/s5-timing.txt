@@ -1,0 +1,21 @@
+# S5 — tiempo de respuesta de POST /api/auth/forgot-password (mediana de 25 peticiones, SMTP local Mailpit, SQL Server en Testcontainers)
+# Prueba: PasswordRecoveryTimingTests. Fecha: 2026-12-12
+
+## Antes (v1: la petición busca al usuario, crea el token y espera al SMTP)
+  Failed InternetCash.IntegrationTests.PasswordRecoveryTimingTests.Smtp_failure_does_not_reveal_whether_the_email_exists [3 s]
+  Passed InternetCash.IntegrationTests.PasswordRecoveryTimingTests.Response_time_does_not_reveal_whether_the_email_exists [2 s]
+ Correo inexistente: mediana 4.9 ms (200)
+ Correo registrado:  mediana 27.5 ms (200)
+ Diferencia: 22.6 ms
+  (Smtp_failure...: con el SMTP caído, correo registrado → 400 y correo inexistente → 200)
+
+## Paso intermedio (solo el SMTP en segundo plano): 3,6 ms frente a 16,9 ms — la diferencia restante era el trabajo en BD
+
+## Después (la petición solo valida y encola)
+  Passed InternetCash.IntegrationTests.PasswordRecoveryTimingTests.Smtp_failure_does_not_reveal_whether_the_email_exists [3 s]
+  Passed InternetCash.IntegrationTests.PasswordRecoveryTimingTests.Response_time_does_not_reveal_whether_the_email_exists [1 s]
+ Correo inexistente: mediana 0.5 ms (200)
+ Correo registrado:  mediana 0.5 ms (200)
+ Diferencia: -0.0 ms
+
+Nota: solo se midió con un SMTP local; con un servidor SMTP remoto la espera de v1 incluiría además la latencia de red (no medido).

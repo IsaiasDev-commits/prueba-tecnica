@@ -1,0 +1,25 @@
+Día de negocio en el frontend (shared/utils/dates.ts). Ejecución completa del 2026-12-26 a las 05:35 UTC (00:35 en Ecuador).
+Comando: node scripts/test-all.mjs backend frontend stack (stack icash-e2e creado desde cero y destruido al terminar).
+La ejecución con el navegador en otra fecha (Pacific/Honolulu) está en frontend-business-date.txt.
+
+InternetCash · pruebas: backend + frontend + stack · .NET en contenedor
+Registros: test-results\2026-12-26T05-35-27
+
+  ...  backend · build  OK   backend · build (8.1 s) — 0 Warning(s)
+  ...  backend · unitarias (xUnit)  OK   backend · unitarias (xUnit) (10.3 s) — Passed! - Failed: 0, Passed: 182, Skipped: 0, Total: 182, Duration: 7 s - InternetCash.Tests.dll (net10.0)
+  ...  backend · integración (SQL Server real)  OK   backend · integración (SQL Server real) (4 min 33 s) — Passed! - Failed: 0, Passed: 112, Skipped: 0, Total: 112, Duration: 4 m 21 s - InternetCash.IntegrationTests.dll (net10.0)
+  ...  frontend · tipos app  OK   frontend · tipos app (4.9 s)
+  ...  frontend · tipos specs  OK   frontend · tipos specs (6.1 s)
+  ...  frontend · vitest  OK   frontend · vitest (44.7 s) — Tests 140 passed (140)
+  ...  frontend · arquitectura  OK   frontend · arquitectura (1.0 s)
+  ...  frontend · build de producción  OK   frontend · build de producción (14.8 s) — Application bundle generation complete. [9.703 seconds] - 2026-12-26T05:41:29.705Z
+  ...  stack · stack limpio (down -v)  OK   stack · stack limpio (down -v) (2.8 s)
+  ...  stack · stack: build + up  OK   stack · stack: build + up (14.6 s)
+  ...  stack · stack: salud  OK   stack · stack: salud (0.1 s) — http://localhost:4700 y http://localhost:5500 responden
+  ...  stack · E2E Playwright (3 perfiles)  OK   stack · E2E Playwright (3 perfiles) (1 min 37 s) — 53 passed (1.5m)
+  ...  stack · Newman (colección Postman)  OK   stack · Newman (colección Postman) (36.9 s) — 190 peticiones, 0 fallos · 277 aserciones, 0 fallos
+  ...  stack · batería de endpoints  OK   stack · batería de endpoints (43.5 s) — Verificaciones: 1104 · OK: 1104 · FALLAS: 0 · Endpoints Swagger: 100 · cubiertos: 100
+  ...  stack · concurrencia (stack real)  OK   stack · concurrencia (stack real) (4.7 s) — Todas las verificaciones de concurrencia OK
+  OK   stack · destruido (down -v)
+
+Todos los pasos OK · 15 pasos · 9 min 25 s

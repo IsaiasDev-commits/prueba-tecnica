@@ -1,0 +1,15 @@
+# Ajustes del stack para el recorrido E2E (se suma a docker-compose.yml):
+#   docker compose -p icash-e2e --env-file audit/final.env -f docker-compose.yml -f e2e/compose.e2e.yml up -d --build
+#
+# El recorrido inicia sesión unas 20 veces en un par de minutos y usa la recuperación de contraseña 3 veces por
+# ejecución, siempre desde la misma IP. Los límites de producción (10 inicios por minuto; 5 recuperaciones cada 15 min)
+# lo cortarían con 429, que es el comportamiento correcto: al repetir el recorrido, la segunda ejecución ya fallaba.
+# La batería audit/endpoint-audit.mjs, sobre este mismo stack, envía además unas 12 cargas masivas por minuto con el
+# mismo administrador (límite de producción: 5 por minuto y usuario). Aquí solo se suben esos tres límites. Los limitadores siguen cubiertos por RateLimitingTests (integración con SQL
+# Server real: inicio de sesión, recuperación, cabeceras reenviadas y cargas masivas).
+services:
+  api:
+    environment:
+      RateLimits__Login__PermitLimit: "100"
+      RateLimits__PasswordRecovery__PermitLimit: "100"
+      RateLimits__BulkUpload__PermitLimit: "100"

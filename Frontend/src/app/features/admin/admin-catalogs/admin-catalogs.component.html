@@ -1,0 +1,89 @@
+<header class="page-header">
+  <div>
+    <div class="eyebrow">Administración</div>
+    <h1 class="page-title">Catálogos</h1>
+    <p class="page-subtitle">Formas de pago y tipos de atención utilizados en caja y en la generación de turnos.</p>
+  </div>
+</header>
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2 class="panel-title">Formas de pago</h2><span class="count-badge">{{ methods().length }}</span></div>
+    <form class="toolbar" [formGroup]="methodForm" (ngSubmit)="addMethod()">
+      <div class="toolbar-grow">
+        <label class="form-label" for="mp-new">Nueva forma de pago</label>
+        <input id="mp-new" class="form-control form-control-sm" formControlName="description" maxlength="50" placeholder="Ej.: Débito automático" />
+      </div>
+      <button class="btn btn-sm btn-primary" type="submit" [disabled]="methodForm.invalid || submitting.active()">Agregar</button>
+    </form>
+    @if (methodsState.loaded()) {
+      <table class="table table-hover data-table">
+        <thead><tr><th>Descripción</th><th class="col-actions">Acciones</th></tr></thead>
+        <tbody>
+          @for (m of methods(); track m.methodPaymentId) {
+            <tr>
+              <td>
+                @if (editingMethod === m.methodPaymentId) {
+                  <input class="form-control form-control-sm" [(ngModel)]="editText" maxlength="50" aria-label="Descripción de la forma de pago" (keydown.enter)="saveMethod(m)" (keydown.escape)="editingMethod = null" />
+                } @else { {{ m.description }} }
+              </td>
+              <td class="col-actions">
+                <div class="table-actions">
+                  @if (editingMethod === m.methodPaymentId) {
+                    <button class="btn btn-sm btn-primary" [disabled]="submitting.active()" (click)="saveMethod(m)">Guardar</button>
+                    <button class="btn btn-sm btn-ghost" (click)="editingMethod = null">Cancelar</button>
+                  } @else {
+                    <button class="btn btn-sm btn-ghost-primary" (click)="editingMethod = m.methodPaymentId; editingType = null; editText = m.description">Editar</button>
+                    <button class="btn btn-sm btn-ghost-danger" [disabled]="submitting.active()" (click)="removeMethod(m)">Eliminar</button>
+                  }
+                </div>
+              </td>
+            </tr>
+          } @empty { <tr class="empty-row"><td colspan="2">Sin registros.</td></tr> }
+        </tbody>
+      </table>
+    } @else { <app-load-state [state]="methodsState" [rows]="4" (retry)="loadMethods()" /> }
+  </section>
+  <section class="panel">
+    <div class="panel-header"><h2 class="panel-title">Tipos de atención</h2><span class="panel-meta">El código es el prefijo del turno (AC0001)</span></div>
+    <form class="toolbar" [formGroup]="typeForm" (ngSubmit)="addType()">
+      <div style="width: 90px">
+        <label class="form-label" for="at-code">Código</label>
+        <input id="at-code" class="form-control form-control-sm text-uppercase text-mono" formControlName="code" maxlength="2" placeholder="XX" />
+      </div>
+      <div class="toolbar-grow">
+        <label class="form-label" for="at-desc">Descripción</label>
+        <input id="at-desc" class="form-control form-control-sm" formControlName="description" maxlength="100" />
+      </div>
+      <button class="btn btn-sm btn-primary" type="submit" [disabled]="typeForm.invalid || submitting.active()">Agregar</button>
+      <div class="w-100"><app-field-error [control]="typeForm.controls.code" /></div>
+    </form>
+    @if (typesState.loaded()) {
+      <table class="table table-hover data-table">
+        <thead><tr><th style="width: 90px">Código</th><th>Descripción</th><th class="col-actions">Acciones</th></tr></thead>
+        <tbody>
+          @for (t of types(); track t.id) {
+            <tr>
+              <td><span class="turn-code-badge">{{ t.id }}</span></td>
+              <td>
+                @if (editingType === t.id) {
+                  <input class="form-control form-control-sm" [(ngModel)]="editText" maxlength="100" aria-label="Descripción del tipo de atención" (keydown.enter)="saveType(t)" (keydown.escape)="editingType = null" />
+                } @else { {{ t.description }} }
+              </td>
+              <td class="col-actions">
+                <div class="table-actions">
+                  @if (editingType === t.id) {
+                    <button class="btn btn-sm btn-primary" [disabled]="submitting.active()" (click)="saveType(t)">Guardar</button>
+                    <button class="btn btn-sm btn-ghost" (click)="editingType = null">Cancelar</button>
+                  } @else {
+                    <button class="btn btn-sm btn-ghost-primary" (click)="editingType = t.id; editingMethod = null; editText = t.description">Editar</button>
+                    <button class="btn btn-sm btn-ghost-danger" [disabled]="submitting.active()" (click)="removeType(t)">Eliminar</button>
+                  }
+                </div>
+              </td>
+            </tr>
+          } @empty { <tr class="empty-row"><td colspan="3">Sin registros.</td></tr> }
+        </tbody>
+      </table>
+    } @else { <app-load-state [state]="typesState" [rows]="4" (retry)="loadTypes()" /> }
+  </section>
+</div>

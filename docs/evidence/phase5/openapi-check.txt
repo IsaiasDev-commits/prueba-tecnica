@@ -1,0 +1,19 @@
+OpenAPI: v1.0-evaluacion vs rama tras la fase 5 (2026-12-12)
+v1 sha256: 933bda8457af6dfd…  rama: 3b29bee4317b9df3…
+Operaciones: v1 85 -> rama 91
+Eliminadas: ninguna
+Añadidas: [('/api/audit', 'get'), ('/api/auth/refresh', 'post'), ('/api/imports', 'get'), ('/api/imports/{id}', 'get'), ('/api/imports/{id}/errors', 'get'), ('/api/imports/{id}/errors.csv', 'get')]
+Modificadas: [('/api/clients/bulk', 'post'), ('/api/users/bulk', 'post')]
+  ('/api/clients/bulk', 'post'):
+    responses: v1 {"200": {"description": "OK", "content": {"text/plain": {"schema": {"$ref": "#/components/schemas/BulkResult"}}, "application/json": {"schema": {"$ref": "#/components/schemas/BulkResult"}}, "text/json": {"schema": {"$ref": "#/components/schemas/BulkResult"}}}}}
+               rama {"202": {"description": "Accepted", "content": {"text/plain": {"schema": {"$ref": "#/components/schemas/ImportJobDto"}}, "application/json": {"schema": {"$ref": "#/components/schemas/ImportJobDto"}}, "text/json": {"schema": {"$ref": "#/components/schemas/ImportJobDto"}}}}, "200": {"description": "OK
+  ('/api/users/bulk', 'post'):
+    responses: v1 {"200": {"description": "OK", "content": {"text/plain": {"schema": {"$ref": "#/components/schemas/BulkResult"}}, "application/json": {"schema": {"$ref": "#/components/schemas/BulkResult"}}, "text/json": {"schema": {"$ref": "#/components/schemas/BulkResult"}}}}}
+               rama {"202": {"description": "Accepted", "content": {"text/plain": {"schema": {"$ref": "#/components/schemas/ImportJobDto"}}, "application/json": {"schema": {"$ref": "#/components/schemas/ImportJobDto"}}, "text/json": {"schema": {"$ref": "#/components/schemas/ImportJobDto"}}}}, "200": {"description": "OK
+Esquemas eliminados: ['BulkResult', 'BulkRowError'] | añadidos: ['AuditLogDto', 'AuditLogDtoPagedResult', 'ImportErrorDto', 'ImportErrorDtoPagedResult', 'ImportJobDto', 'ImportJobDtoPagedResult', 'ProblemDetails']
+Esquemas modificados: ninguno
+
+Cambios incompatibles (intencionales, D-3/D-4, commit ce0683b):
+- POST /api/{users,clients}/bulk: 200 BulkResult -> 202 ImportJobDto (200 si el archivo ya se habia cargado)
+- la plantilla de usuarios ya no admite columna de contrasena (400)
+Adaptados en los mismos cambios: frontend, Postman, audit/endpoint-audit.mjs, audit/e2e/e2e-walkthrough.mjs.

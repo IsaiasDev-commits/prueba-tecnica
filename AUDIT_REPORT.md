@@ -11,12 +11,12 @@ Las tablas de inventario, cobertura y detalle (secciones 3, 9 y anexo A) se gene
 
 | Suite | Antes de las correcciones | Tras la 1.ª fase | **Definitivo** (fase 2 + integración final, sección 12) |
 |---|---|---|---|
-| Batería de auditoría `audit/endpoint-audit.mjs` (API real + SQL Server) | 971 verificaciones · 949 OK · **22 fallas** | 976 · 976 OK | **994 · 994 OK · 0 fallas** |
+| Batería de auditoría `audit/endpoint-audit.mjs` (API real + SQL Server) | 971 verificaciones · 949 OK · **22 fallas** | 976 · 976 OK | **998 · 998 OK · 0 fallas** |
 | Newman (colección Postman) | 141 peticiones · 191 aserciones · 0 fallas | 165 · 221 · 0 fallas | **177 · 236 · 0 fallas** |
 | Concurrencia `Backend/tests/concurrency/concurrency-check.mjs` | 14/14 OK | 14/14 OK | **14/14 OK** |
-| xUnit (`./dn.sh dotnet test InternetCash.sln`) | 65/65 OK | 71/71 OK | **75/75 OK** |
+| xUnit (`./dn.sh dotnet test InternetCash.sln`) | 65/65 OK | 71/71 OK | **76/76 OK** |
 | Frontend vitest (`npx ng test --watch=false`) | — | 14/14 OK | **14/14 OK** |
-| E2E en Chrome (`audit/e2e`) | — | — | **58/58 pasos · 0 errores de consola inesperados** |
+| E2E en Chrome (`audit/e2e`) | — | — | **59/59 pasos · 0 errores de consola inesperados** |
 
 Se encontraron y corrigieron **10 defectos reales** (sección 5), entre ellos uno de **seguridad alta**: el bloqueo por
 3 intentos fallidos podía evadirse enviando contraseñas incorrectas en paralelo (8 intentos simultáneos dejaban al
@@ -74,9 +74,9 @@ son los **observados** en la matriz de autorización (coinciden con los atributo
 
 <!-- GEN:TOTALES:INICIO -->
 - Endpoints en Swagger: **85**; con escenarios en la auditoría: **85**; con al menos una petición en Postman: **85**.
-- Verificaciones de la auditoría: **994** (OK **994**, fallas **0**), de ellas 825 comparan código HTTP esperado/obtenido y 169 verifican contenido, base de datos o invariantes.
+- Verificaciones de la auditoría: **998** (OK **998**, fallas **0**), de ellas 827 comparan código HTTP esperado/obtenido y 171 verifican contenido, base de datos o invariantes.
 - Colección Postman: **177** peticiones.
-- Ejecución: RUN `321877`, 2026-12-04T04:59:21.559Z, API `http://localhost:5500`.
+- Ejecución: RUN `260318`, 2026-12-11T18:38:15.113Z, API `http://localhost:5500`.
 <!-- GEN:TOTALES:FIN -->
 
 <!-- GEN:INVENTARIO:INICIO -->
@@ -91,7 +91,7 @@ son los **observados** en la matriz de autorización (coinciden con los atributo
 | 7 | GET | `/api/attention-types/{id}` | Admin, Gestor, Cajero (autenticado) | 8 | 8 | 1 |
 | 8 | PUT | `/api/attention-types/{id}` | Admin | 7 | 7 | 1 |
 | 9 | DELETE | `/api/attention-types/{id}` | Admin | 7 | 7 | 1 |
-| 10 | POST | `/api/auth/login` | Anónimo (público) | 44 | 44 | 12 |
+| 10 | POST | `/api/auth/login` | Anónimo (público) | 48 | 48 | 12 |
 | 11 | POST | `/api/auth/logout` | Admin, Gestor, Cajero (autenticado) | 4 | 4 | 3 |
 | 12 | GET | `/api/auth/me` | Admin, Gestor, Cajero (autenticado) | 27 | 27 | 5 |
 | 13 | POST | `/api/auth/forgot-password` | Anónimo (público) | 13 | 13 | 1 |
@@ -292,7 +292,7 @@ No queda ningún requisito de backend pendiente según las pruebas ejecutadas. L
 |---|---:|---:|
 | 01 Matriz de autenticación y roles | 329 | 329 |
 | 02 JWT | 18 | 18 |
-| 03 Login y estados de usuario | 43 | 43 |
+| 03 Login y estados de usuario | 47 | 47 |
 | 04 Recuperación de contraseña | 25 | 25 |
 | 05 Usuarios | 120 | 120 |
 | 06 Catálogos | 46 | 46 |
@@ -337,7 +337,7 @@ Archivos (en `audit/evidence/`):
 |---|---|
 | `swagger.json` | Inventario usado (85 operaciones) |
 | `endpoint-audit-before.txt` | Salida completa de la batería sobre el código original (22 fallas) |
-| `endpoint-audit-after.txt` | Salida completa de la batería definitiva (994/994, integración final) |
+| `endpoint-audit-after.txt` | Salida completa de la batería definitiva (998/998, tras el aviso de cuenta bloqueada) |
 | `endpoint-audit-results.json` | Cada verificación final: bloque, endpoint, escenario, esperado, obtenido, resultado |
 | `dashboard-before.json` | Respuesta del dashboard con registros eliminados incluidos (H10) |
 | `newman-baseline-summary.txt`, `newman-after-summary.txt`, `newman-after.txt` | Newman antes (141/191) y después (165/221, salida completa) |
@@ -393,8 +393,9 @@ base nueva o que solo contenga datos generados con el código corregido.
 
 - **O2, enumeración de usuarios en el login.** Antes había tres canales: código, mensaje y tiempo (4 ms si el usuario
   no existía frente a 187 ms si existía). Ahora, sin la contraseña correcta, la respuesta es idéntica (401, mismo mensaje,
-  unos 111–118 ms con una verificación BCrypt de relleno). El tercer fallo bloquea sin anunciarlo y una cuenta bloqueada
-  responde igual acierte o no la contraseña. Evidencia: `audit/evidence/phase2-enumeration-before.txt` y `-after.txt`.
+  unos 111–118 ms con una verificación BCrypt de relleno). Evidencia: `audit/evidence/phase2-enumeration-before.txt` y
+  `-after.txt`. **Actualización 11/12 (decisión del usuario):** desde el tercer fallo la cuenta bloqueada se informa con
+  «Cuenta bloqueada. Por favor, contacte con el administrador.» (403), igual acierte o no la contraseña; el resto de casos mantiene la respuesta genérica.
 - **O3, mínimo privilegio.** Los `GET` de contratos, pagos y atenciones quedan para Cajero y Administrador (gestor → 403).
   El PDF no asigna al gestor datos de clientes y el frontend solo los consume desde el módulo del cajero.
 
@@ -405,7 +406,7 @@ base nueva o que solo contenga datos generados con el código corregido.
   turnos sigue funcionando y que, sin turnos pendientes, la caja se desactiva (xUnit, batería y Postman).
 - **O6.** En Chrome, un cliente con `<img src=x onerror=…>` y `<script>` en el nombre se muestra como texto literal:
   `window.__xss` queda indefinido y no se inserta ningún `<img>` (`audit/e2e`, paso XSS).
-- **Batería.** Matriz de roles actualizada, más 12 verificaciones de no enumeración y 6 de O7: **994/994**.
+- **Batería.** Matriz de roles actualizada, verificaciones de no enumeración, de cuenta bloqueada y de O7: **998/998**.
 - **Postman.** Folder 15 con 36 peticiones: 177 peticiones y 236 aserciones.
 - **xUnit.** 75 pruebas: 1 actualizada (el tercer fallo devuelve 401) y 4 nuevas (2 de login y 2 de O7).
 
@@ -551,7 +552,7 @@ Roles: Admin · 7 escenarios · 7 OK
 
 #### POST `/api/auth/login`
 
-Roles: Anónimo (público) · 44 escenarios · 44 OK
+Roles: Anónimo (público) · 48 escenarios · 48 OK
 
 | Escenario | Esperado | Obtenido | Resultado |
 |---|---|---|---|
@@ -573,15 +574,17 @@ Roles: Anónimo (público) · 44 escenarios · 44 OK
 | Intento fallido 1: mismo mensaje que un usuario inexistente (sin enumeración) <br><sub>Usuario o contraseña incorrectos. Tras 3 intentos fallidos la cuenta se bloquea; si no recuerda su contraseña, use «¿Olvidó su contraseña?».</sub> | OK | OK | ✅ |
 | Intento fallido 2 → 401 genérico | 401 | 401 | ✅ |
 | Intento fallido 2: mismo mensaje que un usuario inexistente (sin enumeración) <br><sub>Usuario o contraseña incorrectos. Tras 3 intentos fallidos la cuenta se bloquea; si no recuerda su contraseña, use «¿Olvidó su contraseña?».</sub> | OK | OK | ✅ |
-| Intento fallido 3 (bloquea sin anunciarlo) → 401 genérico | 401 | 401 | ✅ |
-| Intento fallido 3 (bloquea sin anunciarlo): mismo mensaje que un usuario inexistente (sin enumeración) <br><sub>Usuario o contraseña incorrectos. Tras 3 intentos fallidos la cuenta se bloquea; si no recuerda su contraseña, use «¿Olvidó su contraseña?».</sub> | OK | OK | ✅ |
+| Intento fallido 3 (bloquea la cuenta) → 403 «Cuenta bloqueada…» | 403 | 403 | ✅ |
+| Intento fallido 3 (bloquea la cuenta): mensaje «Cuenta bloqueada. Por favor, contacte con el administrador.» <br><sub>Cuenta bloqueada. Por favor, contacte con el administrador.</sub> | OK | OK | ✅ |
 | Persistencia: estado BLO y failedattempts=3 en BD | OK | OK | ✅ |
-| Usuario bloqueado con contraseña incorrecta → 401 genérico | 401 | 401 | ✅ |
-| Usuario bloqueado con contraseña incorrecta: mismo mensaje que un usuario inexistente (sin enumeración) <br><sub>Usuario o contraseña incorrectos. Tras 3 intentos fallidos la cuenta se bloquea; si no recuerda su contraseña, use «¿Olvidó su contraseña?».</sub> | OK | OK | ✅ |
-| Usuario bloqueado con contraseña CORRECTA (no es oráculo de contraseñas) → 401 genérico | 401 | 401 | ✅ |
-| Usuario bloqueado con contraseña CORRECTA (no es oráculo de contraseñas): mismo mensaje que un usuario inexistente (sin enumeración) <br><sub>Usuario o contraseña incorrectos. Tras 3 intentos fallidos la cuenta se bloquea; si no recuerda su contraseña, use «¿Olvidó su contraseña?».</sub> | OK | OK | ✅ |
+| Usuario bloqueado con contraseña incorrecta → 403 «Cuenta bloqueada…» | 403 | 403 | ✅ |
+| Usuario bloqueado con contraseña incorrecta: mensaje «Cuenta bloqueada. Por favor, contacte con el administrador.» <br><sub>Cuenta bloqueada. Por favor, contacte con el administrador.</sub> | OK | OK | ✅ |
+| Usuario bloqueado con contraseña CORRECTA (mismo aviso: no revela la contraseña) → 403 «Cuenta bloqueada…» | 403 | 403 | ✅ |
+| Usuario bloqueado con contraseña CORRECTA (mismo aviso: no revela la contraseña): mensaje «Cuenta bloqueada. Por favor, contacte con el administrador.» <br><sub>Cuenta bloqueada. Por favor, contacte con el administrador.</sub> | OK | OK | ✅ |
+| Usuario bloqueado entrando por correo → 403 «Cuenta bloqueada…» | 403 | 403 | ✅ |
+| Usuario bloqueado entrando por correo: mensaje «Cuenta bloqueada. Por favor, contacte con el administrador.» <br><sub>Cuenta bloqueada. Por favor, contacte con el administrador.</sub> | OK | OK | ✅ |
 | Intentos sobre una cuenta bloqueada no incrementan el contador | OK | OK | ✅ |
-| Tiempo de respuesta: usuario inexistente ≥ 50 % del de un usuario existente (sin canal de tiempo evidente) <br><sub>mediana inexistente=110 ms, existente=111 ms</sub> | OK | OK | ✅ |
+| Tiempo de respuesta: usuario inexistente ≥ 50 % del de un usuario existente (sin canal de tiempo evidente) <br><sub>mediana inexistente=111 ms, existente=115 ms</sub> | OK | OK | ✅ |
 | Login correcto tras 2 fallos → 200 | 200 | 200 | ✅ |
 | El contador de intentos se reinicia tras login correcto | OK | OK | ✅ |
 | Usuario pendiente con contraseña incorrecta → 401 genérico | 401 | 401 | ✅ |
@@ -590,10 +593,12 @@ Roles: Anónimo (público) · 44 escenarios · 44 OK
 | Usuario inactivo con contraseña incorrecta → 401 genérico | 401 | 401 | ✅ |
 | Usuario inactivo con contraseña incorrecta: mismo mensaje que un usuario inexistente (sin enumeración) <br><sub>Usuario o contraseña incorrectos. Tras 3 intentos fallidos la cuenta se bloquea; si no recuerda su contraseña, use «¿Olvidó su contraseña?».</sub> | OK | OK | ✅ |
 | Usuario inactivo con contraseña correcta → 403 | 403 | 403 | ✅ |
+| Usuario bloqueado por el administrador intenta entrar → 403 «Cuenta bloqueada…» | 403 | 403 | ✅ |
+| Usuario bloqueado por el administrador intenta entrar: mensaje «Cuenta bloqueada. Por favor, contacte con el administrador.» <br><sub>Cuenta bloqueada. Por favor, contacte con el administrador.</sub> | OK | OK | ✅ |
 | Usuario eliminado lógicamente con contraseña correcta → 401 genérico | 401 | 401 | ✅ |
 | Usuario eliminado lógicamente con contraseña correcta: mismo mensaje que un usuario inexistente (sin enumeración) <br><sub>Usuario o contraseña incorrectos. Tras 3 intentos fallidos la cuenta se bloquea; si no recuerda su contraseña, use «¿Olvidó su contraseña?».</sub> | OK | OK | ✅ |
-| Concurrencia: 8 contraseñas incorrectas simultáneas → usuario BLO <br><sub>BD=BLO\|3; respuestas=401,401,401,401,401,401,401,401</sub> | OK | OK | ✅ |
-| Concurrencia: se cuentan exactamente 3 fallos (sin actualizaciones perdidas) y todas las respuestas son 401 genéricas <br><sub>BD=BLO\|3; respuestas=401,401,401,401,401,401,401,401</sub> | OK | OK | ✅ |
+| Concurrencia: 8 contraseñas incorrectas simultáneas → usuario BLO <br><sub>BD=BLO\|3; respuestas=401,403,401,403,403,403,403,403</sub> | OK | OK | ✅ |
+| Concurrencia: se cuentan exactamente 3 fallos (sin actualizaciones perdidas): 2 × 401 genéricos y el resto 403 «Cuenta bloqueada…» <br><sub>BD=BLO\|3; respuestas=401,403,401,403,403,403,403,403</sub> | OK | OK | ✅ |
 | Concurrencia: 6 logins correctos simultáneos → una sola sesión activa en BD <br><sub>activas=1; respuestas=200,200,200,200,200,200</sub> | OK | OK | ✅ |
 | Contraseña anterior ya no sirve → 401 | 401 | 401 | ✅ |
 | Nueva contraseña → 200 | 200 | 200 | ✅ |
@@ -781,7 +786,7 @@ Roles: Admin, Gestor · 18 escenarios · 18 OK
 | Caja inexistente → 404 | 404 | 404 | ✅ |
 | userId nulo → 400/404 | 400\|404 | 400 | ✅ |
 | Caja inactiva → 400 | 400 | 400 | ✅ |
-| Concurrencia: 5 asignaciones simultáneas → exactamente 2 éxitos y 3 × 409 <br><sub>200,200,409,409,409</sub> | OK | OK | ✅ |
+| Concurrencia: 5 asignaciones simultáneas → exactamente 2 éxitos y 3 × 409 <br><sub>409,409,200,200,409</sub> | OK | OK | ✅ |
 | Concurrencia: BD con 2 asignaciones | OK | OK | ✅ |
 
 #### DELETE `/api/cashes/{id}/users/{userId}`
@@ -845,7 +850,7 @@ Roles: Cajero · 16 escenarios · 16 OK
 | Cajero 3 abre otra caja teniendo una abierta → 409 | 409 | 409 | ✅ |
 | Persistencia: una sola sesión abierta por caja y por cajero | OK | OK | ✅ |
 | Abrir caja eliminada → 400 | 400\|404 | 400 | ✅ |
-| Concurrencia: 8 aperturas simultáneas de 2 cajeros → un único dueño; el otro recibe 409 <br><sub>dueños=31; 409,200,409,200,409,200,409,200</sub> | OK | OK | ✅ |
+| Concurrencia: 8 aperturas simultáneas de 2 cajeros → un único dueño; el otro recibe 409 <br><sub>dueños=18; 409,200,409,200,409,200,409,200</sub> | OK | OK | ✅ |
 | BD: una sola sesión abierta para la caja | OK | OK | ✅ |
 
 #### POST `/api/cashes/{id}/close`
@@ -978,7 +983,7 @@ Roles: Cajero · 43 escenarios · 43 OK
 | Nombre con XSS (<img onerror>) se guarda como texto → 201 | 201 | 201 | ✅ |
 | XSS: respuesta JSON con el valor literal (el frontend escapa al renderizar) | OK | OK | ✅ |
 | Re-registrar identificación de cliente eliminado → 400 (registro único) | 400 | 400 | ✅ |
-| Concurrencia: 8 registros simultáneos con la misma identificación → 1 creado, resto 400/409, sin 5xx <br><sub>201,409,409,409,409,409,409,409</sub> | OK | OK | ✅ |
+| Concurrencia: 8 registros simultáneos con la misma identificación → 1 creado, resto 400/409, sin 5xx <br><sub>409,201,409,409,409,409,409,409</sub> | OK | OK | ✅ |
 | Concurrencia: un solo cliente en BD | OK | OK | ✅ |
 
 #### GET `/api/clients/{id}`
@@ -1110,7 +1115,7 @@ Roles: Cajero · 20 escenarios · 20 OK
 | Turno inexistente → 404 | 404 | 404 | ✅ |
 | Otro cajero (sin la caja) usa el turno → 409 | 409 | 409 | ✅ |
 | Cuerpo vacío → 404/400 | 400\|404 | 404 | ✅ |
-| Integridad transaccional: operaciones rechazadas no dejan contratos ni atenciones <br><sub>7\|31 → 7\|31</sub> | OK | OK | ✅ |
+| Integridad transaccional: operaciones rechazadas no dejan contratos ni atenciones <br><sub>3\|19 → 3\|19</sub> | OK | OK | ✅ |
 | Contratar servicio → 201 (VIG) | 201 | 201 | ✅ |
 | Contrato VIG con fecha fin = inicio + 12 meses | OK | OK | ✅ |
 | Atención CS registrada en la misma transacción | OK | OK | ✅ |
@@ -1164,11 +1169,11 @@ Roles: Cajero · 19 escenarios · 19 OK
 | Servicio inexistente → 404 | 404 | 404 | ✅ |
 | Contrato inexistente → 404 | 404 | 404 | ✅ |
 | Sin turno en atención → 400 | 400 | 400 | ✅ |
-| Concurrencia: 3 cambios simultáneos del mismo contrato → 1 éxito, resto 400/409, sin 5xx <br><sub>200,400,400</sub> | OK | OK | ✅ |
+| Concurrencia: 3 cambios simultáneos del mismo contrato → 1 éxito, resto 400/409, sin 5xx <br><sub>400,200,400</sub> | OK | OK | ✅ |
 | Concurrencia: un solo contrato REN derivado | OK | OK | ✅ |
 | Contrato original queda SUS | OK | OK | ✅ |
 | Nuevo contrato REN, mismo cliente y forma de pago, servicio nuevo, previousContractId | OK | OK | ✅ |
-| La fecha fin del contrato se mantiene <br><sub>2027-12-04T04:59:06.6526684 vs 2027-12-04T04:59:06.6526684</sub> | OK | OK | ✅ |
+| La fecha fin del contrato se mantiene <br><sub>2027-12-11T18:38:03.3677764 vs 2027-12-11T18:38:03.3677764</sub> | OK | OK | ✅ |
 | Persistencia BD: enddate idéntico entre SUS y REN | OK | OK | ✅ |
 | Atención CC registrada | OK | OK | ✅ |
 | Cambiar un contrato SUS → 400 | 400 | 400 | ✅ |
@@ -1207,7 +1212,7 @@ Roles: Cajero · 11 escenarios · 11 OK
 | Otro cajero → 409 | 409 | 409 | ✅ |
 | Contrato inexistente → 404 | 404 | 404 | ✅ |
 | Cancelar contrato (motivo de 1000 caracteres, se recorta) → 200 | 200 | 200 | ✅ |
-| Estado CAN y fecha fin actualizada a la fecha de cancelación <br><sub>2026-12-04T04:59:08.7355165</sub> | OK | OK | ✅ |
+| Estado CAN y fecha fin actualizada a la fecha de cancelación <br><sub>2026-12-11T18:38:05.0899158</sub> | OK | OK | ✅ |
 | Atención CA registrada (detalle ≤ 500) | OK | OK | ✅ |
 | Cancelar contrato ya cancelado → 400 | 400 | 400 | ✅ |
 | Concurrencia cancelación vs. cambio de servicio: exactamente una gana, sin 5xx y estado coherente <br><sub>400,200 estado=SUS</sub> | OK | OK | ✅ |
@@ -1228,7 +1233,7 @@ Roles: Admin · 12 escenarios · 12 OK
 | Pendientes = BD <br><sub>api=4</sub> | OK | OK | ✅ |
 | Inactivos = BD <br><sub>api=2</sub> | OK | OK | ✅ |
 | Eliminados = BD <br><sub>api=6</sub> | OK | OK | ✅ |
-| Total = BD (no eliminados) <br><sub>api=65</sub> | OK | OK | ✅ |
+| Total = BD (no eliminados) <br><sub>api=52</sub> | OK | OK | ✅ |
 | Sesión activa + sin sesión = activos | OK | OK | ✅ |
 
 #### GET `/api/dashboard/operations`
@@ -1244,9 +1249,9 @@ Roles: Admin · 18 escenarios · 18 OK
 | Indicadores de operación con filtro de fechas → 200 | 200 | 200 | ✅ |
 | Caja A: turnos creados = BD (sin eliminados) <br><sub>api=28</sub> | OK | OK | ✅ |
 | Cajero 1: pagos e importe = BD (excluye anulados) <br><sub>api=6/15.26</sub> | OK | OK | ✅ |
-| Cajas eliminadas no aparecen en el dashboard <br><sub>api=19 bd=19</sub> | OK | OK | ✅ |
-| Cajeros eliminados no aparecen en el dashboard <br><sub>api=51</sub> | OK | OK | ✅ |
-| Importe total de pagos = BD sin anulados <br><sub>api=45.42 bd=45.42</sub> | OK | OK | ✅ |
+| Cajas eliminadas no aparecen en el dashboard <br><sub>api=16 bd=16</sub> | OK | OK | ✅ |
+| Cajeros eliminados no aparecen en el dashboard <br><sub>api=42</sub> | OK | OK | ✅ |
+| Importe total de pagos = BD sin anulados <br><sub>api=25.52 bd=25.52</sub> | OK | OK | ✅ |
 | Gestor 1: turnos asignados = BD (sin eliminados) | OK | OK | ✅ |
 | Gestor 1: usuarios creados = BD (incluye rechazados) <br><sub>api=7</sub> | OK | OK | ✅ |
 | Rango futuro sin datos → 200 con ceros | 200 | 200 | ✅ |
@@ -1254,7 +1259,7 @@ Roles: Admin · 18 escenarios · 18 OK
 | Sin filtros (últimos 30 días) → 200 | 200 | 200 | ✅ |
 | Desde > hasta → 400 | 400 | 400 | ✅ |
 | Fecha con formato inválido → 400 | 400 | 400 | ✅ |
-| Solo "hasta" (2026-12-04) → 200 | 200 | 200 | ✅ |
+| Solo "hasta" (2026-12-11) → 200 | 200 | 200 | ✅ |
 
 #### GET `/api/home/summary`
 
@@ -1271,7 +1276,7 @@ Roles: Admin, Gestor, Cajero (autenticado) · 13 escenarios · 13 OK
 | Bienvenida admin → 200 | 200 | 200 | ✅ |
 | Cajero: turnos atendidos hoy por él = BD <br><sub>api=2 bd=2</sub> | OK | OK | ✅ |
 | Gestor: turnos asignados por él y atendidos hoy = BD <br><sub>api=2 bd=2</sub> | OK | OK | ✅ |
-| Admin: total de turnos atendidos hoy = BD <br><sub>api=6 bd=6</sub> | OK | OK | ✅ |
+| Admin: total de turnos atendidos hoy = BD <br><sub>api=4 bd=4</sub> | OK | OK | ✅ |
 | Bienvenida incluye los datos del usuario | OK | OK | ✅ |
 | Gestor: muestra sus usuarios pendientes de aprobación | OK | OK | ✅ |
 | Cajero: no recibe pendientes; recibe sus cajas | OK | OK | ✅ |
@@ -1483,7 +1488,7 @@ Roles: Admin · 23 escenarios · 23 OK
 | Equipos duplicados/vacíos se depuran → 201 | 201 | 201 | ✅ |
 | Equipos depurados = 2 | OK | OK | ✅ |
 | Reutilizar el nombre de un servicio eliminado → 201 | 201 | 201 | ✅ |
-| Concurrencia: 6 altas simultáneas con el mismo nombre → 1 creada, resto 400/409, sin 5xx <br><sub>201,409,409,409,409,409</sub> | OK | OK | ✅ |
+| Concurrencia: 6 altas simultáneas con el mismo nombre → 1 creada, resto 400/409, sin 5xx <br><sub>409,201,409,409,409,409</sub> | OK | OK | ✅ |
 
 #### GET `/api/services/{id}`
 
@@ -1614,11 +1619,11 @@ Roles: Admin, Gestor · 30 escenarios · 30 OK
 | Rol Cajero NO autorizado → 403 | 403 | 403 | ✅ |
 | Crear turno con tipo eliminado → 404 | 404 | 404 | ✅ |
 | Gestor crea turno AC → 201 | 201 | 201 | ✅ |
-| Código del turno: 2 letras del tipo + 4 dígitos (AC####) <br><sub>AC0012</sub> | OK | OK | ✅ |
+| Código del turno: 2 letras del tipo + 4 dígitos (AC####) <br><sub>AC0009</sub> | OK | OK | ✅ |
 | Turno nuevo en estado PEN asignado por el gestor | OK | OK | ✅ |
 | Admin crea turno PS → 201 | 201 | 201 | ✅ |
-| Código PS#### <br><sub>PS0006</sub> | OK | OK | ✅ |
-| Secuencia: el siguiente AC incrementa en 1 <br><sub>AC0012 → AC0013</sub> | OK | OK | ✅ |
+| Código PS#### <br><sub>PS0003</sub> | OK | OK | ✅ |
+| Secuencia: el siguiente AC incrementa en 1 <br><sub>AC0009 → AC0010</sub> | OK | OK | ✅ |
 | Turno tipo CS → 201 con prefijo CS | 201 | 201 | ✅ |
 | Prefijo CS <br><sub>CS0002</sub> | OK | OK | ✅ |
 | Turno tipo CC → 201 con prefijo CC | 201 | 201 | ✅ |
@@ -1636,7 +1641,7 @@ Roles: Admin, Gestor · 30 escenarios · 30 OK
 | Caja sin cajeros asignados → 400 | 400 | 400 | ✅ |
 | Caja inactiva → 400 | 400 | 400 | ✅ |
 | Concurrencia: 20 turnos simultáneos → 20 creados con códigos únicos <br><sub>creados=20; únicos=20; estados=201</sub> | OK | OK | ✅ |
-| Concurrencia: códigos consecutivos sin huecos <br><sub>CA0004..CA0021</sub> | OK | OK | ✅ |
+| Concurrencia: códigos consecutivos sin huecos <br><sub>CA0005..CA0017</sub> | OK | OK | ✅ |
 | Integridad BD: ningún código repetido en el mismo día | OK | OK | ✅ |
 
 #### GET `/api/turns/{id}`
@@ -1719,7 +1724,7 @@ Roles: Cajero · 13 escenarios · 13 OK
 | Turno EAT con cajero y hora de llamado | OK | OK | ✅ |
 | Llamar el mismo turno otra vez → 400 | 400 | 400 | ✅ |
 | Llamar otro turno con uno en atención → 400 | 400 | 400 | ✅ |
-| Concurrencia: 5 llamadas simultáneas → 1 turno EAT, resto 400 <br><sub>200,400,400,400,400</sub> | OK | OK | ✅ |
+| Concurrencia: 5 llamadas simultáneas → 1 turno EAT, resto 400 <br><sub>400,200,400,400,400</sub> | OK | OK | ✅ |
 | Cajero 2 (asignado a la misma caja) intenta llamar mientras cajero 1 la opera → 409 | 409 | 409 | ✅ |
 
 #### POST `/api/turns/{id}/finish`

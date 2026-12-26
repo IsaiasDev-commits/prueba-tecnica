@@ -1,0 +1,5 @@
+<div class="skeleton-rows" role="status" aria-label="Cargando información">
+  @for (r of rowsArray; track $index) {
+    <span class="skeleton skeleton-line" [style.width.%]="widths[$index % widths.length]"></span>
+  }
+</div>

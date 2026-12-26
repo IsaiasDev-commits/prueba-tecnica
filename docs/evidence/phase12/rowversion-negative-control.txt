@@ -1,0 +1,11 @@
+Control negativo de RowVersionConflictTests (2026-12-25): se quitó el SaveChangesAsync del primer contexto.
+Sin el cambio intermedio de versión, el segundo guardado no falla: el conflicto lo produce rowversion.
+
+    0 Error(s)
+  Failed InternetCash.IntegrationTests.RowVersionConflictTests.Stale_contract_update_is_rejected_and_keeps_the_first_change [5 s]
+   Assert.Throws() Failure: No exception was thrown
+  Failed InternetCash.IntegrationTests.RowVersionConflictTests.Stale_turn_update_is_rejected_and_keeps_the_first_change [2 s]
+   Assert.Throws() Failure: No exception was thrown
+Failed!  - Failed:     2, Passed:     0, Skipped:     0, Total:     2, Duration: 8 s - InternetCash.IntegrationTests.dll (net10.0)
+
+Control descartado: quitar IsConcurrencyToken del modelo de Turn hace fallar las migraciones (PendingModelChangesWarning), no la prueba.

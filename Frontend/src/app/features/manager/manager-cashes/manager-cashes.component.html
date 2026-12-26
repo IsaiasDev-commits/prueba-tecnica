@@ -1,0 +1,66 @@
+<header class="page-header">
+  <div>
+    <div class="eyebrow">Gestión</div>
+    <h1 class="page-title">Asignación de cajas</h1>
+    <p class="page-subtitle">Cada caja admite un máximo de 2 cajeros asignados; solo uno puede operarla a la vez.</p>
+  </div>
+</header>
+
+@if (cashesState.loaded()) {
+  <div class="kpi-grid">
+    <app-kpi tone="blue" label="Cajas activas" [value]="summary().active" />
+    <app-kpi tone="green" label="Con cupo disponible" [value]="summary().withSlots" hint="Menos de 2 cajeros" />
+    <app-kpi tone="amber" label="Sin cajeros asignados" [value]="summary().empty" hint="No pueden recibir turnos" />
+    <app-kpi tone="teal" label="En operación" [value]="summary().operating" />
+  </div>
+}
+
+<section class="panel">
+  @if (!cashesState.loaded()) { <app-load-state [state]="cashesState" [rows]="6" (retry)="load()" /> } @else {
+    <div class="table-responsive">
+      <table class="table data-table table-stack">
+        <thead><tr><th>Caja</th><th>Capacidad</th><th>Cajeros asignados</th><th style="min-width: 300px">Asignar cajero</th></tr></thead>
+        <tbody>
+          @for (c of cashes(); track c.cashId) {
+            <tr class="cash-row">
+              <td data-label="Caja">
+                <span class="fw-semibold d-block">{{ c.cashDescription }}</span>
+                <app-cash-status [active]="c.active" [sessionUsername]="c.sessionUsername" />
+              </td>
+              <td data-label="Capacidad">
+                <app-cash-capacity [assigned]="c.users.length" />
+              </td>
+              <td data-label="Cajeros asignados">
+                <div class="d-grid gap-1">
+                  @for (u of c.users; track u.userId) {
+                    <div class="d-flex align-items-center justify-content-between gap-2">
+                      <span class="person-chip" [class.is-operating]="u.userId === c.sessionUserId">
+                        <span class="avatar" aria-hidden="true">{{ ini(u.fullName) }}</span>{{ u.fullName }}
+                        <span class="text-muted-2">({{ u.username }})</span>
+                        @if (u.userId === c.sessionUserId) { <span class="small fw-semibold" style="color: #0F766E">· Operando</span> }
+                      </span>
+                      <button class="btn btn-sm btn-ghost-danger" (click)="unassign(c, u.userId, u.fullName)">Quitar</button>
+                    </div>
+                  } @empty { <span class="text-muted-2">Sin cajeros asignados</span> }
+                </div>
+              </td>
+              <td data-label="Asignar cajero">
+                @if (c.active && c.users.length < maxCashiers) {
+                  <div class="input-group input-group-sm">
+                    <select class="form-select" #sel (change)="0" [attr.aria-label]="'Cajero para ' + c.cashDescription">
+                      <option value="">Seleccione un cajero…</option>
+                      @for (u of available(c); track u.userId) { <option [value]="u.userId">{{ u.fullName }} ({{ u.username }})</option> }
+                    </select>
+                    <button class="btn btn-primary" [disabled]="!sel.value" (click)="assign(c, +sel.value); sel.value = ''">Asignar</button>
+                  </div>
+                } @else {
+                  <span class="text-muted-2 small">{{ c.active ? 'Sin cupos disponibles' : 'Caja inactiva' }}</span>
+                }
+              </td>
+            </tr>
+          } @empty { <tr class="empty-row"><td colspan="4"><app-empty-state title="Sin cajas" message="No hay cajas registradas." /></td></tr> }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

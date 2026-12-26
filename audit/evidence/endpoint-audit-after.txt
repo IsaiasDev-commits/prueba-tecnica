@@ -1,4 +1,4 @@
-Preparación lista (RUN=321877).
+Preparación lista (RUN=260318).
 OK   [Swagger] Inventario: 85 endpoints en Swagger, 85 en la matriz — esperado OK, obtenido OK
 OK   [POST /api/auth/login] Anónimo con cuerpo vacío → validación (no requiere token) — esperado 400, obtenido 400
 OK   [POST /api/auth/forgot-password] Anónimo con cuerpo vacío → validación (no requiere token) — esperado 400, obtenido 400
@@ -363,15 +363,17 @@ OK   [POST /api/auth/login] Intento fallido 1 → 401 genérico — esperado 401
 OK   [POST /api/auth/login] Intento fallido 1: mismo mensaje que un usuario inexistente (sin enumeración) — esperado OK, obtenido OK · Usuario o contraseña incorrectos. Tras 3 intentos fallidos la cuenta se bloquea; si no recuerda su contraseña, use «¿Olvidó su contraseña?».
 OK   [POST /api/auth/login] Intento fallido 2 → 401 genérico — esperado 401, obtenido 401
 OK   [POST /api/auth/login] Intento fallido 2: mismo mensaje que un usuario inexistente (sin enumeración) — esperado OK, obtenido OK · Usuario o contraseña incorrectos. Tras 3 intentos fallidos la cuenta se bloquea; si no recuerda su contraseña, use «¿Olvidó su contraseña?».
-OK   [POST /api/auth/login] Intento fallido 3 (bloquea sin anunciarlo) → 401 genérico — esperado 401, obtenido 401
-OK   [POST /api/auth/login] Intento fallido 3 (bloquea sin anunciarlo): mismo mensaje que un usuario inexistente (sin enumeración) — esperado OK, obtenido OK · Usuario o contraseña incorrectos. Tras 3 intentos fallidos la cuenta se bloquea; si no recuerda su contraseña, use «¿Olvidó su contraseña?».
+OK   [POST /api/auth/login] Intento fallido 3 (bloquea la cuenta) → 403 «Cuenta bloqueada…» — esperado 403, obtenido 403
+OK   [POST /api/auth/login] Intento fallido 3 (bloquea la cuenta): mensaje «Cuenta bloqueada. Por favor, contacte con el administrador.» — esperado OK, obtenido OK · Cuenta bloqueada. Por favor, contacte con el administrador.
 OK   [POST /api/auth/login] Persistencia: estado BLO y failedattempts=3 en BD — esperado OK, obtenido OK
-OK   [POST /api/auth/login] Usuario bloqueado con contraseña incorrecta → 401 genérico — esperado 401, obtenido 401
-OK   [POST /api/auth/login] Usuario bloqueado con contraseña incorrecta: mismo mensaje que un usuario inexistente (sin enumeración) — esperado OK, obtenido OK · Usuario o contraseña incorrectos. Tras 3 intentos fallidos la cuenta se bloquea; si no recuerda su contraseña, use «¿Olvidó su contraseña?».
-OK   [POST /api/auth/login] Usuario bloqueado con contraseña CORRECTA (no es oráculo de contraseñas) → 401 genérico — esperado 401, obtenido 401
-OK   [POST /api/auth/login] Usuario bloqueado con contraseña CORRECTA (no es oráculo de contraseñas): mismo mensaje que un usuario inexistente (sin enumeración) — esperado OK, obtenido OK · Usuario o contraseña incorrectos. Tras 3 intentos fallidos la cuenta se bloquea; si no recuerda su contraseña, use «¿Olvidó su contraseña?».
+OK   [POST /api/auth/login] Usuario bloqueado con contraseña incorrecta → 403 «Cuenta bloqueada…» — esperado 403, obtenido 403
+OK   [POST /api/auth/login] Usuario bloqueado con contraseña incorrecta: mensaje «Cuenta bloqueada. Por favor, contacte con el administrador.» — esperado OK, obtenido OK · Cuenta bloqueada. Por favor, contacte con el administrador.
+OK   [POST /api/auth/login] Usuario bloqueado con contraseña CORRECTA (mismo aviso: no revela la contraseña) → 403 «Cuenta bloqueada…» — esperado 403, obtenido 403
+OK   [POST /api/auth/login] Usuario bloqueado con contraseña CORRECTA (mismo aviso: no revela la contraseña): mensaje «Cuenta bloqueada. Por favor, contacte con el administrador.» — esperado OK, obtenido OK · Cuenta bloqueada. Por favor, contacte con el administrador.
+OK   [POST /api/auth/login] Usuario bloqueado entrando por correo → 403 «Cuenta bloqueada…» — esperado 403, obtenido 403
+OK   [POST /api/auth/login] Usuario bloqueado entrando por correo: mensaje «Cuenta bloqueada. Por favor, contacte con el administrador.» — esperado OK, obtenido OK · Cuenta bloqueada. Por favor, contacte con el administrador.
 OK   [POST /api/auth/login] Intentos sobre una cuenta bloqueada no incrementan el contador — esperado OK, obtenido OK
-OK   [POST /api/auth/login] Tiempo de respuesta: usuario inexistente ≥ 50 % del de un usuario existente (sin canal de tiempo evidente) — esperado OK, obtenido OK · mediana inexistente=110 ms, existente=111 ms
+OK   [POST /api/auth/login] Tiempo de respuesta: usuario inexistente ≥ 50 % del de un usuario existente (sin canal de tiempo evidente) — esperado OK, obtenido OK · mediana inexistente=111 ms, existente=115 ms
 OK   [POST /api/auth/login] Login correcto tras 2 fallos → 200 — esperado 200, obtenido 200
 OK   [POST /api/auth/login] El contador de intentos se reinicia tras login correcto — esperado OK, obtenido OK
 OK   [POST /api/auth/login] Usuario pendiente con contraseña incorrecta → 401 genérico — esperado 401, obtenido 401
@@ -382,11 +384,13 @@ OK   [POST /api/auth/login] Usuario inactivo con contraseña incorrecta: mismo m
 OK   [POST /api/auth/login] Usuario inactivo con contraseña correcta → 403 — esperado 403, obtenido 403
 OK   [GET /api/auth/me] JWT de usuario desactivado después de emitido → 401 — esperado 401, obtenido 401
 OK   [GET /api/auth/me] JWT de usuario bloqueado por el admin → 401 — esperado 401, obtenido 401
+OK   [POST /api/auth/login] Usuario bloqueado por el administrador intenta entrar → 403 «Cuenta bloqueada…» — esperado 403, obtenido 403
+OK   [POST /api/auth/login] Usuario bloqueado por el administrador intenta entrar: mensaje «Cuenta bloqueada. Por favor, contacte con el administrador.» — esperado OK, obtenido OK · Cuenta bloqueada. Por favor, contacte con el administrador.
 OK   [POST /api/auth/login] Usuario eliminado lógicamente con contraseña correcta → 401 genérico — esperado 401, obtenido 401
 OK   [POST /api/auth/login] Usuario eliminado lógicamente con contraseña correcta: mismo mensaje que un usuario inexistente (sin enumeración) — esperado OK, obtenido OK · Usuario o contraseña incorrectos. Tras 3 intentos fallidos la cuenta se bloquea; si no recuerda su contraseña, use «¿Olvidó su contraseña?».
 OK   [GET /api/auth/me] JWT de usuario eliminado → 401 — esperado 401, obtenido 401
-OK   [POST /api/auth/login] Concurrencia: 8 contraseñas incorrectas simultáneas → usuario BLO — esperado OK, obtenido OK · BD=BLO|3; respuestas=401,401,401,401,401,401,401,401
-OK   [POST /api/auth/login] Concurrencia: se cuentan exactamente 3 fallos (sin actualizaciones perdidas) y todas las respuestas son 401 genéricas — esperado OK, obtenido OK · BD=BLO|3; respuestas=401,401,401,401,401,401,401,401
+OK   [POST /api/auth/login] Concurrencia: 8 contraseñas incorrectas simultáneas → usuario BLO — esperado OK, obtenido OK · BD=BLO|3; respuestas=401,403,401,403,403,403,403,403
+OK   [POST /api/auth/login] Concurrencia: se cuentan exactamente 3 fallos (sin actualizaciones perdidas): 2 × 401 genéricos y el resto 403 «Cuenta bloqueada…» — esperado OK, obtenido OK · BD=BLO|3; respuestas=401,403,401,403,403,403,403,403
 OK   [POST /api/auth/login] Concurrencia: 6 logins correctos simultáneos → una sola sesión activa en BD — esperado OK, obtenido OK · activas=1; respuestas=200,200,200,200,200,200
 OK   [GET /api/auth/me] Concurrencia: solo un JWT de los logins simultáneos sigue siendo válido — esperado OK, obtenido OK · válidos=1
 OK   [POST /api/auth/forgot-password] Correo vacío → 400 — esperado 400, obtenido 400
@@ -622,7 +626,7 @@ OK   [GET /api/services/{id}] Eliminado → 404 — esperado 404, obtenido 404
 OK   [DELETE /api/services/{id}] Persistencia: isdeleted=1, inactivo y equipos eliminados — esperado OK, obtenido OK
 OK   [POST /api/services] Reutilizar el nombre de un servicio eliminado → 201 — esperado 201, obtenido 201
 OK   [DELETE /api/services/{id}] Inexistente → 404 — esperado 404, obtenido 404
-OK   [POST /api/services] Concurrencia: 6 altas simultáneas con el mismo nombre → 1 creada, resto 400/409, sin 5xx — esperado OK, obtenido OK · 201,409,409,409,409,409
+OK   [POST /api/services] Concurrencia: 6 altas simultáneas con el mismo nombre → 1 creada, resto 400/409, sin 5xx — esperado OK, obtenido OK · 409,201,409,409,409,409
 OK   [POST /api/cashes] Gestor crea caja → 201 — esperado 201, obtenido 201
 OK   [POST /api/cashes] Admin crea caja → 201 — esperado 201, obtenido 201
 OK   [POST /api/cashes] Descripción vacía → 400 — esperado 400, obtenido 400
@@ -647,7 +651,7 @@ OK   [POST /api/cashes/{id}/users] Usuario inexistente → 404 — esperado 404,
 OK   [POST /api/cashes/{id}/users] Caja inexistente → 404 — esperado 404, obtenido 404
 OK   [POST /api/cashes/{id}/users] userId nulo → 400/404 — esperado 400|404, obtenido 400
 OK   [POST /api/cashes/{id}/users] Caja inactiva → 400 — esperado 400, obtenido 400
-OK   [POST /api/cashes/{id}/users] Concurrencia: 5 asignaciones simultáneas → exactamente 2 éxitos y 3 × 409 — esperado OK, obtenido OK · 200,200,409,409,409
+OK   [POST /api/cashes/{id}/users] Concurrencia: 5 asignaciones simultáneas → exactamente 2 éxitos y 3 × 409 — esperado OK, obtenido OK · 409,409,200,200,409
 OK   [POST /api/cashes/{id}/users] Concurrencia: BD con 2 asignaciones — esperado OK, obtenido OK
 OK   [DELETE /api/cashes/{id}/users/{userId}] Desasignar cajero → 200 — esperado 200, obtenido 200
 OK   [DELETE /api/cashes/{id}/users/{userId}] Desasignar cajero no asignado → 404 — esperado 404, obtenido 404
@@ -676,11 +680,11 @@ OK   [DELETE /api/cashes/{id}] Persistencia: isdeleted=1 y asignaciones liberada
 OK   [DELETE /api/cashes/{id}] Eliminar inexistente → 404 — esperado 404, obtenido 404
 OK   [POST /api/cashes/{id}/open] Abrir caja eliminada → 400 — esperado 400|404, obtenido 400
 OK   [POST /api/turns] Gestor crea turno AC → 201 — esperado 201, obtenido 201
-OK   [POST /api/turns] Código del turno: 2 letras del tipo + 4 dígitos (AC####) — esperado OK, obtenido OK · AC0012
+OK   [POST /api/turns] Código del turno: 2 letras del tipo + 4 dígitos (AC####) — esperado OK, obtenido OK · AC0009
 OK   [POST /api/turns] Turno nuevo en estado PEN asignado por el gestor — esperado OK, obtenido OK
 OK   [POST /api/turns] Admin crea turno PS → 201 — esperado 201, obtenido 201
-OK   [POST /api/turns] Código PS#### — esperado OK, obtenido OK · PS0006
-OK   [POST /api/turns] Secuencia: el siguiente AC incrementa en 1 — esperado OK, obtenido OK · AC0012 → AC0013
+OK   [POST /api/turns] Código PS#### — esperado OK, obtenido OK · PS0003
+OK   [POST /api/turns] Secuencia: el siguiente AC incrementa en 1 — esperado OK, obtenido OK · AC0009 → AC0010
 OK   [POST /api/turns] Turno tipo CS → 201 con prefijo CS — esperado 201, obtenido 201
 OK   [POST /api/turns] Prefijo CS — esperado OK, obtenido OK · CS0002
 OK   [POST /api/turns] Turno tipo CC → 201 con prefijo CC — esperado 201, obtenido 201
@@ -698,7 +702,7 @@ OK   [POST /api/turns] Caja inexistente → 404 — esperado 404, obtenido 404
 OK   [POST /api/turns] Caja sin cajeros asignados → 400 — esperado 400, obtenido 400
 OK   [POST /api/turns] Caja inactiva → 400 — esperado 400, obtenido 400
 OK   [POST /api/turns] Concurrencia: 20 turnos simultáneos → 20 creados con códigos únicos — esperado OK, obtenido OK · creados=20; únicos=20; estados=201
-OK   [POST /api/turns] Concurrencia: códigos consecutivos sin huecos — esperado OK, obtenido OK · CA0004..CA0021
+OK   [POST /api/turns] Concurrencia: códigos consecutivos sin huecos — esperado OK, obtenido OK · CA0005..CA0017
 OK   [POST /api/turns] Integridad BD: ningún código repetido en el mismo día — esperado OK, obtenido OK
 OK   [GET /api/turns] Gestor lista sus turnos (onlyMine) → 200 — esperado 200, obtenido 200
 OK   [GET /api/turns] onlyMine: solo turnos asignados por el gestor — esperado OK, obtenido OK
@@ -802,7 +806,7 @@ OK   [GET /api/clients/{id}] Eliminado → 404 — esperado 404, obtenido 404
 OK   [DELETE /api/clients/{id}] Persistencia: isdeleted=1 — esperado OK, obtenido OK
 OK   [POST /api/clients] Re-registrar identificación de cliente eliminado → 400 (registro único) — esperado 400, obtenido 400
 OK   [DELETE /api/clients/{id}] Eliminar de nuevo → 404 — esperado 404, obtenido 404
-OK   [POST /api/clients] Concurrencia: 8 registros simultáneos con la misma identificación → 1 creado, resto 400/409, sin 5xx — esperado OK, obtenido OK · 201,409,409,409,409,409,409,409
+OK   [POST /api/clients] Concurrencia: 8 registros simultáneos con la misma identificación → 1 creado, resto 400/409, sin 5xx — esperado OK, obtenido OK · 409,201,409,409,409,409,409,409
 OK   [POST /api/clients] Concurrencia: un solo cliente en BD — esperado OK, obtenido OK
 OK   [POST /api/clients/bulk] CSV (;) con encabezados en español, válidos e inválidos → 200 — esperado 200, obtenido 200
 OK   [POST /api/clients/bulk] Resultado: 5 filas, 2 creadas, 3 errores (formato, duplicado en archivo, ya registrado) — esperado OK, obtenido OK · {"totalRows":5,"created":2,"errors":[{"row":4,"message":"La identificación debe contener solo números, entre 10 y 13 dígitos. El correo no tiene un formato válido. El teléfono debe contener solo números, iniciar con 09 y tener entre 10 y 13 dígitos. La dirección debe tener entre 20 y 100 caracteres. La referencia de la dirección debe tener entre 20 y 100 caracteres."},{"row":5,"message":"Ya existe un cliente registrado con esa identificación."},{"row":6,"message":"Ya existe un cliente registrado con esa identificación."}]}
@@ -821,7 +825,7 @@ OK   [POST /api/contracts] Turno no en atención por el cajero → 400 — esper
 OK   [POST /api/contracts] Turno inexistente → 404 — esperado 404, obtenido 404
 OK   [POST /api/contracts] Otro cajero (sin la caja) usa el turno → 409 — esperado 409, obtenido 409
 OK   [POST /api/contracts] Cuerpo vacío → 404/400 — esperado 400|404, obtenido 404
-OK   [POST /api/contracts] Integridad transaccional: operaciones rechazadas no dejan contratos ni atenciones — esperado OK, obtenido OK · 7|31 → 7|31
+OK   [POST /api/contracts] Integridad transaccional: operaciones rechazadas no dejan contratos ni atenciones — esperado OK, obtenido OK · 3|19 → 3|19
 OK   [POST /api/contracts] Contratar servicio → 201 (VIG) — esperado 201, obtenido 201
 OK   [POST /api/contracts] Contrato VIG con fecha fin = inicio + 12 meses — esperado OK, obtenido OK
 OK   [POST /api/contracts] Atención CS registrada en la misma transacción — esperado OK, obtenido OK
@@ -836,11 +840,11 @@ OK   [POST /api/contracts/{id}/change-service] Servicio inactivo → 400 — esp
 OK   [POST /api/contracts/{id}/change-service] Servicio inexistente → 404 — esperado 404, obtenido 404
 OK   [POST /api/contracts/{id}/change-service] Contrato inexistente → 404 — esperado 404, obtenido 404
 OK   [POST /api/contracts/{id}/change-service] Sin turno en atención → 400 — esperado 400, obtenido 400
-OK   [POST /api/contracts/{id}/change-service] Concurrencia: 3 cambios simultáneos del mismo contrato → 1 éxito, resto 400/409, sin 5xx — esperado OK, obtenido OK · 200,400,400
+OK   [POST /api/contracts/{id}/change-service] Concurrencia: 3 cambios simultáneos del mismo contrato → 1 éxito, resto 400/409, sin 5xx — esperado OK, obtenido OK · 400,200,400
 OK   [POST /api/contracts/{id}/change-service] Concurrencia: un solo contrato REN derivado — esperado OK, obtenido OK
 OK   [POST /api/contracts/{id}/change-service] Contrato original queda SUS — esperado OK, obtenido OK
 OK   [POST /api/contracts/{id}/change-service] Nuevo contrato REN, mismo cliente y forma de pago, servicio nuevo, previousContractId — esperado OK, obtenido OK
-OK   [POST /api/contracts/{id}/change-service] La fecha fin del contrato se mantiene — esperado OK, obtenido OK · 2027-12-04T04:59:06.6526684 vs 2027-12-04T04:59:06.6526684
+OK   [POST /api/contracts/{id}/change-service] La fecha fin del contrato se mantiene — esperado OK, obtenido OK · 2027-12-11T18:38:03.3677764 vs 2027-12-11T18:38:03.3677764
 OK   [POST /api/contracts/{id}/change-service] Persistencia BD: enddate idéntico entre SUS y REN — esperado OK, obtenido OK
 OK   [POST /api/contracts/{id}/change-service] Atención CC registrada — esperado OK, obtenido OK
 OK   [POST /api/contracts/{id}/change-service] Cambiar un contrato SUS → 400 — esperado 400, obtenido 400
@@ -888,7 +892,7 @@ OK   [GET /api/attentions/{id}] Inexistente → 404 — esperado 404, obtenido 4
 OK   [POST /api/contracts/{id}/cancel] Otro cajero → 409 — esperado 409, obtenido 409
 OK   [POST /api/contracts/{id}/cancel] Contrato inexistente → 404 — esperado 404, obtenido 404
 OK   [POST /api/contracts/{id}/cancel] Cancelar contrato (motivo de 1000 caracteres, se recorta) → 200 — esperado 200, obtenido 200
-OK   [POST /api/contracts/{id}/cancel] Estado CAN y fecha fin actualizada a la fecha de cancelación — esperado OK, obtenido OK · 2026-12-04T04:59:08.7355165
+OK   [POST /api/contracts/{id}/cancel] Estado CAN y fecha fin actualizada a la fecha de cancelación — esperado OK, obtenido OK · 2026-12-11T18:38:05.0899158
 OK   [POST /api/contracts/{id}/cancel] Atención CA registrada (detalle ≤ 500) — esperado OK, obtenido OK
 OK   [POST /api/contracts/{id}/cancel] Cancelar contrato ya cancelado → 400 — esperado 400, obtenido 400
 OK   [POST /api/payments] Pago sobre contrato cancelado → 400 — esperado 400, obtenido 400
@@ -922,12 +926,12 @@ OK   [POST /api/turns/{id}/cancel] Cajero sin la caja abierta anula turno → 40
 OK   [POST /api/turns/{id}/cancel] Gestor anula turno PEN → 200 — esperado 200, obtenido 200
 OK   [POST /api/turns/{id}/cancel] Admin anula turno PEN → 200 — esperado 200, obtenido 200
 OK   [POST /api/turns/{id}/cancel] Anular inexistente → 404 — esperado 404, obtenido 404
-OK   [POST /api/turns/{id}/call] Concurrencia: 5 llamadas simultáneas → 1 turno EAT, resto 400 — esperado OK, obtenido OK · 200,400,400,400,400
+OK   [POST /api/turns/{id}/call] Concurrencia: 5 llamadas simultáneas → 1 turno EAT, resto 400 — esperado OK, obtenido OK · 400,200,400,400,400
 OK   [POST /api/turns/{id}/call] Cajero 2 (asignado a la misma caja) intenta llamar mientras cajero 1 la opera → 409 — esperado 409, obtenido 409
 OK   [POST /api/payments] Cajero 2 intenta registrar pago en la caja ocupada → 409 — esperado 409, obtenido 409
 OK   [POST /api/turns/{id}/cancel] Gestor intenta anular un turno EN ATENCIÓN por un cajero → 400 — esperado 400, obtenido 400
 OK   [POST /api/turns/{id}/finish] Cajero 1 finaliza su turno → 200 — esperado 200, obtenido 200
-OK   [POST /api/cashes/{id}/open] Concurrencia: 8 aperturas simultáneas de 2 cajeros → un único dueño; el otro recibe 409 — esperado OK, obtenido OK · dueños=31; 409,200,409,200,409,200,409,200
+OK   [POST /api/cashes/{id}/open] Concurrencia: 8 aperturas simultáneas de 2 cajeros → un único dueño; el otro recibe 409 — esperado OK, obtenido OK · dueños=18; 409,200,409,200,409,200,409,200
 OK   [POST /api/cashes/{id}/open] BD: una sola sesión abierta para la caja — esperado OK, obtenido OK
 OK   [GET /api/menu] Menú del Administrador → 200 — esperado 200, obtenido 200
 OK   [GET /api/menu] Menú del Administrador = filas de rolmenu en BD (6 opciones, mismo orden) — esperado OK, obtenido OK · /home,/dashboard,/admin/users,/admin/cashes,/admin/services,/admin/catalogs
@@ -943,7 +947,7 @@ OK   [GET /api/home/summary] Bienvenida gestor → 200 — esperado 200, obtenid
 OK   [GET /api/home/summary] Bienvenida admin → 200 — esperado 200, obtenido 200
 OK   [GET /api/home/summary] Cajero: turnos atendidos hoy por él = BD — esperado OK, obtenido OK · api=2 bd=2
 OK   [GET /api/home/summary] Gestor: turnos asignados por él y atendidos hoy = BD — esperado OK, obtenido OK · api=2 bd=2
-OK   [GET /api/home/summary] Admin: total de turnos atendidos hoy = BD — esperado OK, obtenido OK · api=6 bd=6
+OK   [GET /api/home/summary] Admin: total de turnos atendidos hoy = BD — esperado OK, obtenido OK · api=4 bd=4
 OK   [GET /api/home/summary] Bienvenida incluye los datos del usuario — esperado OK, obtenido OK
 OK   [GET /api/home/summary] Gestor: muestra sus usuarios pendientes de aprobación — esperado OK, obtenido OK
 OK   [GET /api/home/summary] Cajero: no recibe pendientes; recibe sus cajas — esperado OK, obtenido OK
@@ -952,14 +956,14 @@ OK   [GET /api/dashboard/users] Bloqueados = BD — esperado OK, obtenido OK · 
 OK   [GET /api/dashboard/users] Pendientes = BD — esperado OK, obtenido OK · api=4
 OK   [GET /api/dashboard/users] Inactivos = BD — esperado OK, obtenido OK · api=2
 OK   [GET /api/dashboard/users] Eliminados = BD — esperado OK, obtenido OK · api=6
-OK   [GET /api/dashboard/users] Total = BD (no eliminados) — esperado OK, obtenido OK · api=65
+OK   [GET /api/dashboard/users] Total = BD (no eliminados) — esperado OK, obtenido OK · api=52
 OK   [GET /api/dashboard/users] Sesión activa + sin sesión = activos — esperado OK, obtenido OK
 OK   [GET /api/dashboard/operations] Indicadores de operación con filtro de fechas → 200 — esperado 200, obtenido 200
 OK   [GET /api/dashboard/operations] Caja A: turnos creados = BD (sin eliminados) — esperado OK, obtenido OK · api=28
 OK   [GET /api/dashboard/operations] Cajero 1: pagos e importe = BD (excluye anulados) — esperado OK, obtenido OK · api=6/15.26
-OK   [GET /api/dashboard/operations] Cajas eliminadas no aparecen en el dashboard — esperado OK, obtenido OK · api=19 bd=19
-OK   [GET /api/dashboard/operations] Cajeros eliminados no aparecen en el dashboard — esperado OK, obtenido OK · api=51
-OK   [GET /api/dashboard/operations] Importe total de pagos = BD sin anulados — esperado OK, obtenido OK · api=45.42 bd=45.42
+OK   [GET /api/dashboard/operations] Cajas eliminadas no aparecen en el dashboard — esperado OK, obtenido OK · api=16 bd=16
+OK   [GET /api/dashboard/operations] Cajeros eliminados no aparecen en el dashboard — esperado OK, obtenido OK · api=42
+OK   [GET /api/dashboard/operations] Importe total de pagos = BD sin anulados — esperado OK, obtenido OK · api=25.52 bd=25.52
 OK   [GET /api/dashboard/operations] Gestor 1: turnos asignados = BD (sin eliminados) — esperado OK, obtenido OK
 OK   [GET /api/dashboard/operations] Gestor 1: usuarios creados = BD (incluye rechazados) — esperado OK, obtenido OK · api=7
 OK   [GET /api/dashboard/operations] Rango futuro sin datos → 200 con ceros — esperado 200, obtenido 200
@@ -967,7 +971,7 @@ OK   [GET /api/dashboard/operations] Rango sin datos: todos los contadores de tu
 OK   [GET /api/dashboard/operations] Sin filtros (últimos 30 días) → 200 — esperado 200, obtenido 200
 OK   [GET /api/dashboard/operations] Desde > hasta → 400 — esperado 400, obtenido 400
 OK   [GET /api/dashboard/operations] Fecha con formato inválido → 400 — esperado 400, obtenido 400
-OK   [GET /api/dashboard/operations] Solo "hasta" (2026-12-04) → 200 — esperado 200, obtenido 200
+OK   [GET /api/dashboard/operations] Solo "hasta" (2026-12-11) → 200 — esperado 200, obtenido 200
 OK   [BD] Ninguna caja con más de 2 cajeros asignados — esperado OK, obtenido OK
 OK   [BD] Solo cajeros en usercash — esperado OK, obtenido OK
 OK   [BD] Ninguna caja con más de una sesión abierta — esperado OK, obtenido OK
@@ -995,5 +999,5 @@ OK   [GET /api/auth/me] Tras reiniciar: un JWT revocado sigue revocado → 401 �
 OK   [Global] Ninguna respuesta 5xx en toda la batería (0) — esperado OK, obtenido OK · []
 
 ================ RESUMEN ================
-Verificaciones: 994 · OK: 994 · FALLAS: 0
+Verificaciones: 998 · OK: 998 · FALLAS: 0
 Endpoints Swagger: 85 · cubiertos: 85

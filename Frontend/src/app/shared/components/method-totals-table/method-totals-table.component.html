@@ -1,0 +1,10 @@
+<table class="table table-sm data-table mb-0">
+  <caption class="visually-hidden">Cobros de la sesión por forma de pago</caption>
+  <thead><tr><th scope="col">Forma de pago</th><th scope="col" class="text-end">Cobros</th><th scope="col" class="text-end">Importe</th></tr></thead>
+  <tbody>
+    @for (m of rows; track m.methodPaymentId) {
+      <tr><td>{{ m.description }}</td><td class="text-end">{{ m.count }}</td><td class="text-end money">{{ m.amount | currency: 'USD' }}</td></tr>
+    } @empty { <tr class="empty-row"><td colspan="3">Sin cobros en esta sesión.</td></tr> }
+  </tbody>
+  <tfoot><tr><th scope="row">{{ totalLabel }}</th><td class="text-end">{{ count }}</td><td class="text-end money fw-semibold">{{ total | currency: 'USD' }}</td></tr></tfoot>
+</table>

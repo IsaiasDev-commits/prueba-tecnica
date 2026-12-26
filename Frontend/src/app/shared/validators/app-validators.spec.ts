@@ -1,5 +1,5 @@
-import { FormControl, FormGroup } from '@angular/forms';
-import { AppValidators } from './app-validators';
+import { FormControl, FormGroup, Validators } from '@angular/forms';
+import { AppValidators, ERROR_MESSAGES } from './app-validators';
 
 const valid = (validator: (c: FormControl) => unknown, value: string) => validator(new FormControl(value)) === null;
 
@@ -51,5 +51,19 @@ describe('AppValidators (espejo de reglas del backend)', () => {
     const group = new FormGroup({ a: new FormControl('Clave2025'), b: new FormControl('Clave2026', AppValidators.matches('a')) });
     group.controls.b.updateValueAndValidity();
     expect(group.controls.b.errors).toEqual({ matches: true });
+  });
+});
+
+describe('ERROR_MESSAGES', () => {
+  const message = (control: FormControl) => Object.entries(control.errors ?? {}).map(([k, v]) => ERROR_MESSAGES[k](v));
+
+  it('usa los datos que adjuntan los validadores de Angular', () => {
+    expect(message(new FormControl('abc', Validators.minLength(8)))).toEqual(['Debe tener al menos 8 caracteres.']);
+    expect(message(new FormControl('x'.repeat(51), Validators.maxLength(50)))).toEqual(['No puede superar 50 caracteres.']);
+    expect(message(new FormControl(0, Validators.min(1)))).toEqual(['El valor mínimo es 1.']);
+  });
+
+  it('el error de servidor muestra el texto de la API', () => {
+    expect(ERROR_MESSAGES['server']('La identificación ya existe.')).toBe('La identificación ya existe.');
   });
 });

@@ -1,0 +1,31 @@
+Prueba de respaldo y restauración (2026-12-25, stack icash-e2e, SQL Server 2022 CU28 GDR1 Developer, recuperación FULL)
+
+$ scripts/db/backup.sh full
+OK full → backups/InternetCash_full_20261225T154038Z.bak (7000064 bytes, 3 s, verificado)
+crear respaldoa2 → 201
+$ scripts/db/backup.sh log
+OK log → backups/InternetCash_log_20261225T154042Z.trn (307200 bytes, 3 s, verificado)
+crear respaldob2 → 201
+antes: respaldoa2,respaldob2
+$ scripts/db/restore.sh backups/..._full_....bak          (sin --yes)
+La restauración reemplaza la base actual. Repita el comando con --yes como primer argumento para confirmar.
+$ scripts/db/restore.sh --yes backups/..._full_....bak backups/..._log_....trn
+OK restaurado InternetCash_full_20261225T154038Z.bak (NORECOVERY)
+OK restaurado InternetCash_log_20261225T154042Z.trn (RECOVERY)
+OK DBCC CHECKDB sin errores
+API iniciada de nuevo (icash-e2e-api-1).
+real 0m10.890s
+después: respaldoa2                  ← punto en el tiempo del respaldo del registro: A existe, B no
+GET /health → 200; crear respaldoc2 → 201 (la API opera con la base restaurada)
+
+Respaldo alterado (1 byte cambiado, .sha256 original):
+tampered.bak: FAILED
+SHA-256 no coincide: tampered.bak            exit=4 (no se toca la base)
+
+Base en recuperación SIMPLE:
+$ scripts/db/backup.sh log
+La base InternetCash está en recuperación SIMPLE: no admite respaldos del registro. Use full/diff o cambie a FULL (DB_RECOVERY_MODEL).   exit=3
+
+dbinit (scripts/db/create-app-login.sql) ejecutado dos veces sobre una base de prueba:
+pasada 1 exit=0, pasada 2 exit=0 (con otra contraseña: la rota)
+login dbinit_test con la contraseña nueva → DB_NAME=DbInitTest, db_owner=1, sysadmin=0, recuperación FULL
