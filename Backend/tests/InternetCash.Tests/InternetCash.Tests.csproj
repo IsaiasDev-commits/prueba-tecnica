@@ -9,7 +9,7 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.15" />
     <PackageReference Include="NetArchTest.Rules" Version="1.3.2" />
     <!-- Solo pruebas: lee los PDF generados (comprobantes) para verificar su estructura y su texto. -->
-    <PackageReference Include="PdfPig" Version="0.1.11" />
+    <PackageReference Include="PdfPig" Version="0.1.16" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\InternetCash.Infrastructure\InternetCash.Infrastructure.csproj" />
