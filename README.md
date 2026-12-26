@@ -98,7 +98,7 @@ secretos obligatorios, logins de base de datos separados, proxy TLS y respaldos.
 | [`docs/TECHNICAL_DEFENSE.md`](docs/TECHNICAL_DEFENSE.md) | Cada decisión explicada con enlaces verificados al código: recorrido Angular → SQL Server, POO y SOLID, concurrencia, preguntas de entrevista |
 | [`docs/REFACTOR_REPORT.md`](docs/REFACTOR_REPORT.md) | Informe final: criterios de aceptación con su evidencia, estado de cada hallazgo y limitaciones |
 | [`docs/REFACTOR_PLAN.md`](docs/REFACTOR_PLAN.md) | Auditoría inicial, plan por fases y registro de avance con evidencia |
-| [`CLAUDE.md`](CLAUDE.md) | Guía para trabajar en el repositorio con asistentes de código |
+
 
 `FINAL_REPORT.md`, `AUDIT_REPORT.md` y `PLAN.md` son los informes de la versión 1 y se conservan sin cambios.
 
