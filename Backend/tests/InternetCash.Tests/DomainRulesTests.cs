@@ -1,4 +1,5 @@
 using InternetCash.Domain.Rules;
+using InternetCash.Domain.ValueObjects;
 
 namespace InternetCash.Tests;
 
@@ -65,13 +66,13 @@ public class DomainRulesTests
     [InlineData("AC001", false)]
     [InlineData("AC00011", false)]
     public void Turn_description_rules(string description, bool valid) =>
-        Assert.Equal(valid, TurnRules.IsValidDescription(description));
+        Assert.Equal(valid, TurnCode.TryParse(description, out _));
 
     [Fact]
     public void Turn_description_is_built_from_attention_type()
     {
-        Assert.Equal("AC0001", TurnRules.BuildDescription("AC", 1));
-        Assert.Equal("PS0123", TurnRules.BuildDescription("PS", 123));
-        Assert.Throws<ArgumentOutOfRangeException>(() => TurnRules.BuildDescription("PS", 10000));
+        Assert.Equal("AC0001", TurnCode.Create("AC", 1).ToString());
+        Assert.Equal("PS0123", TurnCode.Create("PS", 123).ToString());
+        Assert.Throws<ArgumentOutOfRangeException>(() => TurnCode.Create("PS", 10000));
     }
 }

@@ -1,11 +1,14 @@
 using System.Text.RegularExpressions;
 using InternetCash.Api.Infrastructure;
-using InternetCash.Application.Dtos;
+using InternetCash.Application.Dtos.Auth;
+using InternetCash.Application.Dtos.Catalogs;
+using InternetCash.Application.Dtos.Turns;
+using InternetCash.Application.Dtos.Users;
 using InternetCash.Application.Services;
 using InternetCash.Domain;
 using InternetCash.Domain.Entities;
 using InternetCash.Domain.Exceptions;
-using InternetCash.Infrastructure.Services;
+using InternetCash.Infrastructure.Services.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.FileProviders;
@@ -17,7 +20,7 @@ namespace InternetCash.Tests;
 /// <summary>Pruebas de regresión de los hallazgos de la auditoría final.</summary>
 public class AuditRegressionTests
 {
-    private static UserAppService Users(TestContext t) => new(t.Db, t.Current, t.Hasher, t.Reader, t.Clock, t.Sessions);
+    private static UserAppService Users(TestContext t) => new(t.Db, t.Current, t.Hasher, t.Clock, t.Sessions);
 
     private static AuthAppService Auth(TestContext t, Microsoft.EntityFrameworkCore.DbContext? db = null)
     {
@@ -32,14 +35,14 @@ public class AuditRegressionTests
     {
         var login = await Auth(t).LoginAsync(new LoginRequest(t.Cashier.Username, TestContext.Password), null);
         var sessionId = (await t.Db.UserSessions.SingleAsync(s => s.UserId == t.Cashier.UserId && s.Active)).SessionId;
-        Assert.NotNull(login.Token);
+        Assert.NotNull(login.Response.Token);
 
         var cash = new Cash { CashDescription = "Caja Auditoría", Active = true };
         t.Db.Cashes.Add(cash);
         t.Db.UserCashes.Add(new UserCash { Cash = cash, UserId = t.Cashier.UserId, AssignedBy = t.Manager.UserId });
         await t.Db.SaveChangesAsync();
 
-        var cashes = new CashAppService(t.Db, t.Current, t.Sp, t.Clock);
+        var cashes = new CashAppService(t.Db, t.Current, t.Sp, t.Clock, new CashSessionAppService(t.Db, t.Current, t.Clock));
         var turns = new TurnAppService(t.Db, t.Current, t.Sp, t.Guard, t.Clock);
         t.Act(t.Manager, Roles.Manager);
         var turn = await turns.CreateAsync(new CreateTurnRequest(cash.CashId, "AC"));
@@ -86,7 +89,7 @@ public class AuditRegressionTests
             new UpdateUserRequest(t.Manager.Username, t.Manager.FullName, t.Manager.Email, Roles.ManagerId, "OtraClave2026"));
 
         Assert.False(await Auth(t).ValidateSessionAsync(sessionId, t.Manager.UserId));
-        Assert.NotNull(login.Token);
+        Assert.NotNull(login.Response.Token);
     }
 
     [Fact]
@@ -214,7 +217,9 @@ public class AuditRegressionTests
     private static IConfiguration Config(string jwt, string admin, string conn) =>
         new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["Jwt:Key"] = jwt, ["Seed:AdminPassword"] = admin, ["ConnectionStrings:Default"] = conn
+            ["Jwt:Key"] = jwt,
+            ["Seed:AdminPassword"] = admin,
+            ["ConnectionStrings:Default"] = conn
         }).Build();
 
     [Fact]

@@ -1,0 +1,79 @@
+Newman 6, colección completa, API de la rama tras c928be4 (Development, base nueva, Mailpit), 2026-12-12
+Entorno de prueba: RateLimits__Login__PermitLimit=1000 (la colección hace más de 10 logins/min desde una IP).
+
+┌─────────────────────────┬───────────────────┬──────────────────┐
+│                         │          executed │           failed │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              iterations │                 1 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│                requests │               183 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│            test-scripts │               183 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│      prerequest-scripts │               191 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              assertions │               257 │                0 │
+├─────────────────────────┴───────────────────┴──────────────────┤
+│ total run duration: 29.6s                                      │
+├────────────────────────────────────────────────────────────────┤
+│ total data received: 68.22kB (approx)                          │
+├────────────────────────────────────────────────────────────────┤
+│ average response time: 35ms [min: 3ms, max: 448ms, s.d.: 54ms] │
+└────────────────────────────────────────────────────────────────┘
+
+Peticiones de carga masiva y estado:
+└ Carga masiva usuarios (CSV)
+  POST http://127.0.0.1:5098/api/users/bulk (node:27880) [DEP0044] DeprecationWarning: The `util.isArray` API is deprecated. Please use `Array.isArray()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[202 Accepted, 584B, 73ms]
+  √  HTTP 202 (encolada) o 200 (archivo ya cargado)
+└ Estado de la carga de usuarios (CSV)
+  GET http://127.0.0.1:5098/api/imports/cf553ae4-318c-462c-807a-3ba59cfa423d [200 OK, 570B, 12ms]
+  √  HTTP 200
+  √  terminada
+  √  filas procesadas
+└ Carga masiva usuarios (XLSX)
+  POST http://127.0.0.1:5098/api/users/bulk [202 Accepted, 586B, 179ms]
+  √  HTTP 202 (encolada) o 200 (archivo ya cargado)
+  √  devuelve el trabajo
+
+└ Estado de la carga de usuarios (XLSX)
+  GET http://127.0.0.1:5098/api/imports/873ad3a2-e7cf-43a8-86dc-b77ad3ca5aa4 [200 OK, 572B, 5ms]
+  √  HTTP 200
+  √  terminada
+  √  filas procesadas
+└ Carga masiva clientes (CSV)
+  POST http://127.0.0.1:5098/api/clients/bulk [202 Accepted, 590B, 20ms]
+  √  HTTP 202 (encolada) o 200 (archivo ya cargado)
+  √  devuelve el trabajo
+
+└ Estado de la carga de clientes (CSV)
+  GET http://127.0.0.1:5098/api/imports/bd60b2a6-3b2e-4313-956d-0ed092c708bf [200 OK, 576B, 5ms]
+  √  HTTP 200
+  √  terminada
+  √  filas procesadas
+└ Carga masiva clientes (XLSX)
+  POST http://127.0.0.1:5098/api/clients/bulk [202 Accepted, 593B, 15ms]
+  √  HTTP 202 (encolada) o 200 (archivo ya cargado)
+  √  devuelve el trabajo
+
+└ Estado de la carga de clientes (XLSX)
+  GET http://127.0.0.1:5098/api/imports/1ed3e054-1442-4b94-bdee-86bbd6af044d [200 OK, 579B, 4ms]
+  √  HTTP 200
+  √  terminada
+  √  filas procesadas
+└ Errores de la última carga de clientes (CSV)
+  GET http://127.0.0.1:5098/api/imports/1ed3e054-1442-4b94-bdee-86bbd6af044d/errors.csv [200 OK, 298B, 23ms]
+  √  HTTP 200
+  √  CSV
+  √  cabecera fila;error
+└ Carga masiva de usuarios sin archivo → 400 (antes 500)
+  POST http://127.0.0.1:5098/api/users/bulk [400 Bad Request, 648B, 4ms]
+  √  HTTP 400
+  √  Error de campo file
+
+└ Carga masiva de clientes sin archivo → 400 (antes 500)
+  POST http://127.0.0.1:5098/api/clients/bulk [400 Bad Request, 650B, 21ms]
+  √  HTTP 400
+
+└ Servicio con precio 0.001 (se guardaría 0.00) → 400

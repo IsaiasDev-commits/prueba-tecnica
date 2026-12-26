@@ -1,0 +1,20 @@
+OK   la ficha del cliente muestra su historial — 4 hechos
+OK   el historial incluye el pago, el contrato, la atención y el alta — Atención al cliente16/12/26, 1:53 p. m.  | Pago N.º 301003 del contrato N.º 201003$ | Contrato N.º 20100316/12/26, 1:53 p. m.  | Cliente registrado16/12/26, 1:53 p. m. ·
+     descarga: comprobante-301003.pdf
+OK   descarga el comprobante desde el historial — comprobante-301003.pdf, 2432 bytes
+OK   el resumen diario muestra los ingresos del día — Ingresos del día$60,003 pagosEfectivo$60,003 pagosAnulados$0,000 pagos (no suman)
+OK   arqueos: la sesión cerrada con faltante figura con su diferencia — 16/12/26, 1:53 p. m. Cierre 1:53 p. m.Caja 1Usuario cajeroperf1cajeroperf1$20,00$40,00$39,50 Faltante $0,50 Con diferenciaVer
+OK   arqueos: el detalle muestra la observación del cajero
+     descarga: pagos-20261210-20261216.xlsx
+OK   exporta los pagos a XLSX (ZIP de SpreadsheetML) — pagos-20261210-20261216.xlsx, 159442 bytes
+     descarga: turnos-20261210-20261216.csv
+OK   exporta los turnos a CSV con encabezado y filas — turnos-20261210-20261216.csv, 2208 turnos
+OK   rechaza en la interfaz un rango mayor que 93 días
+OK   auditoría: el filtro de acciones viene de la API — 19 acciones
+OK   auditoría: las emisiones del comprobante del recorrido están registradas — 8 filas
+OK   auditoría: el detalle muestra los datos registrados
+OK   auditoría: sigue la entidad (alta del pago y comprobantes) — 3 filas
+OK   auditoría: las exportaciones del gestor están registradas — 13 filas
+OK   sin errores de JavaScript ni respuestas de error
+
+15/15 comprobaciones correctas

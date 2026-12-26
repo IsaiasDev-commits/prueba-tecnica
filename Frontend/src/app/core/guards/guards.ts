@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, CanMatchFn, Route, Router } from '@angular/router';
 import { RoleName } from '../models/models';
-import { AuthService } from '../services/core.services';
+import { AuthService } from '../services/auth.service';
 
 /** Exige sesión iniciada. */
 export const authGuard: CanActivateFn = (_route, state) => {

@@ -1,0 +1,86 @@
+GET api/attention-types                                 ADMINISTRADOR, GESTOR, CAJERO
+POST api/attention-types                                ADMINISTRADOR
+DELETE api/attention-types/{id}                         ADMINISTRADOR
+GET api/attention-types/{id}                            ADMINISTRADOR, GESTOR, CAJERO
+PUT api/attention-types/{id}                            ADMINISTRADOR
+GET api/attentions                                      CAJERO, ADMINISTRADOR
+POST api/attentions                                     CAJERO
+DELETE api/attentions/{id:int}                          ADMINISTRADOR
+GET api/attentions/{id:int}                             CAJERO, ADMINISTRADOR
+POST api/auth/forgot-password                           anónimo
+POST api/auth/login                                     anónimo
+POST api/auth/logout                                    ADMINISTRADOR, GESTOR, CAJERO
+GET api/auth/me                                         ADMINISTRADOR, GESTOR, CAJERO
+POST api/auth/reset-password                            anónimo
+GET api/cashes                                          ADMINISTRADOR, GESTOR
+POST api/cashes                                         ADMINISTRADOR, GESTOR
+DELETE api/cashes/{id:int}                              ADMINISTRADOR, GESTOR
+GET api/cashes/{id:int}                                 ADMINISTRADOR, GESTOR
+PUT api/cashes/{id:int}                                 ADMINISTRADOR, GESTOR
+POST api/cashes/{id:int}/close                          CAJERO
+POST api/cashes/{id:int}/open                           CAJERO
+POST api/cashes/{id:int}/users                          ADMINISTRADOR, GESTOR
+DELETE api/cashes/{id:int}/users/{userId:int}           ADMINISTRADOR, GESTOR
+GET api/cashes/mine                                     CAJERO
+GET api/cashes/session                                  CAJERO
+GET api/catalogs/attention-statuses                     ADMINISTRADOR, GESTOR, CAJERO
+GET api/catalogs/contract-statuses                      ADMINISTRADOR, GESTOR, CAJERO
+GET api/catalogs/roles                                  ADMINISTRADOR, GESTOR, CAJERO
+GET api/catalogs/user-statuses                          ADMINISTRADOR, GESTOR, CAJERO
+GET api/clients                                         CAJERO, ADMINISTRADOR
+POST api/clients                                        CAJERO
+DELETE api/clients/{id:int}                             CAJERO
+GET api/clients/{id:int}                                CAJERO, ADMINISTRADOR
+PUT api/clients/{id:int}                                CAJERO
+PATCH api/clients/{id:int}/status                       CAJERO
+POST api/clients/bulk                                   CAJERO
+GET api/clients/by-identification/{identification}      CAJERO
+GET api/contracts                                       CAJERO, ADMINISTRADOR
+POST api/contracts                                      CAJERO
+DELETE api/contracts/{id:int}                           ADMINISTRADOR
+GET api/contracts/{id:int}                              CAJERO, ADMINISTRADOR
+POST api/contracts/{id:int}/cancel                      CAJERO
+POST api/contracts/{id:int}/change-payment-method       CAJERO
+POST api/contracts/{id:int}/change-service              CAJERO
+GET api/dashboard/operations                            ADMINISTRADOR
+GET api/dashboard/users                                 ADMINISTRADOR
+GET api/home/summary                                    ADMINISTRADOR, GESTOR, CAJERO
+GET api/menu                                            ADMINISTRADOR, GESTOR, CAJERO
+GET api/method-payments                                 ADMINISTRADOR, GESTOR, CAJERO
+POST api/method-payments                                ADMINISTRADOR
+DELETE api/method-payments/{id:int}                     ADMINISTRADOR
+GET api/method-payments/{id:int}                        ADMINISTRADOR, GESTOR, CAJERO
+PUT api/method-payments/{id:int}                        ADMINISTRADOR
+GET api/payments                                        CAJERO, ADMINISTRADOR
+POST api/payments                                       CAJERO
+DELETE api/payments/{id:int}                            ADMINISTRADOR
+GET api/payments/{id:int}                               CAJERO, ADMINISTRADOR
+GET api/services                                        ADMINISTRADOR, GESTOR, CAJERO
+POST api/services                                       ADMINISTRADOR
+DELETE api/services/{id:int}                            ADMINISTRADOR
+GET api/services/{id:int}                               ADMINISTRADOR, GESTOR, CAJERO
+PUT api/services/{id:int}                               ADMINISTRADOR
+GET api/services/{id:int}/devices                       ADMINISTRADOR, GESTOR, CAJERO
+POST api/services/{id:int}/devices                      ADMINISTRADOR
+DELETE api/services/{id:int}/devices/{deviceId:int}     ADMINISTRADOR
+PUT api/services/{id:int}/devices/{deviceId:int}        ADMINISTRADOR
+GET api/turns                                           ADMINISTRADOR, GESTOR, CAJERO
+POST api/turns                                          ADMINISTRADOR, GESTOR
+DELETE api/turns/{id:int}                               ADMINISTRADOR, GESTOR
+GET api/turns/{id:int}                                  ADMINISTRADOR, GESTOR, CAJERO
+PUT api/turns/{id:int}                                  ADMINISTRADOR, GESTOR
+POST api/turns/{id:int}/call                            CAJERO
+POST api/turns/{id:int}/cancel                          ADMINISTRADOR, GESTOR, CAJERO
+POST api/turns/{id:int}/finish                          CAJERO
+GET api/turns/queue/{cashId:int}                        CAJERO
+GET api/users                                           ADMINISTRADOR, GESTOR
+POST api/users                                          ADMINISTRADOR, GESTOR
+DELETE api/users/{id:int}                               ADMINISTRADOR
+GET api/users/{id:int}                                  ADMINISTRADOR, GESTOR
+PUT api/users/{id:int}                                  ADMINISTRADOR
+POST api/users/{id:int}/approve                         ADMINISTRADOR
+POST api/users/{id:int}/reject                          ADMINISTRADOR
+PATCH api/users/{id:int}/status                         ADMINISTRADOR
+POST api/users/bulk                                     ADMINISTRADOR, GESTOR
+GET api/users/pending                                   ADMINISTRADOR, GESTOR
+85 endpoints, 187 comprobaciones

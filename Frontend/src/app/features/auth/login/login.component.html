@@ -1,0 +1,31 @@
+<app-auth-shell>
+  <h1>Iniciar sesión</h1>
+  <p class="lead-sm">Ingrese con su usuario o correo institucional.</p>
+  @if (error) {
+    <div class="auth-alert is-error" role="alert"><app-icon name="error" [size]="16" /><span>{{ error }}</span></div>
+  }
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="mb-3">
+      <label class="form-label" for="username">Usuario o correo</label>
+      <input id="username" class="form-control" formControlName="username" maxlength="120" autocomplete="username"
+             [class.is-invalid]="invalid('username')" [attr.aria-invalid]="invalid('username')" />
+      <app-field-error [control]="form.controls.username" />
+    </div>
+    <div class="mb-2">
+      <div class="d-flex justify-content-between align-items-baseline">
+        <label class="form-label" for="password">Contraseña</label>
+        <button class="btn btn-link btn-sm p-0 text-decoration-none" type="button" (click)="showPassword = !showPassword"
+                [attr.aria-pressed]="showPassword" aria-controls="password">{{ showPassword ? 'Ocultar' : 'Mostrar' }}</button>
+      </div>
+      <input id="password" class="form-control" [type]="showPassword ? 'text' : 'password'" formControlName="password"
+             maxlength="30" autocomplete="current-password" [class.is-invalid]="invalid('password')" [attr.aria-invalid]="invalid('password')" />
+      <app-field-error [control]="form.controls.password" />
+    </div>
+    <div class="text-end mb-4">
+      <a routerLink="/auth/forgot-password" class="small">¿Olvidó su contraseña?</a>
+    </div>
+    <button type="submit" class="btn btn-primary btn-lg w-100" [disabled]="busy" [attr.aria-busy]="busy">
+      @if (busy) { <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Ingresando… } @else { Ingresar }
+    </button>
+  </form>
+</app-auth-shell>

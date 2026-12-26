@@ -1,0 +1,22 @@
+@if (confirm.state(); as s) {
+  <div class="modal d-block confirm-dialog" tabindex="-1" role="alertdialog" aria-modal="true"
+       aria-labelledby="confirm-title" aria-describedby="confirm-msg" (keydown.escape)="confirm.close(false)">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 440px">
+      <div class="modal-content">
+        <div class="modal-body d-flex gap-3">
+          <span class="confirm-icon" [ngClass]="'tone-' + s.tone"><app-icon [name]="s.tone === 'primary' ? 'info' : 'alert'" [size]="20" /></span>
+          <div>
+            <h2 id="confirm-title" class="h5 fw-semibold mb-1">{{ s.title }}</h2>
+            <p id="confirm-msg" class="text-muted-2 mb-0 small">{{ s.message }}</p>
+          </div>
+        </div>
+        <div class="modal-footer border-0 pt-0">
+          <button type="button" class="btn btn-outline-secondary" (click)="confirm.close(false)">{{ s.cancelText }}</button>
+          <button #ok type="button" class="btn" [ngClass]="s.tone === 'danger' ? 'btn-danger' : s.tone === 'warning' ? 'btn-warning' : 'btn-primary'"
+                  (click)="confirm.close(true)">{{ s.confirmText }}</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop show" style="z-index: 1055"></div>
+}

@@ -1,0 +1,12 @@
+@if (total > 0) {
+  <nav class="paginator" aria-label="Paginación">
+    <span>Mostrando {{ from }}–{{ to }} de {{ total }}</span>
+    @if (pages > 1) {
+      <div class="d-flex align-items-center gap-2">
+        <button class="btn btn-sm btn-outline-secondary" type="button" [disabled]="page <= 1" (click)="go(page - 1)">Anterior</button>
+        <span>Página {{ page }} de {{ pages }}</span>
+        <button class="btn btn-sm btn-outline-secondary" type="button" [disabled]="page >= pages" (click)="go(page + 1)">Siguiente</button>
+      </div>
+    }
+  </nav>
+}

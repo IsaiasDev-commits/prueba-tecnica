@@ -1,0 +1,12 @@
+OK   login lleva a /home
+OK   localStorage sin token ({})
+OK   document.cookie no ve la cookie de refresco ("")
+OK   cookie ic_refresh HttpOnly/Secure/SameSite=Strict/Path=/api/auth ({"httpOnly":true,"secure":true,"sameSite":"Strict","path":"/api/auth"})
+OK   tras recargar sigue en /home (http://localhost:4398/home)
+OK   la recarga renovó una sola vez (1 renovaciones)
+OK   la cookie rotó
+OK   una pestaña nueva entra con la misma sesión (http://localhost:4398/home)
+OK   recargas alternas en dos pestañas no disparan la detección de reutilización (http://localhost:4398/home | http://localhost:4398/home)
+OK   3 recargas simultáneas de las dos pestañas mantienen la sesión (Web Locks) (http://localhost:4398/home | http://localhost:4398/home)
+OK   logout borra la cookie
+OK   tras logout, /home redirige al login (http://localhost:4398/auth/login?returnUrl=%2Fhome)

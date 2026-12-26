@@ -1,0 +1,117 @@
+<section class="panel">
+  <div class="op-tabs" role="tablist" aria-label="Operaciones de caja">
+    @for (p of processes; track p.key; let i = $index) {
+      <button #tab class="op-tab" type="button" role="tab" [id]="'op-tab-' + p.key" [attr.aria-controls]="'op-panel-' + p.key"
+              [class.active]="process() === p.key" [attr.aria-selected]="process() === p.key" [tabindex]="process() === p.key ? 0 : -1"
+              (click)="select(p.key)" (keydown)="onTabKey($event, i)">{{ p.label }}</button>
+    }
+  </div>
+  <div class="panel-body" role="tabpanel" [id]="'op-panel-' + process()" [attr.aria-labelledby]="'op-tab-' + process()" tabindex="0">
+    @if (desk.services.failed() || desk.methods.failed()) {
+      <div class="note note-danger mb-3" role="alert">
+        <app-icon name="alert" [size]="15" /><span>No se pudieron cargar los planes o las formas de pago.</span>
+        <button class="btn btn-sm btn-outline-danger ms-auto" type="button" (click)="desk.loadCatalogs()">Reintentar</button>
+      </div>
+    }
+    @switch (process()) {
+      @case ('hire') {
+        <form class="row g-3" [formGroup]="hireForm" (ngSubmit)="hire()" novalidate>
+          <div class="col-md-6"><label class="form-label" for="op-service">Servicio<span class="req">*</span></label>
+            <select id="op-service" class="form-select" formControlName="serviceId"><option [ngValue]="null">Seleccione…</option>
+              @for (s of desk.services.value(); track s.serviceId) { <option [ngValue]="s.serviceId">{{ s.serviceName }} · {{ s.speedMbps }} Mbps · {{ s.price | currency: 'USD' }}</option> }</select>
+            <app-field-error [control]="hireForm.controls.serviceId" /></div>
+          <div class="col-md-4"><label class="form-label" for="op-method">Forma de pago<span class="req">*</span></label>
+            <select id="op-method" class="form-select" formControlName="methodPaymentId"><option [ngValue]="null">Seleccione…</option>
+              @for (m of desk.methods.value(); track m.methodPaymentId) { <option [ngValue]="m.methodPaymentId">{{ m.description }}</option> }</select>
+            <app-field-error [control]="hireForm.controls.methodPaymentId" /></div>
+          <div class="col-md-2"><label class="form-label" for="op-months">Plazo (meses)<span class="req">*</span></label>
+            <input id="op-months" type="number" class="form-control" formControlName="termMonths" min="1" max="60" />
+            <app-field-error [control]="hireForm.controls.termMonths" /></div>
+          @if (selectedService(); as s) {
+            <div class="col-12">
+              <div class="op-summary">
+                <div><div class="l">Plan seleccionado</div><div class="fw-semibold">{{ s.serviceName }} · <span class="speed-pill">{{ s.speedMbps }}<span class="u">Mbps</span></span></div>
+                  <div class="small text-muted-2">Equipos: {{ deviceNames(s) || 'ninguno' }}</div></div>
+                <div class="text-end"><div class="l">Precio mensual</div><div class="money money-lg">{{ s.price | currency: 'USD' }}</div></div>
+              </div>
+            </div>
+          }
+          <div class="col-12 text-end"><button class="btn btn-primary" type="submit" [disabled]="desk.submitting.active()">Contratar servicio</button></div>
+        </form>
+      }
+      @case ('payment') {
+        <form class="row g-3" [formGroup]="paymentForm" (ngSubmit)="pay()" novalidate>
+          <div class="col-md-5"><label class="form-label" for="op-pay-contract">Contrato<span class="req">*</span></label>
+            <select id="op-pay-contract" class="form-select" formControlName="contractId" (change)="suggestAmount()"><option [ngValue]="null">Seleccione…</option>
+              @for (k of desk.activeContracts(); track k.contractId) { <option [ngValue]="k.contractId">N.º {{ k.contractId }} · {{ k.serviceName }}</option> }</select>
+            <app-field-error [control]="paymentForm.controls.contractId" /></div>
+          <div class="col-md-3"><label class="form-label" for="op-amount">Monto (USD)<span class="req">*</span></label>
+            <input id="op-amount" type="number" step="0.01" min="0.01" class="form-control text-end fw-semibold" formControlName="amount" />
+            <app-field-error [control]="paymentForm.controls.amount" /></div>
+          <div class="col-md-4"><label class="form-label" for="op-pay-method">Forma de pago</label>
+            <select id="op-pay-method" class="form-select" formControlName="methodPaymentId"><option [ngValue]="null">La registrada en el contrato</option>
+              @for (m of desk.methods.value(); track m.methodPaymentId) { <option [ngValue]="m.methodPaymentId">{{ m.description }}</option> }</select></div>
+          <div class="col-md-8"><label class="form-label" for="op-ref">Referencia</label><input id="op-ref" class="form-control" formControlName="reference" maxlength="100" placeholder="Ej.: Mensualidad de diciembre" /></div>
+          <div class="col-md-4 d-flex align-items-end"><div class="op-summary w-100 py-2"><span class="l">Total a cobrar</span>
+            <span class="money money-lg">{{ (paymentForm.controls.amount.value ?? 0) | currency: 'USD' }}</span></div></div>
+          <div class="col-12 text-end"><button class="btn btn-primary" type="submit" [disabled]="desk.submitting.active()">Registrar pago</button></div>
+        </form>
+        @if (ops.lastPayment(); as p) {
+          <div class="note mt-3 align-items-center" role="status">
+            <span>Pago N.º {{ p.paymentId }} de {{ p.amount | currency: 'USD' }} registrado.</span>
+            <button class="btn btn-sm btn-outline-primary ms-auto" type="button" [attr.aria-disabled]="ops.downloading.active()" [attr.aria-busy]="ops.downloading.active()"
+                    [attr.aria-label]="'Descargar el comprobante del pago ' + p.paymentId" (click)="ops.downloadReceipt(p)">Descargar comprobante</button>
+          </div>
+        }
+      }
+      @case ('service') {
+        <form class="row g-3" [formGroup]="serviceForm" (ngSubmit)="changeService()" novalidate>
+          <div class="col-md-6"><label class="form-label" for="op-ch-contract">Contrato vigente<span class="req">*</span></label>
+            <select id="op-ch-contract" class="form-select" formControlName="contractId"><option [ngValue]="null">Seleccione…</option>
+              @for (k of desk.activeContracts(); track k.contractId) { <option [ngValue]="k.contractId">N.º {{ k.contractId }} · {{ k.serviceName }} ({{ k.speedMbps }} Mbps)</option> }</select>
+            <app-field-error [control]="serviceForm.controls.contractId" /></div>
+          <div class="col-md-6"><label class="form-label" for="op-ch-service">Nuevo servicio<span class="req">*</span></label>
+            <select id="op-ch-service" class="form-select" formControlName="newServiceId" aria-describedby="op-ch-help"><option [ngValue]="null">Seleccione…</option>
+              @for (s of changeOptions(); track s.serviceId) { <option [ngValue]="s.serviceId">{{ s.serviceName }} · {{ s.speedMbps }} Mbps · {{ s.price | currency: 'USD' }}</option> }</select>
+            <div class="form-text" id="op-ch-help">Solo planes de mayor o menor velocidad.</div>
+            <app-field-error [control]="serviceForm.controls.newServiceId" /></div>
+          <div class="col-12"><div class="note"><app-icon name="info" [size]="15" /><span>El contrato actual pasará a <strong>Sustituido</strong> y se creará uno nuevo en <strong>Renovación de servicio</strong> con la misma fecha de fin.</span></div></div>
+          <div class="col-12 text-end"><button class="btn btn-primary" type="submit" [disabled]="desk.submitting.active()">Cambiar servicio</button></div>
+        </form>
+      }
+      @case ('method') {
+        <form class="row g-3" [formGroup]="methodForm" (ngSubmit)="changeMethod()" novalidate>
+          <div class="col-md-6"><label class="form-label" for="op-m-contract">Contrato vigente<span class="req">*</span></label>
+            <select id="op-m-contract" class="form-select" formControlName="contractId"><option [ngValue]="null">Seleccione…</option>
+              @for (k of desk.activeContracts(); track k.contractId) { <option [ngValue]="k.contractId">N.º {{ k.contractId }} · {{ k.serviceName }} ({{ k.methodPaymentDescription }})</option> }</select>
+            <app-field-error [control]="methodForm.controls.contractId" /></div>
+          <div class="col-md-6"><label class="form-label" for="op-m-method">Nueva forma de pago<span class="req">*</span></label>
+            <select id="op-m-method" class="form-select" formControlName="methodPaymentId"><option [ngValue]="null">Seleccione…</option>
+              @for (m of desk.methods.value(); track m.methodPaymentId) { <option [ngValue]="m.methodPaymentId">{{ m.description }}</option> }</select>
+            <app-field-error [control]="methodForm.controls.methodPaymentId" /></div>
+          <div class="col-12 text-end"><button class="btn btn-primary" type="submit" [disabled]="desk.submitting.active()">Cambiar forma de pago</button></div>
+        </form>
+      }
+      @case ('cancel') {
+        <form class="row g-3" [formGroup]="cancelForm" (ngSubmit)="cancelContract()" novalidate>
+          <div class="col-md-6"><label class="form-label" for="op-c-contract">Contrato vigente<span class="req">*</span></label>
+            <select id="op-c-contract" class="form-select" formControlName="contractId"><option [ngValue]="null">Seleccione…</option>
+              @for (k of desk.activeContracts(); track k.contractId) { <option [ngValue]="k.contractId">N.º {{ k.contractId }} · {{ k.serviceName }}</option> }</select>
+            <app-field-error [control]="cancelForm.controls.contractId" /></div>
+          <div class="col-md-6"><label class="form-label" for="op-c-reason">Motivo</label><input id="op-c-reason" class="form-control" formControlName="reason" maxlength="300" placeholder="Ej.: Cambio de domicilio" /></div>
+          <div class="col-12"><div class="note note-danger"><app-icon name="alert" [size]="15" /><span>La cancelación actualiza el estado del contrato y fija la fecha de fin en la fecha actual. Esta operación no se puede deshacer.</span></div></div>
+          <div class="col-12 text-end"><button class="btn btn-danger" type="submit" [disabled]="desk.submitting.active()">Cancelar contrato</button></div>
+        </form>
+      }
+      @case ('attention') {
+        <form [formGroup]="attentionForm" (ngSubmit)="registerAttention()" novalidate>
+          <label class="form-label" for="op-detail">Detalle de la atención<span class="req">*</span></label>
+          <textarea id="op-detail" class="form-control" rows="3" formControlName="detail" maxlength="500" placeholder="Describa la consulta o el trámite realizado"></textarea>
+          <div class="d-flex justify-content-between"><app-field-error [control]="attentionForm.controls.detail" />
+            <span class="form-text ms-auto">{{ attentionForm.controls.detail.value.length }}/500</span></div>
+          <div class="text-end mt-3"><button class="btn btn-primary" type="submit" [disabled]="desk.submitting.active()">Registrar atención</button></div>
+        </form>
+      }
+    }
+  </div>
+</section>

@@ -1,0 +1,64 @@
+newman
+
+InternetCash API
+
+□ 01 Auth - Login
+└ Login administrador
+  POST http://localhost:5099/api/auth/login [200 OK, 1.27kB, 223ms]
+  √  HTTP 200
+  √  token
+  √  rol admin
+
+└ Login - validación datos vacíos
+  POST http://localhost:5099/api/auth/login [400 Bad Request, 673B, 13ms]
+  √  HTTP 400
+  √  errores por campo
+
+└ Login - credenciales incorrectas
+  POST http://localhost:5099/api/auth/login [401 Unauthorized, 681B, 128ms]
+  √  HTTP 401
+
+└ Login administrador (reinicia intentos)
+  POST http://localhost:5099/api/auth/login [200 OK, 1.27kB, 127ms]
+  √  HTTP 200
+
+└ Usuario autenticado (me)
+  GET http://localhost:5099/api/auth/me [200 OK, 595B, 9ms]
+  √  HTTP 200
+  √  username
+
+└ Renovar sesión (refresh)
+  POST http://localhost:5099/api/auth/refresh [200 OK, 1.27kB, 12ms]
+  √  HTTP 200
+  √  nuevo token de acceso
+  √  sin token de refresco en el cuerpo
+  √  cookie rotada
+
+└ Menú por rol (desde BD)
+  GET http://localhost:5099/api/menu [200 OK, 706B, 10ms]
+  √  HTTP 200
+  √  menú admin incluye Dashboard
+
+└ Sin token → 401
+  GET http://localhost:5099/api/auth/me [401 Unauthorized, 494B, 4ms]
+  √  HTTP 401
+
+┌─────────────────────────┬───────────────────┬──────────────────┐
+│                         │          executed │           failed │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              iterations │                 1 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│                requests │                 8 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│            test-scripts │                 8 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│      prerequest-scripts │                 9 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              assertions │                16 │                0 │
+├─────────────────────────┴───────────────────┴──────────────────┤
+│ total run duration: 1266ms                                     │
+├────────────────────────────────────────────────────────────────┤
+│ total data received: 4.71kB (approx)                           │
+├────────────────────────────────────────────────────────────────┤
+│ average response time: 65ms [min: 4ms, max: 223ms, s.d.: 77ms] │
+└────────────────────────────────────────────────────────────────┘

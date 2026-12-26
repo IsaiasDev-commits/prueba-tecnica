@@ -1,0 +1,79 @@
+<header class="page-header">
+  <div>
+    <div class="eyebrow">Reportes</div>
+    <h1 class="page-title">Arqueos de caja</h1>
+    <p class="page-subtitle">Sesiones de caja con el fondo inicial, el efectivo esperado, lo declarado por el cajero y la diferencia.</p>
+  </div>
+</header>
+<section class="panel">
+  <form class="toolbar" [formGroup]="filter" (ngSubmit)="search()" role="search" aria-label="Filtrar arqueos">
+    <div><label class="form-label" for="cs-from">Desde</label><input id="cs-from" type="date" class="form-control form-control-sm" formControlName="from" /></div>
+    <div><label class="form-label" for="cs-to">Hasta</label><input id="cs-to" type="date" class="form-control form-control-sm" formControlName="to" /></div>
+    <div>
+      <label class="form-label" for="cs-cash">Caja</label>
+      <select id="cs-cash" class="form-select form-select-sm" formControlName="cashId">
+        <option [ngValue]="null">Todas</option>
+        @for (c of cashes.value(); track c.cashId) { <option [ngValue]="c.cashId">{{ c.cashDescription }}</option> }
+      </select>
+    </div>
+    <div>
+      <label class="form-label" for="cs-status">Situación</label>
+      <select id="cs-status" class="form-select form-select-sm" formControlName="status">
+        <option [ngValue]="null">Todas</option>
+        @for (k of statusKeys; track k) { <option [ngValue]="k">{{ statuses[k].label }}</option> }
+      </select>
+    </div>
+    <button class="btn btn-sm btn-outline-primary" type="submit">Buscar</button>
+    <span class="ms-auto small text-muted-2 align-self-center">{{ sessions.total() }} sesiones</span>
+  </form>
+  @if (!sessions.state.loaded()) { <app-load-state [state]="sessions.state" [rows]="8" (retry)="sessions.load()" /> } @else {
+    <div class="table-responsive">
+      <table class="table table-hover data-table table-stack">
+        <thead><tr>
+          <th scope="col">Apertura</th><th scope="col">Caja</th><th scope="col">Cajero</th><th scope="col" class="text-end">Fondo</th>
+          <th scope="col" class="text-end">Esperado</th><th scope="col" class="text-end">Contado</th><th scope="col" class="text-end">Diferencia</th>
+          <th scope="col">Situación</th><th scope="col" class="col-actions">Detalle</th>
+        </tr></thead>
+        <tbody>
+          @for (s of sessions.items(); track s.cashSessionId) {
+            <tr>
+              <td data-label="Apertura" class="col-date">{{ s.startDate | date: 'short' }}
+                <span class="cell-sub">{{ s.endDate ? 'Cierre ' + (s.endDate | date: 'shortTime') : 'En curso' }}</span></td>
+              <td data-label="Caja">{{ s.cashDescription }}</td>
+              <td data-label="Cajero">{{ s.fullName }}<span class="cell-sub">{{ s.username }}</span></td>
+              <td data-label="Fondo" class="text-end money">{{ s.openingAmount | currency: 'USD' }}</td>
+              <td data-label="Esperado" class="text-end money">{{ s.expectedCash | currency: 'USD' }}</td>
+              <td data-label="Contado" class="text-end money">{{ s.declaredCash === null ? '—' : (s.declaredCash | currency: 'USD') }}</td>
+              <td data-label="Diferencia" class="text-end money">
+                @if (s.difference !== null) { {{ differenceKind(s.difference) }} {{ (s.difference < 0 ? -s.difference : s.difference) | currency: 'USD' }} } @else { — }
+              </td>
+              <td data-label="Situación"><span class="status" [class]="statuses[s.status].tone">{{ statuses[s.status].label }}</span></td>
+              <td class="col-actions"><button class="btn btn-sm btn-ghost-primary" type="button"
+                  [attr.aria-label]="'Ver el arqueo de ' + s.cashDescription + ' del ' + (s.startDate | date: 'short')" (click)="viewing.set(s)">Ver</button></td>
+            </tr>
+          } @empty { <tr class="empty-row"><td colspan="9"><app-empty-state title="Sin sesiones" message="No hay sesiones de caja con esos filtros." /></td></tr> }
+        </tbody>
+      </table>
+    </div>
+    <app-paginator [total]="sessions.total()" [page]="sessions.page()" [pageSize]="sessions.pageSize" (pageChange)="sessions.load($event)" />
+  }
+</section>
+
+<app-modal [open]="!!viewing()" title="Detalle del arqueo" size="lg" (closed)="viewing.set(null)">
+  @if (viewing(); as s) {
+    <p class="small text-muted-2">{{ s.cashDescription }} · {{ s.fullName }} ({{ s.username }}) ·
+      {{ s.startDate | date: 'short' }} – {{ s.endDate ? (s.endDate | date: 'shortTime') : 'en curso' }}</p>
+    <dl class="count-grid">
+      <div><dt>Fondo inicial</dt><dd class="money">{{ s.openingAmount | currency: 'USD' }}</dd></div>
+      <div class="count-expected"><dt>Efectivo esperado</dt><dd class="money">{{ s.expectedCash | currency: 'USD' }}</dd></div>
+      <div><dt>Efectivo contado</dt><dd class="money">{{ s.declaredCash === null ? 'Sin arqueo' : (s.declaredCash | currency: 'USD') }}</dd></div>
+    </dl>
+    @if (s.status === 'uncounted') {
+      <p class="note note-warning small" role="note">La sesión se cerró sin arqueo (cierre de sesión, bloqueo del usuario o caja abandonada). El esperado se calcula con los cobros vigentes.</p>
+    }
+    @if (s.closeNote) { <p><span class="fw-semibold">Observación del cajero:</span> {{ s.closeNote }}</p> }
+    <div class="table-responsive border rounded">
+      <app-method-totals-table [rows]="s.byMethod" [count]="s.paymentsCount" [total]="s.paymentsTotal" />
+    </div>
+  }
+</app-modal>

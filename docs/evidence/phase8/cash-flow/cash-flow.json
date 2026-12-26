@@ -1,0 +1,87 @@
+{
+  "when": "2026-12-16T18:53:42.244Z",
+  "client": "0957622012",
+  "paymentId": 301003,
+  "results": [
+    {
+      "name": "el gestor crea un turno",
+      "ok": true,
+      "detail": "CS0003"
+    },
+    {
+      "name": "abre la caja con un fondo inicial de $20",
+      "ok": true,
+      "detail": "20"
+    },
+    {
+      "name": "llama el turno",
+      "ok": true,
+      "detail": "CS0003"
+    },
+    {
+      "name": "cliente no registrado: ofrece el registro con la identificación buscada",
+      "ok": true,
+      "detail": "0957622012"
+    },
+    {
+      "name": "registra al cliente y muestra su ficha",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "contrata un plan",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "flecha derecha mueve a la pestaña Pago con el foco",
+      "ok": true,
+      "detail": "op-tab-payment"
+    },
+    {
+      "name": "propone el precio del contrato como monto",
+      "ok": true,
+      "detail": "20"
+    },
+    {
+      "name": "registra el pago con Idempotency-Key",
+      "ok": true,
+      "detail": "719dab66-f6a7-4596-846c-316c6d3ba8ad"
+    },
+    {
+      "name": "la API entrega el comprobante PDF del pago",
+      "ok": true,
+      "detail": "pago 301003, 2432 bytes, application/pdf"
+    },
+    {
+      "name": "el navegador guarda el comprobante",
+      "ok": true,
+      "detail": "comprobante-301003.pdf, 2432 bytes"
+    },
+    {
+      "name": "registra la atención y aparece en el historial del turno",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "el arqueo previo calcula el esperado (fondo + efectivo cobrado)",
+      "ok": true,
+      "detail": "fondo 20 + efectivo 20 = 40; 1 pagos por 20"
+    },
+    {
+      "name": "con diferencia y sin observación no cierra",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "cierra la caja con el faltante registrado",
+      "ok": true,
+      "detail": "{\"status\":\"difference\",\"difference\":-0.5,\"note\":\"Faltan 0,50: cambio entregado de más (recorrido de la fase 8).\"}"
+    },
+    {
+      "name": "sin errores de JavaScript ni respuestas de error inesperadas",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

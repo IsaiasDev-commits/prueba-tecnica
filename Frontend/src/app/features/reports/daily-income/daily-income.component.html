@@ -1,0 +1,67 @@
+<header class="page-header">
+  <div>
+    <div class="eyebrow">Reportes</div>
+    <h1 class="page-title">Resumen diario de ingresos</h1>
+    <p class="page-subtitle">Cobros del día por caja, cajero y forma de pago. Los pagos anulados no suman y se informan aparte.</p>
+  </div>
+</header>
+<section class="panel mb-3">
+  <form class="toolbar" (ngSubmit)="load()" role="search" aria-label="Elegir el día">
+    <div><label class="form-label" for="di-date">Día</label><input id="di-date" type="date" class="form-control form-control-sm" [formControl]="date" /></div>
+    <button class="btn btn-sm btn-outline-primary" type="submit">Consultar</button>
+  </form>
+</section>
+@if (!report.loaded()) { <section class="panel"><app-load-state [state]="report" [rows]="6" (retry)="load()" /></section> }
+@else if (report.value(); as r) {
+  <h2 class="visually-hidden">Totales del {{ r.date | date: 'longDate' }}</h2>
+  <div class="kpi-grid mb-3">
+    <app-kpi tone="feature" label="Ingresos del día" [value]="(r.total | currency: 'USD') ?? ''" [hint]="r.paymentsCount + ' pagos'" />
+    @for (m of r.byMethod; track m.methodPaymentId) {
+      <app-kpi tone="teal" [label]="m.description" [value]="(m.amount | currency: 'USD') ?? ''" [hint]="m.count + ' pagos'" />
+    }
+    <app-kpi tone="red" label="Anulados" [value]="(r.voidedAmount | currency: 'USD') ?? ''" [hint]="r.voidedCount + ' pagos (no suman)'" />
+  </div>
+  <div class="row g-3">
+    <div class="col-xl-6">
+      <section class="panel h-100">
+        <div class="panel-header"><h2 class="panel-title" id="di-cash">Por caja</h2></div>
+        <div class="table-responsive">
+          <table class="table data-table table-stack mb-0" aria-labelledby="di-cash">
+            <thead><tr><th scope="col">Caja</th><th scope="col" class="text-end">Pagos</th><th scope="col" class="text-end">Efectivo</th><th scope="col" class="text-end">Total</th></tr></thead>
+            <tbody>
+              @for (c of r.byCash; track c.cashId) {
+                <tr>
+                  <td data-label="Caja">{{ c.cashDescription }}<span class="share-bar" aria-hidden="true"><span [style.width.%]="share(c.amount)"></span></span></td>
+                  <td data-label="Pagos" class="text-end">{{ c.count }}</td>
+                  <td data-label="Efectivo" class="text-end money">{{ c.cashAmount | currency: 'USD' }}</td>
+                  <td data-label="Total" class="text-end money fw-semibold">{{ c.amount | currency: 'USD' }}</td>
+                </tr>
+              } @empty { <tr class="empty-row"><td colspan="4">Sin cobros este día.</td></tr> }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+    <div class="col-xl-6">
+      <section class="panel h-100">
+        <div class="panel-header"><h2 class="panel-title" id="di-cashier">Por cajero</h2></div>
+        <div class="table-responsive">
+          <table class="table data-table table-stack mb-0" aria-labelledby="di-cashier">
+            <thead><tr><th scope="col">Cajero</th><th scope="col" class="text-end">Pagos</th><th scope="col" class="text-end">Efectivo</th><th scope="col" class="text-end">Total</th></tr></thead>
+            <tbody>
+              @for (c of r.byCashier; track c.userId) {
+                <tr>
+                  <td data-label="Cajero">{{ c.fullName || c.username }}<span class="cell-sub">{{ c.username }}</span>
+                    <span class="share-bar" aria-hidden="true"><span [style.width.%]="share(c.amount)"></span></span></td>
+                  <td data-label="Pagos" class="text-end">{{ c.count }}</td>
+                  <td data-label="Efectivo" class="text-end money">{{ c.cashAmount | currency: 'USD' }}</td>
+                  <td data-label="Total" class="text-end money fw-semibold">{{ c.amount | currency: 'USD' }}</td>
+                </tr>
+              } @empty { <tr class="empty-row"><td colspan="4">Sin cobros este día.</td></tr> }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+}

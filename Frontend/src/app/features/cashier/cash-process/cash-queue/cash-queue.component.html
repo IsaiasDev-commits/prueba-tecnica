@@ -1,0 +1,26 @@
+<section class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title" id="queue-title">Cola del día</h2>
+    <span class="count-badge">{{ desk.queue.value().length }}</span>
+  </div>
+  @if (desk.queue.failed()) {
+    <app-load-state [state]="desk.queue" [rows]="3" (retry)="desk.loadQueue()" />
+  } @else {
+    <ul class="list-unstyled mb-0" aria-labelledby="queue-title">
+      @for (t of desk.queue.value(); track t.turnId; let i = $index) {
+        <li class="queue-item" [class.is-current]="t.statusId === TurnStatus.InAttention">
+          <div class="d-flex align-items-center gap-2 min-w-0">
+            <span class="pos" aria-hidden="true">{{ i + 1 }}</span>
+            <div class="min-w-0"><div class="code">{{ t.description }}</div><div class="type text-truncate">{{ t.attentionTypeDescription }}</div></div>
+          </div>
+          @if (t.statusId === TurnStatus.Pending) {
+            <button class="btn btn-sm btn-outline-primary" [disabled]="!!desk.current() || desk.submitting.active()"
+                    [attr.aria-label]="'Llamar el turno ' + t.description" (click)="desk.call(t)">Llamar</button>
+          } @else {
+            <app-status-badge [status]="t.statusId" [label]="t.cashierUsername === desk.me() ? 'Atendiendo' : t.statusDescription" />
+          }
+        </li>
+      } @empty { <li><app-empty-state icon="queue" title="Cola vacía" message="No hay turnos pendientes para esta caja." /></li> }
+    </ul>
+  }
+</section>

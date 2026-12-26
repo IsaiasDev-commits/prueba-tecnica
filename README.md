@@ -1,206 +1,178 @@
-# InternetCash — Gestión de caja para un proveedor de internet
+# InternetCash 2.0: gestión de caja para un proveedor de internet
 
-Prueba técnica **.NET 10 + Angular 21 + SQL Server**.
+Sistema de caja y atención al cliente para un proveedor de internet:
 
-| Carpeta | Contenido |
-|---------|-----------|
-| `Backend/` | API REST .NET 10 (Onion Architecture), EF Core 10, migraciones, pruebas xUnit |
-| `Backend/Database/StoredProcedures.sql` | Script de stored procedures y función usados |
-| `Frontend/` | Angular 21 con NgModules, lazy loading y Bootstrap 5 |
-| `Postman/` | Colección Postman (CRUD de cada tabla, registro de usuarios, login y procesos) + archivos de ejemplo para la carga masiva |
-| `docker-compose.yml` | SQL Server + Mailpit + API + Web |
-| `PLAN.md` | Matriz de requisitos, arquitectura, modelo de datos y avance |
-| `audit/` | Batería de auditoría de los 85 endpoints, recorrido E2E en Chrome (`audit/e2e/`), entornos aislados y evidencias |
-| `FINAL_REPORT.md` | Resultados definitivos, matriz de cumplimiento del PDF, instalación, limitaciones y reproducción |
-| `AUDIT_REPORT.md` | Auditoría de endpoints: inventario, escenarios esperado/obtenido, defectos y correcciones |
+- turnos por tipo de atención y cajas con cajeros asignados;
+- clientes, contratos, pagos con comprobante, cambios de servicio y cancelaciones;
+- arqueo de caja, reportes, auditoría y cargas masivas.
 
-## Ejecución con Docker (recomendado)
+Tres perfiles: **administrador**, **gestor** y **cajero**.
 
-Requisitos: Docker Desktop (o Docker Engine + Compose v2) y los puertos 4200, 5000, 8025, 1025 y 1433 libres.
-No se necesita .NET ni Node.js en la máquina: las imágenes compilan el backend y el frontend.
+**Stack:** .NET 10 (arquitectura Onion) · EF Core 10 · SQL Server 2022 · Angular 21 (standalone) · Bootstrap 5 ·
+Docker Compose · GitHub Actions.
+
+La versión 2 es una refactorización integral de la prueba técnica original (v1, etiqueta `v1.0-evaluacion`): arquitectura,
+seguridad, cargas masivas, rendimiento, concurrencia, UX, funcionalidades de MVP, pruebas y despliegue. El
+recorrido fase a fase y su evidencia están en [`docs/REFACTOR_PLAN.md`](docs/REFACTOR_PLAN.md), y los cambios
+resumidos en [`CHANGELOG.md`](CHANGELOG.md).
+
+## Inicio rápido (Docker)
+
+Requisitos: Docker Desktop (o Docker Engine con Compose v2.24 o posterior) y los puertos 4200, 5000, 8025, 1025 y
+1433 libres. No hace falta .NET ni Node.js en la máquina.
 
 ```bash
 docker compose up -d --build
+docker compose ps        # sqlserver, mailpit, api y web en estado "healthy"
 ```
 
-La primera construcción descarga las imágenes base (SQL Server, .NET 10, Node 22, nginx); SQL Server tarda unos
-segundos en estar listo y la API espera a que pase su healthcheck. Compruebe que todo está arriba con
-`curl http://localhost:5000/health` (`Healthy`) y abra http://localhost:4200.
-
 | Servicio | URL |
-|----------|-----|
-| Aplicación web | http://localhost:4200 |
-| API / Swagger | http://localhost:5000/swagger (también http://localhost:4200/swagger) |
-| Mailpit (correos de recuperación de contraseña) | http://localhost:8025 |
-| SQL Server | `localhost,1433` · usuario `sa` |
+|---|---|
+| Aplicación | http://localhost:4200 |
+| API y Swagger (solo en Development) | http://localhost:5000/swagger, también http://localhost:4200/swagger |
+| Mailpit (correos de invitación y recuperación) | http://localhost:8025 |
+| SQL Server | `localhost,1433`, usuario `sa` |
 
-Al arrancar, la API aplica las migraciones (tablas, datos de catálogo, menú por rol y **stored procedures**),
-crea el administrador inicial y un catálogo inicial de servicios y cajas.
+Al arrancar, la API aplica las migraciones (tablas, catálogos, menú por rol y procedimientos almacenados) y crea el
+administrador inicial y un catálogo de servicios y cajas.
 
-**Credenciales iniciales (solo desarrollo):** `admin2025` / `Admin2025`
-
-### Credenciales predeterminadas: exclusivamente para desarrollo
-Los valores por defecto de `docker-compose.yml`, `.env.example` y `appsettings.Development.json`
-(contraseña `sa`, clave JWT y contraseña del administrador) son **públicos**. Por eso:
-
-- `docker compose` arranca la API con `ASPNETCORE_ENVIRONMENT=Development` por defecto.
-- Con cualquier otro entorno (p. ej. `Production`), la API **se niega a arrancar** si detecta alguna de esas
-  credenciales (`DevelopmentCredentials`) e indica cuáles debe cambiar.
-- Para otro entorno: copie `.env.example` a `.env`, defina `ASPNETCORE_ENVIRONMENT=Production` y valores propios
-  para `SA_PASSWORD`, `JWT_KEY` (≥ 32 caracteres) y `ADMIN_PASSWORD`. Mailpit es solo un SMTP de pruebas: configure
-  `Smtp__Host` / `Smtp__Port` de un servidor real.
+**Credenciales de desarrollo:** `admin2025` / `Admin2025`. Son públicas, igual que la contraseña de `sa` y la clave
+JWT de `docker-compose.yml`. Con cualquier entorno distinto de Development, la API **se niega a arrancar** si detecta
+alguna de ellas. Para un servidor, siga [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md): perfil `compose.prod.yml`,
+secretos obligatorios, logins de base de datos separados, proxy TLS y respaldos.
 
 ### Flujo sugerido
-1. **Administrador**: crea gestores y cajeros (Usuarios), cajas y servicios. Revisa el Dashboard.
-2. **Gestor**: asigna cajeros a cajas (máx. 2) y genera turnos (`AC0001`, `PS0001`, ...). Los usuarios que registre quedan pendientes de aprobación del administrador.
-3. **Cajero**: abre una caja (uso exclusivo), llama un turno, busca o registra al cliente por identificación y ejecuta: contratación, pago, cambio de servicio, cambio de forma de pago, cancelación o atención general. Finaliza el turno.
 
-## Ejecución local sin Docker
+1. **Administrador:**
+   - crea gestores y cajeros, a mano o con una carga masiva que envía invitaciones por correo;
+   - crea cajas, servicios y formas de pago;
+   - revisa el dashboard, los ingresos diarios y la auditoría.
+2. **Gestor:**
+   - asigna cajeros a las cajas (máximo 2 por caja);
+   - genera turnos (`AC0001`, `PS0001`…).
+3. **Cajero:**
+   - abre una caja con su fondo inicial (uso exclusivo);
+   - llama un turno y busca o registra al cliente;
+   - contrata, cobra (y descarga el comprobante PDF), cambia el servicio o la forma de pago, cancela o registra una
+     atención general;
+   - cierra la caja con el arqueo: efectivo declarado frente al esperado.
 
-- **Backend:** requiere el SDK de .NET 10 y un SQL Server en `localhost:1433`
-  (`docker compose up -d sqlserver mailpit`). Luego ejecute `dotnet run --project Backend/src/InternetCash.Api`
-  (usa `appsettings.Development.json`). Si no tiene el SDK instalado, `./dn.sh <comando dotnet>`
-  ejecuta el SDK oficial en un contenedor; por ejemplo, `./dn.sh dotnet test InternetCash.sln`.
-- **Frontend:** `cd Frontend && npm ci && npm start` → http://localhost:4200 (el proxy envía `/api` a `localhost:5000`).
+## Funcionalidades
+
+| Área | Qué incluye |
+|---|---|
+| Usuarios y acceso | Alta, aprobación de los usuarios registrados por un gestor, roles, bloqueo tras 3 intentos, recuperación de contraseña por correo, sesión única con renovación segura |
+| Caja | Asignación de cajeros, apertura exclusiva, cola de turnos, operaciones con bloqueo transaccional, arqueo al cierre |
+| Clientes y contratos | Búsqueda paginada, ficha e historial completo (contratos, cambios, pagos, atenciones), contratación, cambio de servicio, cambio de forma de pago, cancelación |
+| Pagos | Cobro idempotente (sin duplicados ante reintentos), comprobante PDF, anulación con motivo (administrador) |
+| Reportes | Dashboard operativo, ingresos diarios por caja, cajero y forma de pago, exportación CSV y XLSX de pagos y turnos |
+| Auditoría | Registro de solo inserción de las acciones administrativas y financieras, con consulta y filtros |
+| Cargas masivas | Usuarios y clientes desde CSV o XLSX (hasta 100 000 filas), en segundo plano, con progreso, reporte de errores e idempotencia por archivo ([`docs/BULK_IMPORTS.md`](docs/BULK_IMPORTS.md)) |
+
+## Estructura del repositorio
+
+| Ruta | Contenido |
+|---|---|
+| `Backend/` | API .NET 10: `src/` (Domain, Application, Infrastructure, Api), `tests/` (unitarias, integración con SQL Server real y la prueba de concurrencia contra el stack), `Database/StoredProcedures.sql` |
+| `Frontend/` | Angular 21 standalone: `core/`, `shared/`, `features/` (carga diferida por perfil), `nginx.conf` |
+| `e2e/` | E2E Playwright Test de los tres perfiles |
+| `Postman/` | Colección Postman (190 peticiones) y archivos de ejemplo para la carga masiva |
+| `audit/` | Batería de endpoints (1104 comprobaciones), accesibilidad, capturas y entornos aislados |
+| `scripts/` | `test-all.mjs` (runner de todas las suites), `db/` (logins, respaldo y restauración) |
+| `docker-compose.yml`, `compose.prod.yml` | Desarrollo y superposición de producción |
+| `.github/` | Workflows de CI, CodeQL, Dependency Review y Dependabot |
+| `docs/` | Documentación (ver abajo), ADR y evidencia por fase |
+
+## Documentación
+
+| Documento | Contenido |
+|---|---|
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Capas, puertos, canal de una petición, servicios en segundo plano, garantías de las operaciones de caja, frontend |
+| [`docs/DATABASE.md`](docs/DATABASE.md) | Modelo de entidades, índices, procedimientos, concurrencia, migraciones, retención |
+| [`docs/SECURITY.md`](docs/SECURITY.md) | Controles, hallazgos corregidos y riesgos aceptados |
+| [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Despliegue en un servidor, TLS, actualización y vuelta atrás, respaldos, monitorización |
+| [`docs/TESTING.md`](docs/TESTING.md) | Niveles de prueba, cómo ejecutarlos, último resultado y CI |
+| [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) | Mediciones antes y después, y su metodología |
+| [`docs/BULK_IMPORTS.md`](docs/BULK_IMPORTS.md) | Formato, límites, funcionamiento y mediciones de las cargas masivas |
+| [`docs/adr/`](docs/adr/) | Decisiones de arquitectura (0001–0010) con sus alternativas descartadas |
+| [`docs/TECHNICAL_DEFENSE.md`](docs/TECHNICAL_DEFENSE.md) | Cada decisión explicada con enlaces verificados al código: recorrido Angular → SQL Server, POO y SOLID, concurrencia, preguntas de entrevista |
+| [`docs/REFACTOR_REPORT.md`](docs/REFACTOR_REPORT.md) | Informe final: criterios de aceptación con su evidencia, estado de cada hallazgo y limitaciones |
+| [`docs/REFACTOR_PLAN.md`](docs/REFACTOR_PLAN.md) | Auditoría inicial, plan por fases y registro de avance con evidencia |
+| [`CLAUDE.md`](CLAUDE.md) | Guía para trabajar en el repositorio con asistentes de código |
+
+`FINAL_REPORT.md`, `AUDIT_REPORT.md` y `PLAN.md` son los informes de la versión 1 y se conservan sin cambios.
+
+## Desarrollo sin Docker
+
+- **Backend:** SDK de .NET 10 y un SQL Server en `localhost:1433` (`docker compose up -d sqlserver mailpit`). Después,
+  `dotnet run --project Backend/src/InternetCash.Api`. Sin el SDK instalado, `./dn.sh <comando>` ejecuta el SDK
+  oficial en un contenedor, por ejemplo `./dn.sh dotnet test InternetCash.sln`.
+- **Frontend:** `cd Frontend && npm ci && npm start` → http://localhost:4200. El proxy envía `/api` a
+  `localhost:5000`.
 
 ## Pruebas
 
-Las suites de API, concurrencia y E2E se ejecutan contra el stack real (sin mocks). Para no tocar los datos de
-desarrollo, use un **entorno aislado** con base de datos propia (`audit/final.env`: web :4700, API :5500, Mailpit :8030):
-
 ```bash
-docker compose -p icash-final --env-file audit/final.env up -d --build      # instalación limpia aislada
-
-./dn.sh dotnet test InternetCash.sln          # Backend: 75 pruebas xUnit (reglas, servicios y regresiones de auditoría)
-cd Frontend && npx ng test --watch=false      # Frontend: 14 pruebas vitest (validadores, guards y fechas UTC)
-cd Frontend && npx ng build --configuration production
-npx newman run Postman/InternetCash.postman_collection.json --working-dir Postman \
-    --env-var baseUrl=http://localhost:5500 --env-var mailpitUrl=http://localhost:8030   # 177 peticiones / 236 aserciones
-API=http://localhost:5500 MAILPIT=http://localhost:8030 SQL_CONTAINER=icash-final-sqlserver-1 \
-    node Backend/tests/concurrency/concurrency-check.mjs                     # concurrencia real (14 verificaciones)
-API=http://localhost:5500 MAILPIT=http://localhost:8030 SQL_CONTAINER=icash-final-sqlserver-1 API_CONTAINER=icash-final-api-1 \
-    node audit/endpoint-audit.mjs                                            # 85 endpoints, 994 verificaciones
-cd audit/e2e && npm ci && WEB=http://localhost:4700 MAILPIT=http://localhost:8030 node e2e-walkthrough.mjs   # E2E en Chrome
+node scripts/test-all.mjs backend frontend stack     # todo: compila, prueba y levanta un stack limpio aislado
 ```
 
-> En Windows, ejecute `ng test` desde una ruta con la unidad en mayúscula (`C:\...`): vitest falla con
-> "failed to find the runner" si la ruta llega como `c:/...`. El E2E usa Google Chrome instalado (Playwright, canal `chrome`).
+| Nivel | Qué cubre |
+|---|---|
+| Backend | Unitarias (dominio, servicios, reglas de arquitectura) e integración sobre SQL Server 2022 real con Testcontainers |
+| Frontend | Vitest (componentes, fachadas, estado, interceptores), tipos, reglas de arquitectura y build de producción |
+| Stack | E2E Playwright de los 3 perfiles, Newman, batería de 100 endpoints y concurrencia real |
 
-> **Solo entornos aislados.** Estas suites crean usuarios, bloquean cuentas y restablecen contraseñas. La batería,
-> la prueba de concurrencia y el E2E funcional se niegan a ejecutarse contra desarrollo (:4200/:5000) o demostración
-> (:4300/:5100) salvo `ALLOW_SHARED_ENV=1`. Newman debe recibir siempre `baseUrl` y `mailpitUrl` de un entorno aislado.
+El último resultado, el detalle de cada suite y cómo ejecutarlas por separado están en
+[`docs/TESTING.md`](docs/TESTING.md). Las suites de stack solo se ejecutan contra entornos aislados: se niegan a
+tocar los de desarrollo y demostración.
 
-Resultados definitivos (2026-12-04, misma versión del código para todas las suites; detalle en [`FINAL_REPORT.md`](FINAL_REPORT.md)):
+> En Windows, `ng test` debe ejecutarse desde una ruta con la unidad en mayúscula (`C:\...`), o con el runner, que ya
+> lo hace así.
 
-| Suite | Resultado |
-|-------|-----------|
-| Backend xUnit | 75/75 OK |
-| Frontend vitest + build de producción | 14/14 OK, build sin errores ni advertencias (6 módulos lazy) |
-| Auditoría de endpoints (`audit/endpoint-audit.mjs`) | 994/994 verificaciones · 85/85 endpoints · 0 respuestas 5xx |
-| Newman (colección Postman) | 177 peticiones, 236 aserciones, 0 fallos · cubre los 85 endpoints de Swagger |
-| Concurrencia (`concurrency-check.mjs`) | 14/14 OK |
-| E2E en Chrome (`audit/e2e`): admin, gestor, cajero, recuperación, permisos, XSS, Swagger, responsive | 58/58 pasos, 0 errores de consola inesperados, 0 respuestas 5xx |
-| Responsive (5 resoluciones × pantallas de los 3 roles) | Sin desplazamiento horizontal (incluye textos largos sin espacios en catálogos) |
-| Swagger a través de nginx (`:4200/swagger`) | 85 operaciones visibles |
+## CRUD por tabla (requisito del enunciado)
 
-## CRUD por tabla (requisito del PDF)
-
-| Tabla | Crear | Leer | Actualizar | Eliminar (lógico) | Endpoints |
-|-------|:-----:|:----:|:----------:|:-----------------:|-----------|
-| `user` | ✔ | ✔ | ✔ (+ estado, aprobar/rechazar) | ✔ | `/api/users` (+ `/bulk`, `/pending`) |
-| `client` | ✔ | ✔ | ✔ (+ estado) | ✔ | `/api/clients` (+ `/by-identification`, `/bulk`) |
-| `cash` | ✔ | ✔ | ✔ | ✔ | `/api/cashes` (+ `/open`, `/close`, `/mine`, `/session`) |
+| Tabla | Crear | Leer | Actualizar | Eliminar | Endpoints |
+|---|:-:|:-:|:-:|:-:|---|
+| `user` | ✔ | ✔ | ✔ (más estado, aprobar y rechazar) | ✔ lógico | `/api/users` (más `/bulk`, `/pending`) |
+| `client` | ✔ | ✔ | ✔ (más estado) | ✔ lógico | `/api/clients` (más `/{id}/history`, `/by-identification`, `/bulk`) |
+| `cash` | ✔ | ✔ | ✔ | ✔ lógico | `/api/cashes` (más `/open`, `/close`, `/mine`, `/session`) |
 | `usercash` | ✔ | ✔ | — ¹ | ✔ | `/api/cashes/{id}/users` |
-| `turn` | ✔ | ✔ | ✔ (reasignar caja; llamar/finalizar/anular) | ✔ | `/api/turns` |
-| `service` | ✔ | ✔ | ✔ | ✔ | `/api/services` |
-| `device` | ✔ | ✔ | ✔ | ✔ | `/api/services/{id}/devices` |
-| `contract` | ✔ | ✔ | ✔ (cambio de servicio / forma de pago / cancelación) | ✔ | `/api/contracts` |
-| `payments` | ✔ | ✔ | — ² | ✔ (anulación) | `/api/payments` |
-| `attention` | ✔ | ✔ | — ³ | ✔ | `/api/attentions` |
-| `methodpayment` | ✔ | ✔ | ✔ | ✔ | `/api/method-payments` |
-| `attentiontype` | ✔ | ✔ | ✔ | ✔ | `/api/attention-types` |
+| `turn` | ✔ | ✔ | ✔ (reasignar, llamar, finalizar, anular) | ✔ lógico | `/api/turns` |
+| `service`, `device` | ✔ | ✔ | ✔ | ✔ lógico | `/api/services`, `/api/services/{id}/devices` |
+| `contract` | ✔ | ✔ | ✔ (cambio de servicio, de forma de pago, cancelación) | ✔ lógico | `/api/contracts` |
+| `payments` | ✔ | ✔ | — ² | Anulación con motivo ² | `/api/payments` (más `/{id}/receipt`, `/{id}/void`) |
+| `attention` | ✔ | ✔ | — ³ | ✔ lógico | `/api/attentions` |
+| `methodpayment`, `attentiontype` | ✔ | ✔ | ✔ | ✔ lógico | `/api/method-payments`, `/api/attention-types` |
 | `rol`, `userstatus`, `attentionstatus`, `statuscontract` | — ⁴ | ✔ | — ⁴ | — ⁴ | `/api/catalogs/*` |
 
-Excepciones justificadas:
-1. `usercash` es una relación con PK compuesta y sin atributos editables: se asigna o se quita.
-2. Un pago es un registro financiero: no se edita; un pago erróneo se anula (eliminación lógica) y se registra de nuevo.
-3. Una atención es la bitácora de lo realizado en un turno: no se edita para conservar la trazabilidad.
-4. Roles y estados son códigos fijos que dirigen la lógica (autorización, menú, transiciones); modificarlos rompería
-   reglas de negocio, por eso son de solo lectura y se cargan con las migraciones.
+1. `usercash` es una relación con clave compuesta y sin atributos editables: se asigna o se retira.
+2. Un pago es un registro financiero. No se edita ni se borra: un administrador lo anula indicando el motivo, y la
+   anulación queda registrada (quién, cuándo y por qué) y auditada.
+3. Una atención es la bitácora de lo realizado en un turno. No se edita, para conservar la trazabilidad.
+4. Roles y estados son códigos fijos de los que depende la lógica. Son de solo lectura y llegan con las migraciones.
 
-Las tablas `usersession`, `passwordreset`, `cashsession`, `menu` y `rolmenu` no están en el esquema del PDF; son
-internas (sesiones, recuperación, exclusividad de caja y menú) y se gestionan mediante los flujos correspondientes.
-
-## Interfaz
-
-Identidad visual propia: logotipo SVG original (línea de tendencia con nodos conectados que culmina en un nodo que
-emite señal: gestión financiera + conectividad), favicon SVG, tipografía Inter alojada localmente
-(`@fontsource-variable/inter`, sin CDN) y paleta corporativa: azul marino `#0F172A`, azul `#2563EB`,
-verde petróleo `#0D9488`, fondo `#F4F6FA`, texto `#1E293B` / `#64748B`, bordes `#E2E8F0`.
-
-- **Sistema de diseño** (`Frontend/src/styles.scss` + `shared/components`): Bootstrap 5 compilado desde SCSS con
-  tokens centralizados y componentes reutilizables: KPI, etiquetas de estado, tablas (apiladas en móvil), paginación,
-  modales, diálogo de confirmación propio, notificaciones, skeleton loaders, estados vacíos, tooltips, mensajes de
-  validación junto al campo y gráficos SVG propios (barras, dona y columnas) sin librerías externas.
-- **Navegación**: sidebar contraíble con tooltips, opciones agrupadas por categoría (según el módulo de la ruta) y
-  menú cargado desde la base de datos según el rol; barra superior con ruta contextual, usuario, rol y cierre de sesión.
-- **Dashboard**: KPI, evolución diaria de turnos y recaudación (agrupando los registros que devuelven los endpoints
-  existentes `GET /api/turns` y `GET /api/payments`), desempeño de cajeros y gestores, distribución de usuarios y de
-  tipos de atención, y detalle completo en pestañas con tablas de altura limitada. Sin datos inventados.
-- **Caja**: barra de caja en operación, cola con posición, turno destacado, ficha del cliente, contratos diferenciados
-  por estado con importes, operaciones en pestañas con resumen monetario, confirmación de operaciones sensibles e
-  historial del turno.
-- **Accesibilidad**: navegación por teclado, foco visible, etiquetas asociadas, `aria-live` en notificaciones,
-  diálogos con foco inicial, enlace «Saltar al contenido» y respeto de `prefers-reduced-motion`
-  (animaciones de 120–180 ms).
-- **Fechas**: la API devuelve fechas UTC sin designador de zona; el interceptor `UtcDatesInterceptor` las marca como
-  UTC para mostrarlas en la hora local (Ecuador). Antes se mostraban con 5 horas de desfase.
-
-Capturas definitivas de todas las pantallas principales (escritorio 1366×768, tableta 768×1024, móvil 390×844 y Swagger),
-generadas con el código definitivo sobre el entorno de demostración, en [`docs/capturas/final/`](docs/capturas/final/);
-las del recorrido funcional E2E están en `audit/evidence/e2e-full/`.
+Las tablas `usersession`, `refreshtoken`, `passwordreset`, `userinvitation`, `cashsession`, `auditlog`,
+`importjob`, `importjoberror`, `menu` y `rolmenu` no están en el esquema del enunciado. Son internas y se gestionan
+mediante sus flujos ([`docs/DATABASE.md`](docs/DATABASE.md)).
 
 ## Entorno de demostración
 
-Entorno aislado (otro proyecto Docker: otra red, otra base de datos y otros puertos) con datos ficticios coherentes
-para una empresa ecuatoriana de telecomunicaciones. No modifica la base del entorno principal.
+Es un proyecto Docker aparte (otra red, otra base de datos y otros puertos) con datos ficticios de una empresa
+ecuatoriana de telecomunicaciones:
 
 ```bash
 docker compose -p internetcash-demo --env-file demo/demo.env up -d --build
-node demo/seed-demo.mjs        # carga los datos a través de la API real (se ejecuta una sola vez)
+node demo/seed-demo.mjs        # carga los datos a través de la API (una sola vez)
 ```
 
-| Servicio | URL |
-|----------|-----|
-| Aplicación | http://localhost:4300 |
-| API / Swagger | http://localhost:5100/swagger |
-| Mailpit | http://localhost:8026 |
+- **URLs:** aplicación en http://localhost:4300, API en http://localhost:5100/swagger y Mailpit en
+  http://localhost:8026.
+- **Usuarios:**
+  - administrador: `admin2025` / `Admin2025`;
+  - gestores: `msalazar01`, `dpazmino02`;
+  - cajeros: `cvelez01`, `jandrade02`, `pcedeno03`.
 
-Usuarios (contraseñas públicas, exclusivas de desarrollo y demostración): `admin2025` / `Admin2025`; gestores `msalazar01`, `dpazmino02`; cajeros `cvelez01`, `jandrade02`,
-`pcedeno03` (contraseña `Demo2025X`). Los nombres, correos (`@example.com`) y teléfonos son ficticios, y las cédulas
-se generan con dígito verificador inválido a propósito para que no coincidan con personas reales.
-Para eliminar el entorno de demostración: `docker compose -p internetcash-demo --env-file demo/demo.env down -v`.
-
-## Arquitectura (Onion)
-
-```
-InternetCash.Api            → Controllers, JWT, Swagger, middleware de errores
-InternetCash.Infrastructure → EF Core (SQL Server), migraciones, SP, BCrypt, SMTP, Excel/CSV
-InternetCash.Application    → Casos de uso, DTOs, interfaces
-InternetCash.Domain         → Entidades, reglas de validación, constantes, excepciones
-```
-
-### Decisiones relevantes
-- **Concurrencia de cajas:** máximo 2 cajeros por caja (`sp_assign_user_cash` con `UPDLOCK/HOLDLOCK`) y **una sola sesión abierta por caja**, garantizada por un índice único filtrado (`cashsession`) y por `sp_open_cash_session`.
-- **Exclusividad transaccional de las operaciones de caja:** cada operación (llamar/finalizar/anular turno, contratar, pagar, cambios, cancelación, atención, cola) abre una transacción y ejecuta `UPDATE cashsession ... WHERE enddate IS NULL`, que verifica y bloquea la sesión de caja en una sola sentencia hasta el commit. Las operaciones concurrentes del cajero se serializan; un logout, cierre de caja o desactivación concurrente espera a que la operación termine, y las posteriores reciben 409.
-- **Sin turnos abandonados:** al hacer logout, al iniciar una nueva sesión, al desactivar/eliminar al usuario, al cambiar su rol o contraseña y cuando su sesión de caja queda abandonada (> 30 min sin actividad y otro cajero abre la caja), sus turnos en atención (`EAT`) vuelven a la cola (`PEN`).
-- **Invalidación de sesiones:** cambiar el rol o la contraseña de un usuario (o desactivarlo) cierra sus sesiones; los JWT emitidos dejan de ser válidos en la siguiente petición.
-- **Integridad transaccional:** cambio de servicio en `sp_change_contract_service` (`SUS` + nuevo contrato `REN` con la misma fecha fin) dentro de la misma transacción que registra la atención. Concurrencia optimista (`rowversion`) en turnos y contratos.
-- **Turnos:** `sp_create_turn` genera el código `XX0000` por tipo de atención y día, sin duplicados en concurrencia.
-- **Seguridad:** JWT con validación de sesión activa en cada petición (logout real), BCrypt, bloqueo tras 3 intentos fallidos y recuperación de contraseña con token de un solo uso (hash SHA-256, 30 min) enviado por SMTP. El token se consume de forma atómica (`UPDATE ... WHERE usedat IS NULL` mediante token de concurrencia): ante peticiones simultáneas solo una cambia la contraseña.
-- **Login sin enumeración de usuarios:** sin la contraseña correcta, la respuesta (401, mensaje y tiempo) es idéntica para usuarios inexistentes, bloqueados, pendientes o inactivos; el bloqueo no se anuncia y una cuenta bloqueada no revela si la contraseña es correcta (se desbloquea con «¿Olvidó su contraseña?»). Los inicios de sesión de un mismo usuario se serializan (bloqueo de fila) para que el contador de intentos y la sesión única sean consistentes ante peticiones simultáneas.
-- **Mínimo privilegio:** contratos, pagos y atenciones (con datos personales del cliente) solo son legibles por cajero y administrador, igual que `/api/clients`; el gestor gestiona cajas, cajeros y turnos.
-- **Reglas de caja adicionales:** no se puede desactivar una caja con turnos pendientes o en atención (reasígnelos o anúlelos primero); un gestor no anula turnos que un cajero está atendiendo; un turno solo se reasigna a cajas con cajeros.
-- **Script SQL:** `Backend/Database/StoredProcedures.sql` fija `QUOTED_IDENTIFIER` / `ANSI_NULLS` en ON (requerido por los índices filtrados), por lo que puede ejecutarse manualmente con `sqlcmd` sin opciones adicionales.
-- **Eliminaciones lógicas** (`isdeleted` + filtros globales de EF Core).
-- **Menú dinámico** desde las tablas `menu` / `rolmenu` según el rol.
+  La contraseña de gestores y cajeros es `Demo2025X`. Son contraseñas públicas, solo de demostración.
+- **Datos:** las cédulas tienen un dígito verificador inválido a propósito, para que no coincidan con personas
+  reales.
+- **Eliminar el entorno:** `docker compose -p internetcash-demo --env-file demo/demo.env down -v`.

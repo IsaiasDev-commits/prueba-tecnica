@@ -1,0 +1,28 @@
+Ejecución completa del 2026-12-26 01:47 UTC (20:47 en Ecuador), antes de corregir el script:
+
+InternetCash · pruebas: backend + frontend + stack · .NET en contenedor
+Registros: test-results\2026-12-26T01-47-48
+
+  OK   backend · build (8.3 s) — 0 Warning(s)
+  OK   backend · unitarias (xUnit) (10.4 s) — Passed! - Failed: 0, Passed: 170, Skipped: 0, Total: 170, Duration: 7 s - InternetCash.Tests.dll (net10.0)
+  OK   backend · integración (SQL Server real) (3 min 46 s) — Passed! - Failed: 0, Passed: 110, Skipped: 0, Total: 110, Duration: 3 m 33 s - InternetCash.IntegrationTests.dll (net10.0)
+  OK   frontend · tipos app (5.3 s)
+  OK   frontend · tipos specs (3.1 s)
+  OK   frontend · vitest (17.3 s) — Tests 119 passed (119)
+  OK   frontend · arquitectura (0.5 s)
+  OK   frontend · build de producción (7.8 s) — Application bundle generation complete. [5.027 seconds] - 2026-12-26T01:52:27.023Z
+  OK   stack · stack limpio (down -v) (0.3 s)
+  OK   stack · stack: build + up (30.6 s)
+  OK   stack · stack: salud (0.1 s) — http://localhost:4700 y http://localhost:5500 responden
+  OK   stack · E2E Playwright (3 perfiles) (1 min 2 s) — 52 passed (58.3s)
+  OK   stack · Newman (colección Postman) (41.6 s) — 190 peticiones, 0 fallos · 277 aserciones, 0 fallos
+  ...  stack · batería de endpoints  FAIL stack · batería de endpoints (38.6 s) — Verificaciones: 1103 · OK: 1102 · FALLAS: 1 · Endpoints Swagger: 100 · cubiertos: 100 → test-results\2026-12-26T01-47-48\stack-14.log
+  OK   stack · concurrencia (stack real) (4.2 s) — Todas las verificaciones de concurrencia OK
+  OK   stack · destruido (down -v)
+
+1 paso(s) con fallo u omitidos · 15 pasos · 7 min 38 s
+
+Verificación fallida (stack-14.log):
+1023:FAIL [GET /api/cash-sessions] Incluye la sesión abierta de la caja A — esperado OK, obtenido FALLA · 0
+1111:Verificaciones: 1103 · OK: 1102 · FALLAS: 1
+1113:FALLA [12b Arqueo, ingresos, comprobante, historial, exportación y auditoría] GET /api/cash-sessions — Incluye la sesión abierta de la caja A (esperado OK, obtenido FALLA) · 0

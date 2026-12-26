@@ -1,0 +1,50 @@
+<header class="page-header">
+  <div>
+    <div class="eyebrow">Reportes</div>
+    <h1 class="page-title">Exportar reportes</h1>
+    <p class="page-subtitle">Pagos (incluidos los anulados) o turnos de un rango de días, para trabajarlos en una hoja de cálculo.</p>
+  </div>
+</header>
+<div class="row"><section class="panel col-xl-7">
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate aria-labelledby="export-title">
+    <h2 class="panel-title mb-3" id="export-title">Datos del reporte</h2>
+    <fieldset class="mb-3">
+      <legend class="form-label">Reporte</legend>
+      <div class="form-check">
+        <input class="form-check-input" type="radio" id="exp-payments" value="payments" formControlName="report" />
+        <label class="form-check-label" for="exp-payments">Pagos: cliente, contrato, forma de pago, monto, caja, cajero y anulación</label>
+      </div>
+      <div class="form-check">
+        <input class="form-check-input" type="radio" id="exp-turns" value="turns" formControlName="report" />
+        <label class="form-check-label" for="exp-turns">Turnos: caja, tipo de atención, estado, gestor, cajero y tiempo de espera</label>
+      </div>
+    </fieldset>
+    <div class="row g-3 mb-1">
+      <div class="col-sm-6">
+        <label class="form-label" for="exp-from">Desde<span class="req">*</span></label>
+        <input id="exp-from" type="date" class="form-control" formControlName="from" aria-describedby="exp-range-hint" />
+      </div>
+      <div class="col-sm-6">
+        <label class="form-label" for="exp-to">Hasta<span class="req">*</span></label>
+        <input id="exp-to" type="date" class="form-control" formControlName="to" aria-describedby="exp-range-hint" />
+      </div>
+    </div>
+    <p id="exp-range-hint" class="small text-muted-2">Ambos días incluidos, en la zona horaria del negocio. Máximo {{ maxDays }} días.</p>
+    @if (form.errors?.['range']; as message) { <p id="exp-range-error" class="field-error mb-3" role="alert">{{ message }}</p> }
+    <fieldset class="mb-3">
+      <legend class="form-label">Formato</legend>
+      <div class="form-check form-check-inline">
+        <input class="form-check-input" type="radio" id="exp-xlsx" value="xlsx" formControlName="format" />
+        <label class="form-check-label" for="exp-xlsx">Excel (XLSX)</label>
+      </div>
+      <div class="form-check form-check-inline">
+        <input class="form-check-input" type="radio" id="exp-csv" value="csv" formControlName="format" />
+        <label class="form-check-label" for="exp-csv">CSV (separado por punto y coma)</label>
+      </div>
+    </fieldset>
+    <button id="exp-submit" class="btn btn-primary" type="submit" [disabled]="exporting.active()">
+      <i class="bi bi-download me-1" aria-hidden="true"></i>{{ exporting.active() ? 'Generando…' : 'Descargar' }}
+    </button>
+    <p class="small text-muted-2 mt-2 mb-0" role="status">@if (downloaded(); as name) { Descargado: {{ name }} }</p>
+  </form>
+</section></div>

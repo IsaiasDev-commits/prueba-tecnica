@@ -12,20 +12,22 @@ endpoints, esperado vs. obtenido), [`audit/FASE2_REVISION.md`](audit/FASE2_REVIS
 
 ## 1. Resultado definitivo
 
-| Suite | Resultado | Evidencia | Hora (UTC) |
+| Suite | Resultado | Evidencia | Fecha y hora (UTC) |
 |---|---|---|---|
-| Instalación limpia en entorno aislado (`icash-final`, BD nueva) | 4/4 migraciones, 22 tablas, 4 SP + 1 función, admin inicial, 13 opciones de menú | `final-clean-install-db.txt` | 04:40 |
-| Migraciones vs. modelo | "No changes have been made to the model since the last migration." | `final-migrations-pending.txt` | 04:39 |
-| xUnit (backend) | **75/75** | `final-xunit.txt` | 05:00 |
-| Vitest (frontend) | **14/14** (repetido tras la corrección CSS final) | `final-vitest.txt` | 05:24 |
-| Build de producción Angular | Correcto, **0 advertencias, 0 errores**, 6 módulos lazy (repetido tras la corrección CSS) | `final-ng-build.txt` | 05:25 |
-| Auditoría de endpoints `audit/endpoint-audit.mjs` | **994/994** verificaciones · **85/85** endpoints · 0 respuestas 5xx | `endpoint-audit-after.txt`, `endpoint-audit-results.json` | 04:58–04:59 |
-| Newman (Postman) | **177 peticiones · 236 aserciones · 0 fallos** | `final-newman.txt` | 04:58 |
-| Concurrencia real `concurrency-check.mjs` | **14/14** | `final-concurrency.txt` | 04:58 |
-| E2E en Chrome (`audit/e2e`, modo funcional, entorno aislado) | **58/58 pasos** · 0 errores de consola inesperados · 0 respuestas 5xx (incluye responsive del administrador a 390 px con la corrección de L1) | `e2e-full-output.txt`, `e2e-full-results.json`, `e2e-full/*.png` | 05:28 |
-| Capturas definitivas (solo lectura, entorno demo con datos ficticios) | 43 capturas en `docs/capturas/final/`: administrador 8/8 pasos (05:29), gestor y cajero (05:02), 0 errores de consola | `e2e-screens-admin-results.json`, `e2e-screens-demo-results.json` | 05:02–05:29 |
-| Credenciales documentadas (`admin2025`, `msalazar01`, `cvelez01` en el demo; `admin2025` en desarrollo) | Inicio de sesión 200 y menú propio de cada rol | `final-credentials-check.txt` | 05:21 |
-| Entornos de desarrollo y demostración | Reconstruidos con el código definitivo: migración aplicada y datos conservados (162 y 11 usuarios) | `final-dev-demo-updated.txt` | 05:01 |
+| Instalación limpia en entorno aislado (`icash-final`, BD nueva) | 4/4 migraciones, 22 tablas, 4 SP + 1 función, admin inicial, 13 opciones de menú | `final-clean-install-db.txt` | 04/12 04:40 (repetida desde cero el 11/12 18:36) |
+| Migraciones vs. modelo | "No changes have been made to the model since the last migration." | `final-migrations-pending.txt` | 04/12 04:39 |
+| xUnit (backend) | **76/76** | `final-xunit.txt` | 11/12 |
+| Vitest (frontend) | **14/14** | `final-vitest.txt` | 11/12 19:12 |
+| Build de producción Angular | Correcto, **0 advertencias, 0 errores**, 6 módulos lazy (repetido tras el último ajuste del login) | `final-ng-build.txt` | 11/12 19:12 |
+| Auditoría de endpoints `audit/endpoint-audit.mjs` | **998/998** verificaciones · **85/85** endpoints · 0 respuestas 5xx | `endpoint-audit-after.txt`, `endpoint-audit-results.json` | 11/12 18:37–18:38 |
+| Newman (Postman) | **177 peticiones · 236 aserciones · 0 fallos** | `final-newman.txt` | 11/12 18:37 |
+| Concurrencia real `concurrency-check.mjs` | **14/14** | `final-concurrency.txt` | 11/12 18:37 |
+| E2E en Chrome (`audit/e2e`, modo funcional, entorno aislado) | **59/59 pasos** (incluye el aviso de cuenta bloqueada en pantalla) · 0 errores de consola inesperados · 0 respuestas 5xx (incluye responsive del administrador a 390 px con la corrección de L1) | `e2e-full-output.txt`, `e2e-full-results.json`, `e2e-full/*.png` | 11/12 (repetido tras el último ajuste del login) |
+| Capturas definitivas (solo lectura, entorno demo con datos ficticios) | 43 capturas en `docs/capturas/final/`: administrador 8/8 pasos (05:29), gestor y cajero (05:02), 0 errores de consola | `e2e-screens-admin-results.json`, `e2e-screens-demo-results.json` | 04/12 05:02–05:29 |
+| Credenciales documentadas (`admin2025`, `msalazar01`, `cvelez01` en el demo; `admin2025` en desarrollo) | Inicio de sesión 200 y menú propio de cada rol | `final-credentials-check.txt` | 04/12 05:21 |
+| Entornos de desarrollo y demostración | Reconstruidos con el código definitivo: migración aplicada y datos conservados (162 y 11 usuarios) | `final-dev-demo-updated.txt` | 04/12 05:01 |
+| Login sin mensaje de error duplicado (solo el cuadro del formulario, sin notificación emergente) | Verificado en desarrollo y demo: 0 notificaciones duplicadas | `login-error-sin-duplicado.png`, `e2e-full/login-cuenta-bloqueada.png` | 11/12 |
+| Aviso de cuenta bloqueada desplegado en desarrollo y demo | API reconstruida (datos conservados); en el demo, `Imolina40` (bloqueado) recibe 403 «Cuenta bloqueada. Por favor, contacte con el administrador.» | — | 11/12, después de las pruebas |
 
 El E2E funcional cubre: login (validación previa, error genérico), los tres perfiles completos por la interfaz,
 recuperación de contraseña con correo real (Mailpit), carga masiva por la interfaz, protección de rutas, permisos de
@@ -132,7 +134,7 @@ roles autorizados y escenarios, está en [`AUDIT_REPORT.md` §3](AUDIT_REPORT.md
 9. Toda operación de caja exige un turno en atención del propio cajero y registra su atención en la misma transacción.
 10. Recuperación de contraseña: token de un solo uso (hash SHA-256, 30 min) enviado por correo; desbloquea la cuenta.
 11. Seguridad de sesión: una sola sesión por usuario; los JWT se revocan con logout, nuevo login, cambio de rol o contraseña, desactivación, bloqueo o eliminación. Bloqueo tras 3 intentos fallidos, consistente también ante peticiones simultáneas.
-12. Login sin enumeración de usuarios; mínimo privilegio sobre los datos de clientes.
+12. Login sin enumeración de usuarios (inexistente, pendiente, inactivo y contraseña incorrecta responden igual); una cuenta bloqueada se informa con «Cuenta bloqueada. Por favor, contacte con el administrador.». Mínimo privilegio sobre los datos de clientes.
 13. No se desactiva ni elimina una caja con turnos pendientes o en atención; un gestor no anula turnos en atención.
 14. Eliminaciones lógicas (`isdeleted` + filtros globales de EF Core) en 11 entidades.
 15. Menú dinámico desde `menu`/`rolmenu`: desactivar una opción en la BD la retira del menú sin redesplegar.
@@ -287,7 +289,7 @@ Leyenda: **CV** = cumplido y verificado · **INV** = implementado, pero no verif
 | H8 | Turno reasignable a caja sin cajeros | 400 | AUD, XU, NWM 15 |
 | H9 | Gestor anulaba turnos en atención | Solo turnos `PEN` sin la caja | AUD, XU, NWM 15 |
 | H10 | Dashboard contaba eliminados y anulados (`IgnoreQueryFilters` propagado) | Consultas separadas | AUD (= BD), XU |
-| O2 | Enumeración de usuarios en el login (código, mensaje, tiempo) | Respuesta idéntica sin la contraseña correcta; cuenta bloqueada sin oráculo | AUD (12 verificaciones), XU, NWM 15, E2E |
+| O2 | Enumeración de usuarios en el login (código, mensaje, tiempo) | Respuesta idéntica sin la contraseña correcta. Por decisión posterior (11/12), la cuenta bloqueada se informa con «Cuenta bloqueada. Por favor, contacte con el administrador.», igual acierte o no la contraseña | AUD, XU, NWM 15, E2E |
 | O3 | Gestor leía datos personales de clientes | Lecturas solo para cajero y admin | AUD (matriz), NWM 15, E2E |
 | O7 | Caja desactivable con turnos pendientes | 400 con mensaje claro; la reasignación sigue funcionando | AUD, XU (2), NWM 15 |
 

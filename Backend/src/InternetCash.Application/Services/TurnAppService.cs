@@ -1,14 +1,21 @@
+using System.Text.Json;
 using InternetCash.Application.Abstractions;
-using InternetCash.Application.Dtos;
+using InternetCash.Application.Common;
+using InternetCash.Application.Dtos.Common;
+using InternetCash.Application.Dtos.Turns;
 using InternetCash.Domain;
+using InternetCash.Domain.Entities;
 using InternetCash.Domain.Exceptions;
 using InternetCash.Domain.Rules;
+using InternetCash.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 
 namespace InternetCash.Application.Services;
 
 public class TurnAppService
 {
+    private const string ConcurrentChangeMessage = "El turno fue modificado por otro usuario. Actualice e intente nuevamente.";
+
     private readonly IAppDbContext _db;
     private readonly ICurrentUser _current;
     private readonly IStoredProcedures _sp;
@@ -24,8 +31,10 @@ public class TurnAppService
         _clock = clock;
     }
 
-    public async Task<IReadOnlyList<TurnDto>> ListAsync(TurnFilter filter, CancellationToken ct = default)
+    public async Task<PagedResult<TurnDto>> ListAsync(TurnFilter filter, int page = 1, int pageSize = Paging.DefaultPageSize,
+        CancellationToken ct = default)
     {
+        Paging.EnsureValid(page, pageSize);
         var query = _db.Turns.AsNoTracking();
         if (filter.CashId is { } cashId) query = query.Where(t => t.CashId == cashId);
         if (filter.Date is { } date) query = query.Where(t => t.TurnDate == date);
@@ -36,7 +45,7 @@ public class TurnAppService
             // El cajero solo ve turnos de sus cajas asignadas
             query = query.Where(t => _db.UserCashes.Any(uc => uc.CashId == t.CashId && uc.UserId == _current.UserId));
         }
-        return await query.OrderByDescending(t => t.TurnDate).ThenBy(t => t.TurnId).ToDto().ToListAsync(ct);
+        return await query.OrderByDescending(t => t.TurnDate).ThenBy(t => t.TurnId).ToDto().ToPageAsync(page, pageSize, ct);
     }
 
     public async Task<TurnDto> GetAsync(int id, CancellationToken ct = default)
@@ -64,7 +73,7 @@ public class TurnAppService
     public async Task<TurnDto> CreateAsync(CreateTurnRequest request, CancellationToken ct = default)
     {
         var errors = new RuleErrors();
-        if (!TurnRules.IsValidPrefix(request.AttentionTypeId)) errors.Add("attentionTypeId", "Tipo de atención inválido.");
+        if (!TurnCode.IsValidPrefix(request.AttentionTypeId)) errors.Add("attentionTypeId", "Tipo de atención inválido.");
         errors.ThrowIfAny();
 
         var cash = await _db.Cashes.AsNoTracking().FirstOrDefaultAsync(c => c.CashId == request.CashId, ct)
@@ -75,7 +84,15 @@ public class TurnAppService
         if (!await _db.AttentionTypes.AnyAsync(a => a.AttentionTypeId == request.AttentionTypeId, ct))
             throw new NotFoundException("Tipo de atención no encontrado.");
 
-        var turnId = await _sp.CreateTurnAsync(request.CashId, request.AttentionTypeId, _current.UserId, _clock.Today, _clock.UtcNow, ct);
+        int turnId;
+        await using (var tx = await _db.BeginTransactionAsync(ct))
+        {
+            turnId = await _sp.CreateTurnAsync(request.CashId, request.AttentionTypeId, _current.UserId, _clock.Today, _clock.UtcNow, ct);
+            _db.AuditLogs.Add(AuditLog.Event(AuditActions.CreateTurn, nameof(Turn), turnId,
+                JsonSerializer.Serialize(new { request.CashId, request.AttentionTypeId })));
+            await _db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+        }
         return await GetAsync(turnId, ct);
     }
 
@@ -83,15 +100,15 @@ public class TurnAppService
     public async Task<TurnDto> UpdateAsync(int id, UpdateTurnRequest request, CancellationToken ct = default)
     {
         var turn = await _db.Turns.FirstOrDefaultAsync(t => t.TurnId == id, ct) ?? throw new NotFoundException("Turno no encontrado.");
-        if (turn.StatusId != TurnStatuses.Pending) throw new BusinessRuleException("Solo se pueden modificar turnos pendientes.");
+        if (!turn.IsPending) throw new BusinessRuleException("Solo se pueden modificar turnos pendientes.");
         var cash = await _db.Cashes.AsNoTracking().FirstOrDefaultAsync(c => c.CashId == request.CashId, ct)
                    ?? throw new NotFoundException("Caja no encontrada.");
         if (!cash.Active) throw new BusinessRuleException("La caja está inactiva.");
         // Misma regla que al crear: un turno solo puede quedar en una caja con cajeros que lo atiendan.
         if (!await _db.UserCashes.AnyAsync(uc => uc.CashId == request.CashId, ct))
             throw new BusinessRuleException("La caja no tiene cajeros asignados.");
-        turn.CashId = request.CashId;
-        await SaveConcurrentAsync(ct);
+        turn.ReassignTo(request.CashId);
+        await _db.SaveConcurrentAsync(ConcurrentChangeMessage, ct);
         return await GetAsync(id, ct);
     }
 
@@ -99,10 +116,8 @@ public class TurnAppService
     public async Task DeleteAsync(int id, CancellationToken ct = default)
     {
         var turn = await _db.Turns.FirstOrDefaultAsync(t => t.TurnId == id, ct) ?? throw new NotFoundException("Turno no encontrado.");
-        if (turn.StatusId != TurnStatuses.Pending) throw new BusinessRuleException("Solo se pueden eliminar turnos pendientes.");
-        turn.IsDeleted = true;
-        turn.StatusId = TurnStatuses.Cancelled;
-        await SaveConcurrentAsync(ct);
+        turn.Delete();
+        await _db.SaveConcurrentAsync(ConcurrentChangeMessage, ct);
     }
 
     /// <summary>El cajero llama el turno para atenderlo.</summary>
@@ -111,14 +126,12 @@ public class TurnAppService
         // La sesión de caja queda bloqueada: dos llamadas concurrentes del mismo cajero se serializan.
         await using var op = await _guard.BeginTurnAsync(id, requireInAttention: false, ct);
         var turn = op.Turn!;
-        if (turn.StatusId != TurnStatuses.Pending) throw new BusinessRuleException("El turno ya fue llamado o finalizado.");
+        if (!turn.IsPending) throw new BusinessRuleException("El turno ya fue llamado o finalizado.");
         if (await _db.Turns.AnyAsync(t => t.UserCashierId == _current.UserId && t.StatusId == TurnStatuses.InAttention, ct))
             throw new BusinessRuleException("Ya tiene un turno en atención. Finalícelo antes de llamar otro.");
 
-        turn.StatusId = TurnStatuses.InAttention;
-        turn.UserCashierId = _current.UserId;
-        turn.CalledAt = _clock.UtcNow;
-        await SaveConcurrentAsync(ct);
+        turn.Call(_current.UserId, _clock.UtcNow);
+        await _db.SaveConcurrentAsync(ConcurrentChangeMessage, ct);
         await op.CommitAsync(ct);
         return await GetAsync(id, ct);
     }
@@ -126,9 +139,8 @@ public class TurnAppService
     public async Task<TurnDto> FinishAsync(int id, CancellationToken ct = default)
     {
         await using var op = await _guard.BeginTurnAsync(id, requireInAttention: true, ct);
-        op.Turn!.StatusId = TurnStatuses.Attended;
-        op.Turn.AttendedAt = _clock.UtcNow;
-        await SaveConcurrentAsync(ct);
+        op.Turn!.Finish(_current.UserId, _clock.UtcNow);
+        await _db.SaveConcurrentAsync(ConcurrentChangeMessage, ct);
         await op.CommitAsync(ct);
         return await GetAsync(id, ct);
     }
@@ -141,34 +153,12 @@ public class TurnAppService
             ? await _guard.BeginTurnAsync(id, requireInAttention: false, ct)
             : null;
         var turn = op?.Turn ?? await _db.Turns.FirstOrDefaultAsync(t => t.TurnId == id, ct) ?? throw new NotFoundException("Turno no encontrado.");
-        if (turn.StatusId is TurnStatuses.Attended or TurnStatuses.Cancelled)
-            throw new BusinessRuleException("El turno ya fue finalizado.");
-        if (op is not null)
-        {
-            if (turn.StatusId == TurnStatuses.InAttention && turn.UserCashierId != _current.UserId)
-                throw new BusinessRuleException("El turno está siendo atendido por otro cajero.");
-            turn.UserCashierId ??= _current.UserId;
-        }
-        else if (turn.StatusId != TurnStatuses.Pending)
-        {
-            // Gestor/administrador no tienen la caja: un turno en atención solo lo puede anular el cajero que lo atiende.
-            throw new BusinessRuleException("El turno está siendo atendido por un cajero; solo él puede anularlo.");
-        }
-        turn.StatusId = TurnStatuses.Cancelled;
-        await SaveConcurrentAsync(ct);
+        // Gestor/administrador no tienen la caja: un turno en atención solo lo puede anular el cajero que lo atiende.
+        if (op is not null) turn.CancelByCashier(_current.UserId);
+        else turn.CancelBySupervisor();
+        await _db.SaveConcurrentAsync(ConcurrentChangeMessage, ct);
         if (op is not null) await op.CommitAsync(ct);
         return await GetAsync(id, ct);
     }
 
-    private async Task SaveConcurrentAsync(CancellationToken ct)
-    {
-        try
-        {
-            await _db.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            throw new ConflictException("El turno fue modificado por otro usuario. Actualice e intente nuevamente.");
-        }
-    }
 }

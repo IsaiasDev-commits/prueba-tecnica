@@ -1,0 +1,884 @@
+newman
+
+InternetCash API
+
+❏ 01 Auth - Login
+↳ Login administrador
+  POST http://localhost:8080/api/auth/login [200 OK, 1.27kB, 531ms]
+  ✓  HTTP 200
+  ✓  token
+  ✓  rol admin
+
+↳ Login - validación datos vacíos
+  POST http://localhost:8080/api/auth/login [400 Bad Request, 673B, 25ms]
+  ✓  HTTP 400
+  ✓  errores por campo
+
+↳ Login - credenciales incorrectas
+  POST http://localhost:8080/api/auth/login [401 Unauthorized, 681B, 181ms]
+  ✓  HTTP 401
+
+↳ Login administrador (reinicia intentos)
+  POST http://localhost:8080/api/auth/login [200 OK, 1.27kB, 192ms]
+  ✓  HTTP 200
+
+↳ Usuario autenticado (me)
+  GET http://localhost:8080/api/auth/me [200 OK, 595B, 57ms]
+  ✓  HTTP 200
+  ✓  username
+
+↳ Renovar sesión (refresh)
+  POST http://localhost:8080/api/auth/refresh [200 OK, 1.26kB, 51ms]
+  ✓  HTTP 200
+  ✓  nuevo token de acceso
+  ✓  sin token de refresco en el cuerpo
+  ✓  cookie rotada
+
+↳ Menú por rol (desde BD)
+  GET http://localhost:8080/api/menu [200 OK, 1.11kB, 28ms]
+  ✓  HTTP 200
+  ✓  menú admin incluye Dashboard
+
+↳ Sin token → 401
+  GET http://localhost:8080/api/auth/me [401 Unauthorized, 494B, 9ms]
+  ✓  HTTP 401
+
+❏ 02 Catálogos (rol, userstatus, attentionstatus, statuscontract)
+↳ Roles
+  GET http://localhost:8080/api/catalogs/roles [200 OK, 291B, 17ms]
+  ✓  HTTP 200
+  ✓  3 roles
+
+↳ Estados de usuario
+  GET http://localhost:8080/api/catalogs/user-statuses [200 OK, 358B, 16ms]
+  ✓  HTTP 200
+
+↳ Estados de atención / turno
+  GET http://localhost:8080/api/catalogs/attention-statuses [200 OK, 347B, 13ms]
+  ✓  HTTP 200
+
+↳ Estados de contrato
+  GET http://localhost:8080/api/catalogs/contract-statuses [200 OK, 387B, 42ms]
+  ✓  HTTP 200
+  ✓  VIG y SUS
+
+❏ 03 Usuarios (user) - registro y CRUD
+↳ Admin crea gestor
+  POST http://localhost:8080/api/users [201 Created, 605B, 227ms]
+  ✓  HTTP 201
+  ✓  activo
+
+↳ Admin crea cajero 1
+  POST http://localhost:8080/api/users [201 Created, 601B, 173ms]
+  ✓  HTTP 201
+
+↳ Admin crea cajero 2
+  POST http://localhost:8080/api/users [201 Created, 601B, 174ms]
+  ✓  HTTP 201
+
+↳ Admin crea cajero 3
+  POST http://localhost:8080/api/users [201 Created, 601B, 172ms]
+  ✓  HTTP 201
+
+↳ Validación username (sin número)
+  POST http://localhost:8080/api/users [400 Bad Request, 687B, 5ms]
+  ✓  HTTP 400
+  ✓  error username
+
+↳ Validación password (sin mayúscula)
+  POST http://localhost:8080/api/users [400 Bad Request, 668B, 3ms]
+  ✓  HTTP 400
+  ✓  error password
+
+↳ Username duplicado
+  POST http://localhost:8080/api/users [400 Bad Request, 627B, 6ms]
+  ✓  HTTP 400
+
+↳ Listar usuarios
+  GET http://localhost:8080/api/users?search=332636 [200 OK, 1.69kB, 47ms]
+  ✓  HTTP 200
+  ✓  4 usuarios
+  ✓  Respuesta paginada {items,page,pageSize,totalCount}
+
+↳ Obtener usuario
+  GET http://localhost:8080/api/users/4 [200 OK, 551B, 10ms]
+  ✓  HTTP 200
+
+↳ Actualizar usuario
+  PUT http://localhost:8080/api/users/4 [200 OK, 563B, 39ms]
+  ✓  HTTP 200
+  ✓  actualizado
+
+↳ Cambiar estado a INA
+  PATCH http://localhost:8080/api/users/4/status [200 OK, 565B, 24ms]
+  ✓  HTTP 200
+
+↳ Cambiar estado a ACT
+  PATCH http://localhost:8080/api/users/4/status [200 OK, 563B, 12ms]
+  ✓  HTTP 200
+
+↳ Login gestor
+  POST http://localhost:8080/api/auth/login [200 OK, 1.25kB, 174ms]
+  ✓  HTTP 200
+
+↳ Gestor crea cajero (pendiente de aprobación)
+  POST http://localhost:8080/api/users [201 Created, 600B, 162ms]
+  ✓  HTTP 201
+  ✓  PEN
+
+↳ Gestor crea gestor (pendiente) para rechazar
+  POST http://localhost:8080/api/users [201 Created, 596B, 123ms]
+  ✓  HTTP 201
+
+↳ Pendientes del gestor
+  GET http://localhost:8080/api/users/pending [200 OK, 909B, 21ms]
+  ✓  HTTP 200
+  ✓  2 pendientes
+
+↳ Gestor no puede aprobar → 403
+  POST http://localhost:8080/api/users/6/approve [403 Forbidden, 472B, 5ms]
+  ✓  HTTP 403
+
+↳ Admin aprueba
+  POST http://localhost:8080/api/users/6/approve [200 OK, 554B, 20ms]
+  ✓  HTTP 200
+  ✓  ACT
+
+↳ Admin rechaza
+  POST http://localhost:8080/api/users/7/reject [204 No Content, 123B, 20ms]
+  ✓  HTTP 204
+
+↳ Eliminar usuario (lógico)
+  DELETE http://localhost:8080/api/users/6 [204 No Content, 123B, 28ms]
+  ✓  HTTP 204
+
+↳ Usuario eliminado → 404
+  GET http://localhost:8080/api/users/6 [404 Not Found, 545B, 5ms]
+  ✓  HTTP 404
+
+↳ Carga masiva usuarios (CSV)
+  POST http://localhost:8080/api/users/bulk [202 Accepted, 584B, 109ms]
+  ✓  HTTP 202 (encolada) o 200 (archivo ya cargado)
+  ✓  devuelve el trabajo
+
+↳ Estado de la carga de usuarios (CSV)
+  GET http://localhost:8080/api/imports/d09e048b-ad34-4393-9ed7-a7b9fd103da2 [200 OK, 569B, 10ms]
+  ✓  HTTP 200
+  ✓  terminada
+  ✓  filas procesadas
+
+↳ Carga masiva usuarios (XLSX)
+  POST http://localhost:8080/api/users/bulk [202 Accepted, 586B, 236ms]
+  ✓  HTTP 202 (encolada) o 200 (archivo ya cargado)
+  ✓  devuelve el trabajo
+
+↳ Estado de la carga de usuarios (XLSX)
+  GET http://localhost:8080/api/imports/22a85361-1975-404b-a272-27c185c67abc [200 OK, 572B, 5ms]
+  ✓  HTTP 200
+  ✓  terminada
+  ✓  filas procesadas
+
+❏ 04 Formas de pago (methodpayment) CRUD
+↳ Listar
+  GET http://localhost:8080/api/method-payments [200 OK, 414B, 14ms]
+  ✓  HTTP 200
+
+↳ Crear
+  POST http://localhost:8080/api/method-payments [201 Created, 312B, 27ms]
+  ✓  HTTP 201
+
+↳ Obtener
+  GET http://localhost:8080/api/method-payments/5 [200 OK, 252B, 12ms]
+  ✓  HTTP 200
+
+↳ Actualizar
+  PUT http://localhost:8080/api/method-payments/5 [200 OK, 251B, 22ms]
+  ✓  HTTP 200
+
+↳ Eliminar (lógico)
+  DELETE http://localhost:8080/api/method-payments/5 [204 No Content, 123B, 23ms]
+  ✓  HTTP 204
+
+❏ 05 Tipos de atención (attentiontype) CRUD
+↳ Listar
+  GET http://localhost:8080/api/attention-types [200 OK, 491B, 17ms]
+  ✓  HTTP 200
+  ✓  AC y PS
+
+↳ Crear
+  POST http://localhost:8080/api/attention-types [201 Created, 287B, 31ms]
+  ✓  HTTP 201
+
+↳ Obtener
+  GET http://localhost:8080/api/attention-types/ZS [200 OK, 226B, 11ms]
+  ✓  HTTP 200
+  ✓  código
+
+↳ Actualizar
+  PUT http://localhost:8080/api/attention-types/ZS [200 OK, 236B, 19ms]
+  ✓  HTTP 200
+
+↳ Eliminar (lógico)
+  DELETE http://localhost:8080/api/attention-types/ZS [204 No Content, 123B, 14ms]
+  ✓  HTTP 204
+
+❏ 06 Servicios (service) y equipos (device) CRUD
+↳ Crear servicio
+  POST http://localhost:8080/api/services [201 Created, 469B, 67ms]
+  ✓  HTTP 201
+  ✓  2 equipos
+
+↳ Crear servicio 2 (mayor velocidad)
+  POST http://localhost:8080/api/services [201 Created, 448B, 12ms]
+  ✓  HTTP 201
+
+↳ Listar servicios
+  GET http://localhost:8080/api/services [200 OK, 1.71kB, 20ms]
+  ✓  HTTP 200
+
+↳ Obtener servicio
+  GET http://localhost:8080/api/services/5 [200 OK, 416B, 7ms]
+  ✓  HTTP 200
+
+↳ Actualizar servicio
+  PUT http://localhost:8080/api/services/5 [200 OK, 428B, 32ms]
+  ✓  HTTP 200
+
+↳ Agregar equipo
+  POST http://localhost:8080/api/services/5/devices [200 OK, 230B, 19ms]
+  ✓  HTTP 200
+
+↳ Listar equipos
+  GET http://localhost:8080/api/services/5/devices [200 OK, 312B, 13ms]
+  ✓  HTTP 200
+  ✓  3 equipos
+
+↳ Actualizar equipo
+  PUT http://localhost:8080/api/services/5/devices/14 [200 OK, 235B, 21ms]
+  ✓  HTTP 200
+
+↳ Eliminar equipo (lógico)
+  DELETE http://localhost:8080/api/services/5/devices/14 [204 No Content, 123B, 14ms]
+  ✓  HTTP 204
+
+↳ Crear servicio temporal
+  POST http://localhost:8080/api/services [201 Created, 382B, 9ms]
+  ✓  HTTP 201
+
+↳ Eliminar servicio (lógico)
+  DELETE http://localhost:8080/api/services/7 [204 No Content, 123B, 20ms]
+  ✓  HTTP 204
+
+❏ 07 Cajas (cash) y asignación (usercash)
+↳ Crear caja
+  POST http://localhost:8080/api/cashes [201 Created, 375B, 43ms]
+  ✓  HTTP 201
+
+↳ Listar cajas
+  GET http://localhost:8080/api/cashes [200 OK, 713B, 27ms]
+  ✓  HTTP 200
+
+↳ Obtener caja
+  GET http://localhost:8080/api/cashes/4 [200 OK, 324B, 9ms]
+  ✓  HTTP 200
+
+↳ Actualizar caja
+  PUT http://localhost:8080/api/cashes/4 [200 OK, 331B, 20ms]
+  ✓  HTTP 200
+
+↳ Asignar cajero 1 (SP sp_assign_user_cash)
+  POST http://localhost:8080/api/cashes/4/users [200 OK, 435B, 42ms]
+  ✓  HTTP 200
+  ✓  1 asignado
+
+↳ Asignar cajero 2
+  POST http://localhost:8080/api/cashes/4/users [200 OK, 552B, 12ms]
+  ✓  HTTP 200
+
+↳ Asignar 3er cajero → 409 (máx. 2)
+  POST http://localhost:8080/api/cashes/4/users [409 Conflict, 576B, 12ms]
+  ✓  HTTP 409
+
+↳ Desasignar cajero 2
+  DELETE http://localhost:8080/api/cashes/4/users/4 [200 OK, 435B, 35ms]
+  ✓  HTTP 200
+
+↳ Reasignar cajero 2
+  POST http://localhost:8080/api/cashes/4/users [200 OK, 552B, 10ms]
+  ✓  HTTP 200
+
+↳ Crear caja temporal
+  POST http://localhost:8080/api/cashes [201 Created, 374B, 10ms]
+  ✓  HTTP 201
+
+↳ Eliminar caja (lógico)
+  DELETE http://localhost:8080/api/cashes/5 [204 No Content, 123B, 40ms]
+  ✓  HTTP 204
+
+❏ 08 Turnos (turn) CRUD
+↳ Crear turno AC (SP sp_create_turn)
+  POST http://localhost:8080/api/turns [201 Created, 636B, 86ms]
+  ✓  HTTP 201
+  ✓  código AC####
+
+↳ Crear turno PS
+  POST http://localhost:8080/api/turns [201 Created, 632B, 27ms]
+  ✓  HTTP 201
+  ✓  código PS####
+
+↳ Crear turno a eliminar
+  POST http://localhost:8080/api/turns [201 Created, 640B, 32ms]
+  ✓  HTTP 201
+
+↳ Tipo inválido → 400
+  POST http://localhost:8080/api/turns [400 Bad Request, 631B, 4ms]
+  ✓  HTTP 400
+
+↳ Listar turnos del gestor
+  GET http://localhost:8080/api/turns?onlyMine=true [200 OK, 1.43kB, 28ms]
+  ✓  HTTP 200
+  ✓  Respuesta paginada {items,page,pageSize,totalCount}
+
+↳ Obtener turno
+  GET http://localhost:8080/api/turns/1 [200 OK, 586B, 9ms]
+  ✓  HTTP 200
+
+↳ Actualizar turno (reasignar caja)
+  PUT http://localhost:8080/api/turns/3 [200 OK, 590B, 37ms]
+  ✓  HTTP 200
+
+↳ Eliminar turno (lógico)
+  DELETE http://localhost:8080/api/turns/3 [204 No Content, 123B, 20ms]
+  ✓  HTTP 204
+
+❏ 09 Procesos de caja (cajero)
+↳ Login cajero 1
+  POST http://localhost:8080/api/auth/login [200 OK, 1.24kB, 121ms]
+  ✓  HTTP 200
+
+↳ Login cajero 2
+  POST http://localhost:8080/api/auth/login [200 OK, 1.25kB, 120ms]
+  ✓  HTTP 200
+
+↳ Mis cajas
+  GET http://localhost:8080/api/cashes/mine [200 OK, 554B, 29ms]
+  ✓  HTTP 200
+
+↳ Operar sin abrir caja → 409
+  POST http://localhost:8080/api/turns/1/call [409 Conflict, 646B, 18ms]
+  ✓  HTTP 409
+
+↳ Abrir caja (SP sp_open_cash_session)
+  POST http://localhost:8080/api/cashes/4/open [200 OK, 334B, 64ms]
+  ✓  HTTP 200
+
+↳ Mi sesión de caja abierta
+  GET http://localhost:8080/api/cashes/session [200 OK, 334B, 23ms]
+  ✓  HTTP 200
+  ✓  caja abierta
+
+↳ Cajero 2 no puede abrir la misma caja → 409
+  POST http://localhost:8080/api/cashes/4/open [409 Conflict, 609B, 34ms]
+  ✓  HTTP 409
+
+↳ Cola de turnos
+  GET http://localhost:8080/api/turns/queue/4 [200 OK, 981B, 26ms]
+  ✓  HTTP 200
+  ✓  2 turnos
+
+↳ Llamar turno
+  POST http://localhost:8080/api/turns/1/call [200 OK, 622B, 32ms]
+  ✓  HTTP 200
+  ✓  EAT
+
+❏ 10 Clientes (client) CRUD
+↳ Crear cliente
+  POST http://localhost:8080/api/clients [201 Created, 536B, 48ms]
+  ✓  HTTP 201
+
+↳ Registro duplicado → 400
+  POST http://localhost:8080/api/clients [400 Bad Request, 660B, 4ms]
+  ✓  HTTP 400
+
+↳ Validaciones cliente → 400
+  POST http://localhost:8080/api/clients [400 Bad Request, 991B, 5ms]
+  ✓  HTTP 400
+  ✓  errores
+
+↳ Buscar por identificación
+  GET http://localhost:8080/api/clients/by-identification/0959234831 [200 OK, 484B, 15ms]
+  ✓  HTTP 200
+
+↳ Listar clientes
+  GET http://localhost:8080/api/clients?search=0959234831 [200 OK, 534B, 24ms]
+  ✓  HTTP 200
+  ✓  Respuesta paginada {items,page,pageSize,totalCount}
+
+↳ Paginación fuera de rango (400)
+  GET http://localhost:8080/api/clients?page=1&pageSize=101 [400 Bad Request, 644B, 3ms]
+  ✓  HTTP 400
+  ✓  code validation_failed
+
+↳ Obtener cliente
+  GET http://localhost:8080/api/clients/1 [200 OK, 484B, 8ms]
+  ✓  HTTP 200
+
+↳ Actualizar cliente
+  PUT http://localhost:8080/api/clients/1 [200 OK, 490B, 25ms]
+  ✓  HTTP 200
+
+↳ Cambiar estado (inactivo)
+  PATCH http://localhost:8080/api/clients/1/status [200 OK, 491B, 15ms]
+  ✓  HTTP 200
+
+↳ Cambiar estado (activo)
+  PATCH http://localhost:8080/api/clients/1/status [200 OK, 490B, 9ms]
+  ✓  HTTP 200
+
+↳ Carga masiva clientes (CSV)
+  POST http://localhost:8080/api/clients/bulk [202 Accepted, 616B, 57ms]
+  ✓  HTTP 202 (encolada) o 200 (archivo ya cargado)
+  ✓  devuelve el trabajo
+
+↳ Estado de la carga de clientes (CSV)
+  GET http://localhost:8080/api/imports/b3877042-79c8-47e8-8b52-b0858631509e [200 OK, 576B, 5ms]
+  ✓  HTTP 200
+  ✓  terminada
+  ✓  filas procesadas
+
+↳ Carga masiva clientes (XLSX)
+  POST http://localhost:8080/api/clients/bulk [202 Accepted, 593B, 61ms]
+  ✓  HTTP 202 (encolada) o 200 (archivo ya cargado)
+  ✓  devuelve el trabajo
+
+↳ Estado de la carga de clientes (XLSX)
+  GET http://localhost:8080/api/imports/2339b5b3-fa49-4eee-b917-ab619c6a6aa8 [200 OK, 579B, 4ms]
+  ✓  HTTP 200
+  ✓  terminada
+  ✓  filas procesadas
+
+↳ Crear cliente temporal
+  POST http://localhost:8080/api/clients [201 Created, 530B, 10ms]
+  ✓  HTTP 201
+
+↳ Eliminar cliente (lógico)
+  DELETE http://localhost:8080/api/clients/6 [204 No Content, 123B, 18ms]
+  ✓  HTTP 204
+
+↳ Errores de la última carga de clientes (CSV)
+  GET http://localhost:8080/api/imports/2339b5b3-fa49-4eee-b917-ab619c6a6aa8/errors.csv [200 OK, 298B, 20ms]
+  ✓  HTTP 200
+  ✓  CSV
+  ✓  cabecera fila;error
+
+❏ 11 Contratos (contract), pagos (payments) y atenciones (attention)
+↳ Contratar servicio
+  POST http://localhost:8080/api/contracts [201 Created, 691B, 92ms]
+  ✓  HTTP 201
+  ✓  VIG
+
+↳ Cambio de servicio (SP sp_change_contract_service)
+  POST http://localhost:8080/api/contracts/1/change-service [200 OK, 643B, 38ms]
+  ✓  HTTP 200
+  ✓  REN
+  ✓  misma fecha fin
+
+↳ Contrato anterior queda SUS
+  GET http://localhost:8080/api/contracts/1 [200 OK, 640B, 9ms]
+  ✓  HTTP 200
+  ✓  SUS
+
+↳ Cambio de forma de pago
+  POST http://localhost:8080/api/contracts/2/change-payment-method [200 OK, 654B, 25ms]
+  ✓  HTTP 200
+  ✓  método 2
+
+↳ Registrar pago
+  POST http://localhost:8080/api/payments [201 Created, 543B, 78ms]
+  ✓  HTTP 201
+  ✓  monto = precio
+
+↳ Reintento con la misma Idempotency-Key → 200, mismo pago
+  POST http://localhost:8080/api/payments [200 OK, 517B, 31ms]
+  ✓  HTTP 200 (no 201)
+  ✓  Idempotent-Replayed: true
+  ✓  Mismo pago, sin duplicar
+
+↳ Misma Idempotency-Key con otro monto → 409
+  POST http://localhost:8080/api/payments [409 Conflict, 642B, 5ms]
+  ✓  HTTP 409
+  ✓  code idempotency_key_reused
+
+↳ Registrar atención general
+  POST http://localhost:8080/api/attentions [201 Created, 578B, 42ms]
+  ✓  HTTP 201
+
+↳ Cancelar contrato
+  POST http://localhost:8080/api/contracts/2/cancel [200 OK, 649B, 18ms]
+  ✓  HTTP 200
+  ✓  CAN
+
+↳ Listar contratos del cliente
+  GET http://localhost:8080/api/contracts?clientId=1 [200 OK, 1.15kB, 28ms]
+  ✓  HTTP 200
+  ✓  2 contratos
+  ✓  Respuesta paginada {items,page,pageSize,totalCount}
+
+↳ Admin elimina contrato sustituido sin pagos (lógico)
+  DELETE http://localhost:8080/api/contracts/1 [204 No Content, 123B, 21ms]
+  ✓  HTTP 204
+
+↳ Contrato eliminado → 404
+  GET http://localhost:8080/api/contracts/1 [404 Not Found, 550B, 3ms]
+  ✓  HTTP 404
+
+↳ Listar pagos
+  GET http://localhost:8080/api/payments?clientId=1 [200 OK, 540B, 20ms]
+  ✓  HTTP 200
+  ✓  Respuesta paginada {items,page,pageSize,totalCount}
+
+↳ Obtener pago
+  GET http://localhost:8080/api/payments/1 [200 OK, 490B, 7ms]
+  ✓  HTTP 200
+
+↳ Listar atenciones del turno
+  GET http://localhost:8080/api/attentions?turnId=1 [200 OK, 2.48kB, 29ms]
+  ✓  HTTP 200
+  ✓  6 atenciones
+  ✓  Respuesta paginada {items,page,pageSize,totalCount}
+
+↳ Obtener atención
+  GET http://localhost:8080/api/attentions/5 [200 OK, 523B, 7ms]
+  ✓  HTTP 200
+
+↳ Finalizar turno
+  POST http://localhost:8080/api/turns/1/finish [200 OK, 643B, 16ms]
+  ✓  HTTP 200
+  ✓  ATE
+
+↳ Anular turno PS (no se presentó)
+  POST http://localhost:8080/api/turns/2/cancel [200 OK, 588B, 16ms]
+  ✓  HTTP 200
+  ✓  ANU
+
+↳ Admin elimina atención (lógico)
+  DELETE http://localhost:8080/api/attentions/5 [204 No Content, 123B, 17ms]
+  ✓  HTTP 204
+
+↳ Admin anula pago sin motivo → 400
+  POST http://localhost:8080/api/payments/1/void [400 Bad Request, 639B, 14ms]
+  ✓  HTTP 400
+  ✓  Error en reason
+
+↳ Admin anula pago con motivo (C2)
+  POST http://localhost:8080/api/payments/1/void [200 OK, 536B, 17ms]
+  ✓  HTTP 200
+  ✓  Motivo, usuario y fecha registrados
+
+↳ Anular de nuevo → 409
+  POST http://localhost:8080/api/payments/1/void [409 Conflict, 550B, 4ms]
+  ✓  HTTP 409
+
+↳ Pagos anulados visibles con includeVoided (admin)
+  GET http://localhost:8080/api/payments?clientId=1&includeVoided=true [200 OK, 586B, 17ms]
+  ✓  HTTP 200
+  ✓  Incluye el pago anulado con su motivo
+
+↳ Cerrar caja
+  POST http://localhost:8080/api/cashes/4/close [200 OK, 597B, 70ms]
+  ✓  HTTP 200 con el arqueo
+
+↳ Cajero 2 ahora sí puede abrir la caja
+  POST http://localhost:8080/api/cashes/4/open [200 OK, 334B, 10ms]
+  ✓  HTTP 200
+
+↳ Cajero 2 cierra la caja
+  POST http://localhost:8080/api/cashes/4/close [200 OK, 609B, 11ms]
+  ✓  HTTP 200 con el arqueo
+
+❏ 12 Bienvenida y dashboard
+↳ Bienvenida cajero (fn_turns_attended)
+  GET http://localhost:8080/api/home/summary [200 OK, 1.06kB, 48ms]
+  ✓  HTTP 200
+  ✓  1 atendido
+
+↳ Bienvenida gestor
+  GET http://localhost:8080/api/home/summary [200 OK, 728B, 6ms]
+  ✓  HTTP 200
+  ✓  >=1
+
+↳ Bienvenida admin
+  GET http://localhost:8080/api/home/summary [200 OK, 733B, 11ms]
+  ✓  HTTP 200
+  ✓  >=1
+
+↳ Dashboard usuarios
+  GET http://localhost:8080/api/dashboard/users [200 OK, 1.13kB, 42ms]
+  ✓  HTTP 200
+  ✓  sesiones activas
+
+↳ Dashboard operaciones (filtro fechas)
+  GET http://localhost:8080/api/dashboard/operations?from=2025-01-01&to=2030-12-31 [200 OK, 113.71kB, 120ms]
+  ✓  HTTP 200
+  ✓  cajas
+
+↳ Dashboard solo admin → 403
+  GET http://localhost:8080/api/dashboard/users [403 Forbidden, 471B, 2ms]
+  ✓  HTTP 403
+
+❏ 13 Recuperación de contraseña y logout
+↳ Solicitar recuperación
+  POST http://localhost:8080/api/auth/forgot-password [200 OK, 287B, 5ms]
+  ✓  HTTP 200
+
+↳ Leer token desde Mailpit
+  GET http://ic-bench-mail:8025/api/v1/search?query=to:cajeroa332636@test.local [200 OK, 512B, 25ms]
+  GET http://ic-bench-mail:8025/api/v1/search?query=to:cajeroa332636@test.local [200 OK, 895B, 5ms]
+  GET http://ic-bench-mail:8025/api/v1/search?query=to:cajeroa332636@test.local [200 OK, 895B, 4ms]
+  ✓  HTTP 200
+  ✓  correo recibido
+
+↳ Leer mensaje
+  GET http://ic-bench-mail:8025/api/v1/message/k4fKV5H6Ueroqhbggy2Lzo [200 OK, 1.1kB, 3ms]
+  ✓  HTTP 200
+  ✓  token
+
+↳ Restablecer contraseña
+  POST http://localhost:8080/api/auth/reset-password [200 OK, 268B, 137ms]
+  ✓  HTTP 200
+
+↳ Login con nueva contraseña
+  POST http://localhost:8080/api/auth/login [200 OK, 1.24kB, 113ms]
+  ✓  HTTP 200
+
+↳ Sesión de otro usuario sigue válida
+  GET http://localhost:8080/api/auth/me [200 OK, 588B, 3ms]
+  ✓  HTTP 200
+
+↳ Logout cajero
+  POST http://localhost:8080/api/auth/logout [200 OK, 349B, 18ms]
+  ✓  HTTP 200
+
+↳ Token tras logout → 401
+  GET http://localhost:8080/api/auth/me [401 Unauthorized, 516B, 4ms]
+  ✓  HTTP 401
+
+❏ 14 Regresión auditoría: sesiones y turnos
+↳ Cambio de contraseña por admin invalida el JWT del cajero 2
+  PUT http://localhost:8080/api/users/4 [200 OK, 588B, 118ms]
+  ✓  HTTP 200
+
+↳ JWT anterior del cajero 2 → 401
+  GET http://localhost:8080/api/auth/me [401 Unauthorized, 516B, 3ms]
+  ✓  HTTP 401
+
+↳ Login cajero 1 (nueva contraseña)
+  POST http://localhost:8080/api/auth/login [200 OK, 1.24kB, 116ms]
+  ✓  HTTP 200
+
+↳ Abrir caja
+  POST http://localhost:8080/api/cashes/4/open [200 OK, 334B, 10ms]
+  ✓  HTTP 200
+
+↳ Gestor crea turno
+  POST http://localhost:8080/api/turns [201 Created, 636B, 9ms]
+  ✓  HTTP 201
+
+↳ Cajero llama el turno (EAT)
+  POST http://localhost:8080/api/turns/4/call [200 OK, 622B, 10ms]
+  ✓  HTTP 200
+  ✓  EAT
+
+↳ Logout del cajero con turno en atención
+  POST http://localhost:8080/api/auth/logout [200 OK, 349B, 14ms]
+  ✓  HTTP 200
+
+↳ El turno vuelve a la cola (PEN) tras el logout
+  GET http://localhost:8080/api/turns/4 [200 OK, 586B, 3ms]
+  ✓  HTTP 200
+  ✓  PEN
+  ✓  sin cajero
+
+↳ La caja quedó liberada
+  GET http://localhost:8080/api/cashes/4 [200 OK, 552B, 11ms]
+  ✓  HTTP 200
+  ✓  sin sesión abierta
+
+↳ Token de recuperación ya usado → 400
+  POST http://localhost:8080/api/auth/reset-password [400 Bad Request, 611B, 4ms]
+  ✓  HTTP 400
+
+❏ 15 Auditoría de endpoints: regresión de defectos corregidos
+↳ Login cajero 1
+  POST http://localhost:8080/api/auth/login [200 OK, 1.24kB, 114ms]
+  ✓  HTTP 200
+
+↳ Carga masiva de usuarios sin archivo → 400 (antes 500)
+  POST http://localhost:8080/api/users/bulk [400 Bad Request, 648B, 2ms]
+  ✓  HTTP 400
+  ✓  Error de campo file
+
+↳ Carga masiva de clientes sin archivo → 400 (antes 500)
+  POST http://localhost:8080/api/clients/bulk [400 Bad Request, 650B, 3ms]
+  ✓  HTTP 400
+
+↳ Servicio con precio 0.001 (se guardaría 0.00) → 400
+  POST http://localhost:8080/api/services [400 Bad Request, 647B, 2ms]
+  ✓  HTTP 400
+  ✓  Error en price
+
+↳ Forma de pago con descripción existente → 400
+  POST http://localhost:8080/api/method-payments [400 Bad Request, 658B, 3ms]
+  ✓  HTTP 400
+
+↳ Crear caja sin cajeros
+  POST http://localhost:8080/api/cashes [201 Created, 386B, 7ms]
+  ✓  HTTP 201
+
+↳ Gestor crea turno en la caja principal
+  POST http://localhost:8080/api/turns [201 Created, 631B, 9ms]
+  ✓  HTTP 201
+  ✓  Código PS####
+
+↳ Reasignar turno a una caja sin cajeros → 400 (antes 200)
+  PUT http://localhost:8080/api/turns/5 [400 Bad Request, 579B, 3ms]
+  ✓  HTTP 400
+
+↳ Crear caja B
+  POST http://localhost:8080/api/cashes [201 Created, 376B, 7ms]
+  ✓  HTTP 201
+
+↳ Asignar cajero 3 a la caja B
+  POST http://localhost:8080/api/cashes/7/users [200 OK, 429B, 8ms]
+  ✓  HTTP 200
+
+↳ Gestor crea turno en la caja B
+  POST http://localhost:8080/api/turns [201 Created, 629B, 10ms]
+  ✓  HTTP 201
+
+↳ Cajero 1 consulta un turno de una caja no asignada → 404 (antes 200)
+  GET http://localhost:8080/api/turns/6 [404 Not Found, 543B, 3ms]
+  ✓  HTTP 404
+
+↳ Gestor sí puede consultar ese turno → 200
+  GET http://localhost:8080/api/turns/6 [200 OK, 579B, 2ms]
+  ✓  HTTP 200
+
+↳ Cajero 1 abre la caja
+  POST http://localhost:8080/api/cashes/4/open [200 OK, 334B, 8ms]
+  ✓  HTTP 200
+
+↳ Cajero 1 llama el turno PS
+  POST http://localhost:8080/api/turns/5/call [200 OK, 617B, 9ms]
+  ✓  HTTP 200
+
+↳ Gestor intenta anular el turno EN ATENCIÓN → 400 (antes 200)
+  POST http://localhost:8080/api/turns/5/cancel [400 Bad Request, 622B, 3ms]
+  ✓  HTTP 400
+
+↳ Cajero contrata servicio para el pago
+  POST http://localhost:8080/api/contracts [201 Created, 691B, 11ms]
+  ✓  HTTP 201
+
+↳ Pago de 0.001 (se guardaría 0.00) → 400 (antes 201)
+  POST http://localhost:8080/api/payments [400 Bad Request, 647B, 5ms]
+  ✓  HTTP 400
+  ✓  Error en amount
+
+↳ Pago de 10.256 → 201 redondeado a 10.26
+  POST http://localhost:8080/api/payments [201 Created, 523B, 10ms]
+  ✓  HTTP 201
+  ✓  Monto 10.26
+
+↳ Dashboard: la caja eliminada no aparece (antes sí)
+  GET http://localhost:8080/api/dashboard/operations?from=2025-01-01&to=2030-12-31 [200 OK, 114.09kB, 11ms]
+  ✓  HTTP 200
+  ✓  Caja eliminada excluida
+
+↳ Cajero finaliza el turno
+  POST http://localhost:8080/api/turns/5/finish [200 OK, 638B, 8ms]
+  ✓  HTTP 200
+
+↳ Cajero cierra la caja
+  POST http://localhost:8080/api/cashes/4/close [200 OK, 676B, 12ms]
+  ✓  HTTP 200 con el arqueo
+
+↳ JWT con payload manipulado (rol ADMINISTRADOR, firma original) → 401
+  GET http://localhost:8080/api/dashboard/users [401 Unauthorized, 577B, 3ms]
+  ✓  HTTP 401
+
+↳ Logout del cajero
+  POST http://localhost:8080/api/auth/logout [200 OK, 349B, 8ms]
+  ✓  HTTP 200
+
+↳ Gestor consulta contratos (nombre e identificación de clientes) → 403
+  GET http://localhost:8080/api/contracts [403 Forbidden, 465B, 2ms]
+  ✓  HTTP 403
+
+↳ Gestor consulta pagos → 403
+  GET http://localhost:8080/api/payments [403 Forbidden, 464B, 3ms]
+  ✓  HTTP 403
+
+↳ Gestor consulta atenciones → 403
+  GET http://localhost:8080/api/attentions [403 Forbidden, 466B, 2ms]
+  ✓  HTTP 403
+
+↳ Administrador consulta contratos → 200
+  GET http://localhost:8080/api/contracts [200 OK, 1.15kB, 15ms]
+  ✓  HTTP 200
+  ✓  Respuesta paginada {items,page,pageSize,totalCount}
+
+↳ Login con usuario inexistente → 401 genérico
+  POST http://localhost:8080/api/auth/login [401 Unauthorized, 681B, 216ms]
+  ✓  HTTP 401
+
+↳ Login con contraseña incorrecta de un usuario existente → 401 con el mismo mensaje
+  POST http://localhost:8080/api/auth/login [401 Unauthorized, 681B, 113ms]
+  ✓  HTTP 401
+  ✓  Mismo mensaje que un usuario inexistente
+
+↳ O7: crear caja con turno pendiente
+  POST http://localhost:8080/api/cashes [201 Created, 377B, 8ms]
+  ✓  HTTP 201
+
+↳ O7: asignar cajero 3
+  POST http://localhost:8080/api/cashes/8/users [200 OK, 430B, 8ms]
+  ✓  HTTP 200
+
+↳ O7: crear turno en la caja
+  POST http://localhost:8080/api/turns [201 Created, 631B, 9ms]
+  ✓  HTTP 201
+
+↳ O7: desactivar la caja con turnos pendientes → 400 (antes 200)
+  PUT http://localhost:8080/api/cashes/8 [400 Bad Request, 662B, 8ms]
+  ✓  HTTP 400
+  ✓  Mensaje comprensible
+
+↳ O7: reasignar el turno a la caja principal → 200
+  PUT http://localhost:8080/api/turns/7 [200 OK, 586B, 12ms]
+  ✓  HTTP 200
+
+↳ O7: sin turnos pendientes la caja se desactiva → 200
+  PUT http://localhost:8080/api/cashes/8 [200 OK, 431B, 10ms]
+  ✓  HTTP 200
+  ✓  Inactiva
+
+┌─────────────────────────┬───────────────────┬──────────────────┐
+│                         │          executed │           failed │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              iterations │                 1 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│                requests │               191 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│            test-scripts │               189 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│      prerequest-scripts │               199 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              assertions │               277 │                0 │
+├─────────────────────────┴───────────────────┴──────────────────┤
+│ total run duration: 17.8s                                      │
+├────────────────────────────────────────────────────────────────┤
+│ total data received: 297.13kB (approx)                         │
+├────────────────────────────────────────────────────────────────┤
+│ average response time: 35ms [min: 2ms, max: 531ms, s.d.: 59ms] │
+└────────────────────────────────────────────────────────────────┘

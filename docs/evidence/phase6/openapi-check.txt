@@ -1,0 +1,51 @@
+OpenAPI: rama tras la fase 5 vs rama tras la fase 6 (2026-12-13)
+fase 5 sha256: 3b29bee4317b9df3…  rama: e49924326c8069b0…
+Operaciones: fase 5 91 -> rama 91
+Eliminadas: [('/api/payments/{id}', 'delete')]
+Añadidas: [('/api/payments/{id}/void', 'post')]
+Modificadas: [('/api/attentions', 'get'), ('/api/clients', 'get'), ('/api/contracts', 'get'), ('/api/payments', 'get'), ('/api/payments', 'post'), ('/api/turns', 'get'), ('/api/users', 'get')]
+  ('/api/attentions', 'get'):
+    parameters: v1 [{"name": "turnId", "in": "query", "schema": {"type": "integer", "format": "int32"}}, {"name": "clientId", "in": "query", "schema": {"type": "integer", "format": "int32"}}]
+                rama [{"name": "turnId", "in": "query", "schema": {"type": "integer", "format": "int32"}}, {"name": "clientId", "in": "query", "schema": {"type": "integer", "format": "int32"}}, {"name": "page", "in": "query", "schema": {"type": "integer", "format": "int32", "default": 1}}, {"name": "pageSize", "in": "qu
+    responses: v1 {"200": {"description": "OK", "content": {"text/plain": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/AttentionDto"}}}, "application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/AttentionDto"}}}, "text/json": {"schema": {"type": "array", "items":
+               rama {"200": {"description": "OK", "content": {"text/plain": {"schema": {"$ref": "#/components/schemas/AttentionDtoPagedResult"}}, "application/json": {"schema": {"$ref": "#/components/schemas/AttentionDtoPagedResult"}}, "text/json": {"schema": {"$ref": "#/components/schemas/AttentionDtoPagedResult"}}}}}
+  ('/api/clients', 'get'):
+    parameters: v1 [{"name": "search", "in": "query", "schema": {"type": "string"}}, {"name": "active", "in": "query", "schema": {"type": "boolean"}}]
+                rama [{"name": "search", "in": "query", "schema": {"type": "string"}}, {"name": "active", "in": "query", "schema": {"type": "boolean"}}, {"name": "page", "in": "query", "schema": {"type": "integer", "format": "int32", "default": 1}}, {"name": "pageSize", "in": "query", "schema": {"type": "integer", "form
+    responses: v1 {"200": {"description": "OK", "content": {"text/plain": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/ClientDto"}}}, "application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/ClientDto"}}}, "text/json": {"schema": {"type": "array", "items": {"$re
+               rama {"200": {"description": "OK", "content": {"text/plain": {"schema": {"$ref": "#/components/schemas/ClientDtoPagedResult"}}, "application/json": {"schema": {"$ref": "#/components/schemas/ClientDtoPagedResult"}}, "text/json": {"schema": {"$ref": "#/components/schemas/ClientDtoPagedResult"}}}}}
+  ('/api/contracts', 'get'):
+    parameters: v1 [{"name": "clientId", "in": "query", "schema": {"type": "integer", "format": "int32"}}, {"name": "statusId", "in": "query", "schema": {"type": "string"}}]
+                rama [{"name": "clientId", "in": "query", "schema": {"type": "integer", "format": "int32"}}, {"name": "statusId", "in": "query", "schema": {"type": "string"}}, {"name": "page", "in": "query", "schema": {"type": "integer", "format": "int32", "default": 1}}, {"name": "pageSize", "in": "query", "schema": {"
+    responses: v1 {"200": {"description": "OK", "content": {"text/plain": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/ContractDto"}}}, "application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/ContractDto"}}}, "text/json": {"schema": {"type": "array", "items": {
+               rama {"200": {"description": "OK", "content": {"text/plain": {"schema": {"$ref": "#/components/schemas/ContractDtoPagedResult"}}, "application/json": {"schema": {"$ref": "#/components/schemas/ContractDtoPagedResult"}}, "text/json": {"schema": {"$ref": "#/components/schemas/ContractDtoPagedResult"}}}}}
+  ('/api/payments', 'get'):
+    parameters: v1 [{"name": "clientId", "in": "query", "schema": {"type": "integer", "format": "int32"}}, {"name": "contractId", "in": "query", "schema": {"type": "integer", "format": "int32"}}]
+                rama [{"name": "clientId", "in": "query", "schema": {"type": "integer", "format": "int32"}}, {"name": "contractId", "in": "query", "schema": {"type": "integer", "format": "int32"}}, {"name": "page", "in": "query", "schema": {"type": "integer", "format": "int32", "default": 1}}, {"name": "pageSize", "in":
+    responses: v1 {"200": {"description": "OK", "content": {"text/plain": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/PaymentDto"}}}, "application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/PaymentDto"}}}, "text/json": {"schema": {"type": "array", "items": {"$
+               rama {"200": {"description": "OK", "content": {"text/plain": {"schema": {"$ref": "#/components/schemas/PaymentDtoPagedResult"}}, "application/json": {"schema": {"$ref": "#/components/schemas/PaymentDtoPagedResult"}}, "text/json": {"schema": {"$ref": "#/components/schemas/PaymentDtoPagedResult"}}}}}
+  ('/api/payments', 'post'):
+    parameters: v1 null
+                rama [{"name": "Idempotency-Key", "in": "header", "schema": {"type": "string"}}]
+    responses: v1 {"200": {"description": "OK", "content": {"text/plain": {"schema": {"$ref": "#/components/schemas/PaymentDto"}}, "application/json": {"schema": {"$ref": "#/components/schemas/PaymentDto"}}, "text/json": {"schema": {"$ref": "#/components/schemas/PaymentDto"}}}}}
+               rama {"201": {"description": "Created", "content": {"text/plain": {"schema": {"$ref": "#/components/schemas/PaymentDto"}}, "application/json": {"schema": {"$ref": "#/components/schemas/PaymentDto"}}, "text/json": {"schema": {"$ref": "#/components/schemas/PaymentDto"}}}}, "200": {"description": "OK", "con
+  ('/api/turns', 'get'):
+    parameters: v1 [{"name": "cashId", "in": "query", "schema": {"type": "integer", "format": "int32"}}, {"name": "date", "in": "query", "schema": {"type": "string", "format": "date"}}, {"name": "statusId", "in": "query", "schema": {"type": "string"}}, {"name": "onlyMine", "in": "query", "schema": {"type": "boolean"}}
+                rama [{"name": "cashId", "in": "query", "schema": {"type": "integer", "format": "int32"}}, {"name": "date", "in": "query", "schema": {"type": "string", "format": "date"}}, {"name": "statusId", "in": "query", "schema": {"type": "string"}}, {"name": "onlyMine", "in": "query", "schema": {"type": "boolean"}}
+    responses: v1 {"200": {"description": "OK", "content": {"text/plain": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/TurnDto"}}}, "application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/TurnDto"}}}, "text/json": {"schema": {"type": "array", "items": {"$ref": 
+               rama {"200": {"description": "OK", "content": {"text/plain": {"schema": {"$ref": "#/components/schemas/TurnDtoPagedResult"}}, "application/json": {"schema": {"$ref": "#/components/schemas/TurnDtoPagedResult"}}, "text/json": {"schema": {"$ref": "#/components/schemas/TurnDtoPagedResult"}}}}}
+  ('/api/users', 'get'):
+    parameters: v1 [{"name": "rolId", "in": "query", "schema": {"type": "integer", "format": "int32"}}, {"name": "statusId", "in": "query", "schema": {"type": "string"}}, {"name": "search", "in": "query", "schema": {"type": "string"}}]
+                rama [{"name": "rolId", "in": "query", "schema": {"type": "integer", "format": "int32"}}, {"name": "statusId", "in": "query", "schema": {"type": "string"}}, {"name": "search", "in": "query", "schema": {"type": "string"}}, {"name": "page", "in": "query", "schema": {"type": "integer", "format": "int32", "d
+    responses: v1 {"200": {"description": "OK", "content": {"text/plain": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/UserDto"}}}, "application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/UserDto"}}}, "text/json": {"schema": {"type": "array", "items": {"$ref": 
+               rama {"200": {"description": "OK", "content": {"text/plain": {"schema": {"$ref": "#/components/schemas/UserDtoPagedResult"}}, "application/json": {"schema": {"$ref": "#/components/schemas/UserDtoPagedResult"}}, "text/json": {"schema": {"$ref": "#/components/schemas/UserDtoPagedResult"}}}}}
+Esquemas eliminados: ninguno | añadidos: ['AttentionDtoPagedResult', 'ClientDtoPagedResult', 'ContractDtoPagedResult', 'DailyActivityDto', 'PaymentDtoPagedResult', 'TurnDtoPagedResult', 'UserDtoPagedResult', 'VoidPaymentRequest']
+Esquemas modificados: ['OperationIndicatorsDto', 'PaymentDto']
+
+Cambios incompatibles (intencionales):
+- D-5 (0f664cb): GET /api/{clients,users,turns,contracts,payments,attentions} devuelven {items,page,pageSize,totalCount}
+  en lugar de un arreglo; aceptan page (1) y pageSize (20, máximo 100); fuera de rango → 400 validation_failed.
+- C2 (2348d2c): DELETE /api/payments/{id} se elimina; la anulación es POST /api/payments/{id}/void {reason}.
+Compatibles: POST /api/payments admite Idempotency-Key (opcional) y documenta 201/200; PaymentDto añade
+voidedAt/voidedBy/voidReason; OperationIndicatorsDto añade daily.
+Adaptados en los mismos cambios: frontend, Postman (Newman 191/277 sin fallos), audit/endpoint-audit.mjs.

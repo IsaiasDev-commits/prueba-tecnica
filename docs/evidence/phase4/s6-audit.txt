@@ -1,0 +1,38 @@
+S6 - Registro de auditoría (2026-12-12)
+
+Diseño
+- Tabla auditlog de solo inserción: el trigger INSTEAD OF UPDATE, DELETE (tr_auditlog_append_only) hace fallar
+  cualquier modificación o borrado.
+- Cambios automáticos: AppDbContext.SaveChangesAsync captura create/update/delete (el borrado lógico cuenta como
+  delete) de User, UserCash, Cash, CashSession, Service, Device, MethodPayment, AttentionType, Contract, Payment,
+  Client y Turn. El cambio y su auditoría se guardan en la misma transacción: la del llamador o una propia.
+- Eventos explícitos donde EF no ve el cambio (procedimientos almacenados) y en autenticación:
+  cash.assign_cashier, cash.open, turn.create, contract.change_service, auth.login, auth.login_failed,
+  auth.account_blocked, auth.logout, auth.password_reset.
+- Cada registro guarda el actor (usuario autenticado), la IP, el id de correlación y la hora UTC.
+- Nunca se copian Password ni TokenHash (se registran como "***"). RowVersion se ignora.
+- La contabilidad de login (FailedAttempts, LastLogin) no genera "update" de User.
+- GET /api/audit: solo administradores, paginado {items,page,pageSize,totalCount} con pageSize <= 100. Filtros:
+  from/to (UTC, to exclusivo), userId, action, entityType y entityId. Orden: del más reciente al más antiguo.
+
+Pruebas (AuditTrailTests, SQL Server real con Testcontainers): 9/9
+- La creación y el borrado de un usuario se auditan con actor, IP, correlación y contraseña "***". Ningún
+  registro contiene la contraseña en claro ni su hash.
+- Si la auditoría no se puede escribir (CHECK forzado sobre auditlog), el alta de la caja se deshace.
+  Prueba negativa: sin la transacción propia la caja quedaba guardada y la prueba FALLÓ
+  ("Assert.False() Failure"). Código restaurado; vuelve a pasar.
+- Login correcto y fallido auditados; el fallido no tiene actor y no contiene la contraseña probada.
+- UPDATE y DELETE sobre auditlog fallan con "auditlog es de solo inserción." y el número de filas no cambia.
+- Consultas inválidas (pageSize=101, page=0, from>to) devuelven 400; la paginación devuelve del más reciente al más antiguo.
+- AuthorizationMatrixTests incluye /api/audit automáticamente (anónimo 401; Gestor y Cajero 403).
+
+Totales: unitarias 122/122, integración 31/31, compilación con 0 advertencias.
+
+Limitaciones
+- Los intentos con un nombre de usuario inexistente no se auditan: ese campo a veces contiene una contraseña
+  escrita por error.
+- Las acciones del arranque (siembra) y de procesos en segundo plano quedan con actor null.
+- Las cargas masivas escriben un registro por fila: la sobrecarga se medirá en la fase 5 antes de optimizarla.
+- Sin retención ni archivado: la tabla crece sin límite (pendiente de política operativa).
+- Un usuario de base de datos con permisos de DDL puede desactivar el trigger. Protegerlo requiere separar
+  permisos en el despliegue (fase 10).

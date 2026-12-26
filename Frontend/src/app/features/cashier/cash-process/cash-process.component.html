@@ -1,0 +1,99 @@
+<header class="page-header mb-3">
+  <div>
+    <div class="eyebrow">Caja</div>
+    <h1 class="page-title">Procesos de caja</h1>
+    @if (!desk.session()) { <p class="page-subtitle">Abra una de sus cajas asignadas para comenzar a atender turnos.</p> }
+  </div>
+</header>
+
+<!-- 1. Apertura de caja -->
+@if (!desk.startup.loaded()) {
+  <section class="panel"><app-load-state [state]="desk.startup" [rows]="4" (retry)="desk.checkSession()" /></section>
+} @else if (desk.session(); as s) {
+  <div class="cash-bar" role="region" aria-label="Caja en operación">
+    <div class="cash-id">
+      <span class="live">En operación</span>
+      <span class="cash-name">{{ s.cashDescription }}</span>
+    </div>
+    <div class="facts">
+      <span>Operador: <b>{{ desk.me() }}</b></span>
+      <span>Apertura: <b>{{ s.startDate | date: 'shortTime' }}</b></span>
+      <span>En cola: <b>{{ desk.pendingCount() }}</b></span>
+    </div>
+    <div class="d-flex gap-2">
+      <button class="btn btn-sm btn-outline-light" type="button" (click)="desk.loadQueue()">Actualizar cola</button>
+      <button class="btn btn-sm btn-light" type="button" [disabled]="desk.submitting.active()" (click)="desk.beginClose()">Cerrar caja</button>
+    </div>
+  </div>
+
+  <div class="cash-workspace">
+    <!-- 2. Cola de turnos -->
+    <app-cash-queue />
+
+    <!-- 3. Atención del turno -->
+    <div class="ws-col">
+      @if (desk.current(); as t) {
+        <section class="panel">
+          <div class="turn-hero">
+            <div class="d-flex align-items-center gap-3">
+              <div>
+                <div class="turn-label">Turno en atención</div>
+                <div class="turn-code">{{ t.description }}</div>
+              </div>
+              <div class="turn-meta">
+                <div class="fw-semibold">{{ t.attentionTypeDescription }}</div>
+                <div class="text-muted-2">Llamado a las {{ t.calledAt | date: 'shortTime' }}</div>
+              </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <button class="btn btn-outline-secondary" type="button" [disabled]="desk.submitting.active()" (click)="desk.cancelTurn(t)">No se presentó</button>
+              <button class="btn btn-teal" type="button" [disabled]="desk.submitting.active()" (click)="desk.finishTurn(t)">Finalizar turno</button>
+            </div>
+          </div>
+        </section>
+
+        <app-cash-client />
+        <!-- 4. Operaciones -->
+        @if (desk.client()) { <app-cash-operations /> }
+      } @else {
+        <section class="panel">
+          <app-empty-state icon="queue" title="Sin turno en atención" message="Llame un turno de la cola para iniciar la atención." />
+        </section>
+      }
+    </div>
+
+    <!-- Contratos e historial -->
+    <app-cash-side-panel />
+  </div>
+} @else {
+  <section class="panel">
+    <div class="panel-header">
+      <h2 class="panel-title">Seleccione la caja a operar</h2>
+      <span class="panel-meta">Una caja solo puede ser operada por un cajero a la vez.</span>
+    </div>
+    @if (desk.cashes.loaded()) {
+      <table class="table data-table table-stack">
+        <thead><tr><th scope="col">Caja</th><th scope="col">Estado</th><th scope="col">Disponibilidad</th><th scope="col" class="col-actions">Acción</th></tr></thead>
+        <tbody>
+          @for (c of desk.cashes.value(); track c.cashId) {
+            <tr>
+              <td data-label="Caja" class="fw-semibold">{{ c.cashDescription }}</td>
+              <td data-label="Estado"><app-status-badge [active]="c.active" [label]="c.active ? 'Activa' : 'Inactiva'" /></td>
+              <td data-label="Disponibilidad">
+                @if (c.sessionUsername) { <span class="status status-warning">Operada por {{ c.sessionUsername }}</span> }
+                @else { <span class="status status-success">Disponible</span> }
+              </td>
+              <td class="col-actions"><button class="btn btn-sm btn-primary" type="button" [disabled]="!c.active || desk.submitting.active()"
+                  [attr.aria-label]="'Abrir ' + c.cashDescription" (click)="desk.beginOpen(c)">Abrir caja</button></td>
+            </tr>
+          } @empty {
+            <tr class="empty-row"><td colspan="4"><app-empty-state title="Sin cajas asignadas" message="Solicite a su gestor que lo asigne a una caja." /></td></tr>
+          }
+        </tbody>
+      </table>
+    } @else { <app-load-state [state]="desk.cashes" [rows]="4" (retry)="desk.loadCashes()" /> }
+  </section>
+}
+
+<app-cash-open-dialog />
+<app-cash-close-dialog />

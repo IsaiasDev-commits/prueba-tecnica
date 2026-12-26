@@ -1,0 +1,79 @@
+<header class="page-header">
+  <div>
+    <div class="eyebrow">Administración</div>
+    <h1 class="page-title">Servicios de internet</h1>
+    <p class="page-subtitle">Planes disponibles para contratación, con velocidad, precio mensual y equipos incluidos.</p>
+  </div>
+  <div class="page-actions"><button class="btn btn-primary" (click)="openForm(null)">Nuevo servicio</button></div>
+</header>
+<section class="panel">
+  <div class="toolbar">
+    <div class="segmented" role="tablist" aria-label="Filtrar servicios">
+      <button type="button" role="tab" [class.active]="view() === 'all'" [attr.aria-selected]="view() === 'all'" (click)="view.set('all')">Todos <span class="n">{{ services().length }}</span></button>
+      <button type="button" role="tab" [class.active]="view() === 'active'" [attr.aria-selected]="view() === 'active'" (click)="view.set('active')">Disponibles <span class="n">{{ activeCount() }}</span></button>
+      <button type="button" role="tab" [class.active]="view() === 'inactive'" [attr.aria-selected]="view() === 'inactive'" (click)="view.set('inactive')">Inactivos <span class="n">{{ services().length - activeCount() }}</span></button>
+    </div>
+  </div>
+  @if (!servicesState.loaded()) { <app-load-state [state]="servicesState" [rows]="5" (retry)="load()" /> } @else {
+    <div class="table-responsive">
+      <table class="table table-hover data-table table-stack">
+        <thead><tr><th>Plan</th><th>Velocidad</th><th class="text-end">Precio mensual</th><th>Equipos incluidos</th><th>Estado</th><th class="col-actions">Acciones</th></tr></thead>
+        <tbody>
+          @for (s of visible(); track s.serviceId) {
+            <tr>
+              <td data-label="Plan"><span class="fw-semibold">{{ s.serviceName }}</span><span class="cell-sub">{{ s.serviceDescription }}</span></td>
+              <td data-label="Velocidad"><span class="speed-pill">{{ s.speedMbps }}<span class="u">Mbps</span></span></td>
+              <td data-label="Precio mensual" class="text-end"><span class="money" style="font-size: 0.9375rem">{{ s.price | currency: 'USD' }}</span></td>
+              <td data-label="Equipos incluidos">
+                @for (d of s.devices; track d.deviceId) { <span class="device-chip">{{ d.deviceName }}</span> } @empty { <span class="text-muted-2">—</span> }
+              </td>
+              <td data-label="Estado"><app-status-badge [active]="s.active" [label]="s.active ? 'Disponible' : 'Inactivo'" /></td>
+              <td class="col-actions">
+                <div class="table-actions">
+                  <button class="btn btn-sm btn-ghost-primary" (click)="openForm(s)">Editar</button>
+                  <button class="btn btn-sm btn-ghost-danger" [disabled]="submitting.active()" (click)="remove(s)">Eliminar</button>
+                </div>
+              </td>
+            </tr>
+          } @empty { <tr class="empty-row"><td colspan="6"><app-empty-state title="Sin servicios" message="No hay planes para el filtro seleccionado." /></td></tr> }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+<app-modal [open]="open()" [title]="editing() ? 'Editar servicio' : 'Nuevo servicio'" size="lg" (closed)="open.set(false)">
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <fieldset class="form-section">
+      <legend class="form-section-title w-100">Información del plan</legend>
+      <div class="row g-3">
+        <div class="col-md-8"><label class="form-label" for="svc-name">Nombre del servicio<span class="req">*</span></label>
+          <input id="svc-name" class="form-control" formControlName="serviceName" maxlength="100" [class.is-invalid]="bad('serviceName')" />
+          <app-field-error [control]="form.controls.serviceName" /></div>
+        <div class="col-md-4 d-flex align-items-end">
+          <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" id="svcActive" formControlName="active" />
+            <label class="form-check-label" for="svcActive">Disponible para contratar</label></div></div>
+        <div class="col-12"><label class="form-label" for="svc-desc">Descripción<span class="req">*</span></label>
+          <input id="svc-desc" class="form-control" formControlName="serviceDescription" maxlength="150" [class.is-invalid]="bad('serviceDescription')" />
+          <app-field-error [control]="form.controls.serviceDescription" /></div>
+      </div>
+    </fieldset>
+    <fieldset class="form-section">
+      <legend class="form-section-title w-100">Condiciones comerciales</legend>
+      <div class="row g-3">
+        <div class="col-md-4"><label class="form-label" for="svc-speed">Velocidad (Mbps)<span class="req">*</span></label>
+          <input id="svc-speed" class="form-control" type="number" min="1" formControlName="speedMbps" [class.is-invalid]="bad('speedMbps')" />
+          <app-field-error [control]="form.controls.speedMbps" /></div>
+        <div class="col-md-4"><label class="form-label" for="svc-price">Precio mensual (USD)<span class="req">*</span></label>
+          <input id="svc-price" class="form-control" type="number" min="0.01" step="0.01" formControlName="price" [class.is-invalid]="bad('price')" />
+          <app-field-error [control]="form.controls.price" /></div>
+        <div class="col-12"><label class="form-label" for="svc-devices">Equipos incluidos</label>
+          <input id="svc-devices" class="form-control" formControlName="devices" placeholder="Router WiFi 6, ONT GPON" aria-describedby="svc-devices-help" />
+          <div class="form-text" id="svc-devices-help">Separe los equipos con comas.</div></div>
+      </div>
+    </fieldset>
+    <div class="form-actions">
+      <button type="button" class="btn btn-outline-secondary" (click)="open.set(false)">Cancelar</button>
+      <button class="btn btn-primary" type="submit" [disabled]="submitting.active()">Guardar</button>
+    </div>
+  </form>
+</app-modal>

@@ -1,6 +1,11 @@
 using InternetCash.Application.Abstractions;
+using InternetCash.Infrastructure.Imports;
 using InternetCash.Infrastructure.Persistence;
-using InternetCash.Infrastructure.Services;
+using InternetCash.Infrastructure.Services.Documents;
+using InternetCash.Infrastructure.Services.Email;
+using InternetCash.Infrastructure.Services.Files;
+using InternetCash.Infrastructure.Services.Security;
+using InternetCash.Infrastructure.Services.Time;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
@@ -31,7 +36,26 @@ public static class DependencyInjection
         services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
         services.AddSingleton<ITokenService, JwtTokenService>();
         services.AddSingleton<ISpreadsheetReader, SpreadsheetReader>();
-        services.AddScoped<IEmailSender, SmtpEmailSender>();
+        services.AddSingleton<IReceiptRenderer, PdfReceiptRenderer>();
+        services.AddSingleton<ITabularWriter, CsvTabularWriter>();
+        services.AddSingleton<ITabularWriter, XlsxTabularWriter>();
+
+        // Cargas masivas en segundo plano (ADR 0006)
+        services.Configure<ImportOptions>(configuration.GetSection(ImportOptions.Section));
+        services.AddSingleton<IImportFileStore, ImportFileStore>();
+        services.AddSingleton<ImportSignals>();
+        services.AddScoped<IImportJobQueue, ImportJobQueue>();
+        services.AddHostedService<ImportJobProcessor>();
+        services.AddHostedService<InvitationDispatcher>();
+        services.AddSingleton<EmailQueue>();
+        services.AddSingleton<IEmailSender>(sp => sp.GetRequiredService<EmailQueue>());
+        services.AddSingleton<IEmailTransport, SmtpEmailTransport>();
+        services.AddHostedService<EmailDispatcher>();
+        services.AddSingleton<PasswordResetQueue>();
+        services.AddSingleton<IPasswordResetQueue>(sp => sp.GetRequiredService<PasswordResetQueue>());
+        services.AddHostedService<PasswordResetProcessor>();
+        services.AddScoped<ExpiredTokenPurger>();
+        services.AddHostedService<ExpiredTokenCleanupService>();
         services.AddScoped<DbInitializer>();
         return services;
     }

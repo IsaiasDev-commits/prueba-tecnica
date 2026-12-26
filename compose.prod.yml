@@ -1,0 +1,126 @@
+# Producción (se suma a docker-compose.yml). Guía completa en docs/DEPLOYMENT.md.
+#
+#   cp .env.prod.example .env.prod      # y complete TODOS los valores
+#   docker compose -p internetcash --env-file .env.prod -f docker-compose.yml -f compose.prod.yml up -d --build
+#
+# Diferencias con desarrollo:
+# - Cada secreto es obligatorio (${VAR:?}): sin él, compose no arranca. No hay valores por defecto públicos y la API,
+#   en Production, también se niega a arrancar con las credenciales de desarrollo.
+# - Ni la API ni las migraciones usan sa (ADR 0010). dbinit crea dos logins: el migrador (db_owner de InternetCash),
+#   que solo usa la tarea migrate, y el de la API, sin DDL (lectura, escritura y EXECUTE).
+# - Solo se publica el puerto del frontend. SQL Server y la API quedan en la red interna; Mailpit no se levanta.
+# - El frontend sirve HTTP: delante debe haber un proxy con TLS (la cookie de sesión es Secure).
+# - Reinicio automático y rotación de logs.
+
+x-restart: &restart
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+
+# Configuración común de la API y de la tarea de migración (misma imagen).
+x-api-env: &api-env
+  ASPNETCORE_ENVIRONMENT: Production
+  Jwt__Key: ${JWT_KEY:?Defina JWT_KEY (al menos 32 caracteres aleatorios)}
+  Seed__AdminUsername: ${ADMIN_USERNAME:?Defina ADMIN_USERNAME}
+  Seed__AdminPassword: ${ADMIN_PASSWORD:?Defina ADMIN_PASSWORD}
+  Seed__AdminEmail: ${ADMIN_EMAIL:?Defina ADMIN_EMAIL}
+  Smtp__Host: ${SMTP_HOST:?Defina SMTP_HOST}
+  Smtp__Port: ${SMTP_PORT:-587}
+  Smtp__EnableSsl: ${SMTP_ENABLE_SSL:-true}
+  Smtp__User: ${SMTP_USER:-}
+  Smtp__Password: ${SMTP_PASSWORD:-}
+  Smtp__From: ${SMTP_FROM:?Defina SMTP_FROM}
+  App__FrontendUrl: ${FRONTEND_URL:?Defina FRONTEND_URL (https://...)}
+  Cors__Origins__0: ${FRONTEND_URL:?Defina FRONTEND_URL (https://...)}
+  # IP real del cliente: proxy TLS del host → nginx (web) → API. nginx ve al proxy TLS por la puerta de enlace de la
+  # red de Docker, que está en la misma subred: se confía en esa subred y en dos saltos. Si el proxy TLS está en
+  # otra máquina, indique su IP en TLS_PROXY_IP.
+  ForwardedHeaders__KnownNetworks__0: ${DOCKER_SUBNET:-172.30.80.0/24}
+  ForwardedHeaders__KnownProxies__0: ${TLS_PROXY_IP:-127.0.0.1}
+  ForwardedHeaders__ForwardLimit: "2"
+  Imports__StoragePath: /app/imports
+
+services:
+  sqlserver:
+    <<: *restart
+    environment:
+      MSSQL_SA_PASSWORD: ${SA_PASSWORD:?Defina SA_PASSWORD en .env.prod}
+      # Edición con licencia: Express (gratuita, 10 GB por base), Standard, Enterprise o la clave del producto.
+      MSSQL_PID: ${MSSQL_PID:?Defina MSSQL_PID (Express, Standard, Enterprise o la clave del producto)}
+    ports: !reset []
+
+  # Tarea única: crea la base y los dos logins (idempotente) y termina.
+  dbinit:
+    image: mcr.microsoft.com/mssql/server:2022-CU28-GDR1-ubuntu-22.04
+    security_opt: ["no-new-privileges:true"]
+    entrypoint: ["/opt/mssql-tools18/bin/sqlcmd", "-C", "-b", "-S", "sqlserver,1433", "-U", "sa", "-i", "/scripts/create-app-login.sql"]
+    environment:
+      # sqlcmd toma las contraseñas y las variables del script del entorno: no aparecen en la línea de comandos.
+      SQLCMDPASSWORD: ${SA_PASSWORD:?Defina SA_PASSWORD en .env.prod}
+      DB_NAME: InternetCash
+      MIGRATOR_LOGIN: ${DB_MIGRATOR_USER:?Defina DB_MIGRATOR_USER en .env.prod}
+      MIGRATOR_PASSWORD: ${DB_MIGRATOR_PASSWORD:?Defina DB_MIGRATOR_PASSWORD en .env.prod}
+      APP_LOGIN: ${DB_USER:?Defina DB_USER en .env.prod}
+      APP_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD en .env.prod}
+      # FULL: restauración a un punto en el tiempo con respaldos del registro (scripts/db/backup.sh log cada 15 min).
+      RECOVERY_MODEL: ${DB_RECOVERY_MODEL:-FULL}
+    volumes:
+      - ./scripts/db/create-app-login.sql:/scripts/create-app-login.sql:ro
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    restart: "no"
+
+  # Mailpit es solo para desarrollo: con este perfil no se levanta (la API usa el SMTP real de SMTP_HOST).
+  mailpit:
+    profiles: ["dev-mail"]
+
+  # Tarea única: aplica las migraciones y crea el administrador inicial con el login migrador (DDL), y termina.
+  # Se repite en cada `up`: si no hay migraciones pendientes no cambia nada.
+  migrate:
+    # La misma imagen que construye el servicio api (no se descarga de ningún registro).
+    image: internetcash-api:${IMAGE_TAG:-local}
+    pull_policy: never
+    command: ["--migrate"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:size=64m,uid=1654,gid=1654,mode=0700
+    environment:
+      <<: *api-env
+      ConnectionStrings__Default: "Server=sqlserver,1433;Database=InternetCash;User Id=${DB_MIGRATOR_USER:?Defina DB_MIGRATOR_USER};Password=${DB_MIGRATOR_PASSWORD:?Defina DB_MIGRATOR_PASSWORD};TrustServerCertificate=True;Encrypt=True"
+    depends_on:
+      dbinit:
+        condition: service_completed_successfully
+    restart: "no"
+
+  api:
+    <<: *restart
+    image: internetcash-api:${IMAGE_TAG:-local}
+    environment:
+      <<: *api-env
+      # TrustServerCertificate=True solo porque SQL Server no sale de la red Docker de este servidor. Con una base en
+      # otra máquina: TrustServerCertificate=False y un certificado válido (docs/DEPLOYMENT.md, «TLS»).
+      ConnectionStrings__Default: "Server=sqlserver,1433;Database=InternetCash;User Id=${DB_USER:?Defina DB_USER};Password=${DB_PASSWORD:?Defina DB_PASSWORD};TrustServerCertificate=True;Encrypt=True"
+      # Las migraciones las aplica la tarea migrate: este login no tiene permisos de DDL.
+      Database__MigrateOnStartup: "false"
+    ports: !reset []
+    depends_on: !override
+      sqlserver:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    <<: *restart
+    # Por defecto solo escucha en 127.0.0.1: lo publica el proxy TLS del mismo servidor (ver docs/DEPLOYMENT.md).
+    ports: !override
+      - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-8080}:8080"
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${DOCKER_SUBNET:-172.30.80.0/24}

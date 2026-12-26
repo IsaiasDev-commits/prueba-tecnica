@@ -41,6 +41,9 @@ async function ok(method, path, token, body) {
   return r.body;
 }
 
+/** Desde la fase 8 el cierre es un arqueo: efectivo contado (sin cobros, el esperado es el fondo 0) y observación. */
+const CLOSE_COUNT = { declaredCash: 0, note: 'Arqueo de la prueba de concurrencia' };
+
 const login = async (u, p = PASS) => (await ok('POST', '/api/auth/login', null, { username: u, password: p })).token;
 
 function sql(query) {
@@ -71,7 +74,7 @@ const newTurn = async () => (await ok('POST', '/api/turns', mgr, { cashId: cash.
   const open = Number(sql(`SELECT COUNT(*) FROM dbo.cashsession WHERE cash_cashid = ${cash.cashId} AND enddate IS NULL`));
   check('Apertura concurrente: una sola sesión abierta en BD', open === 1, `abiertas=${open}`);
   const holderToken = owners.has(c1.userId) ? t1 : t2;
-  await ok('POST', `/api/cashes/${cash.cashId}/close`, holderToken);
+  await ok('POST', `/api/cashes/${cash.cashId}/close`, holderToken, CLOSE_COUNT);
 }
 
 // ---------- 2. Llamadas concurrentes de turnos por el mismo cajero ----------
@@ -121,13 +124,19 @@ await ok('POST', `/api/cashes/${cash.cashId}/open`, cashier);
   check('Sesión abandonada: su turno EAT vuelve a PEN', status === 'PEN', status);
   const stale = await call('POST', `/api/turns/${turnId}/call`, cashier);
   check('Sesión abandonada: el cajero anterior ya no puede operar (409)', stale.status === 409, String(stale.status));
-  await ok('POST', `/api/cashes/${cash.cashId}/close`, other);
+  await ok('POST', `/api/cashes/${cash.cashId}/close`, other, CLOSE_COUNT);
 }
 
 // ---------- 5. Token de recuperación consumido en paralelo ----------
 {
   await ok('POST', '/api/auth/forgot-password', null, { email: c2.email });
-  const search = await (await fetch(`${MAILPIT}/api/v1/search?query=to:${c2.email}`)).json();
+  // El correo sale de una cola en segundo plano (EmailQueue): se espera a que llegue a Mailpit.
+  let search = { messages: [] };
+  for (let i = 0; i < 30 && !search.messages?.length; i++) {
+    if (i) await new Promise((r) => setTimeout(r, 500));
+    search = await (await fetch(`${MAILPIT}/api/v1/search?query=to:${c2.email}`)).json();
+  }
+  if (!search.messages?.length) throw new Error(`No llegó el correo de recuperación a ${c2.email} en 15 s`);
   const msg = await (await fetch(`${MAILPIT}/api/v1/message/${search.messages[0].ID}`)).json();
   const token = (msg.HTML || msg.Text).match(/token=([0-9a-f]+)/)[1];
   const passwords = [...Array(10)].map((_, i) => `Paralela${i}X`);

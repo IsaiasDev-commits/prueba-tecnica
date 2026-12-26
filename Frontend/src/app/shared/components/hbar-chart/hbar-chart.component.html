@@ -1,0 +1,13 @@
+@if (items.length && max() > 0) {
+  <div class="hbar-list" role="img" [attr.aria-label]="ariaLabel">
+    @for (i of items; track i.label) {
+      <div class="hbar-row">
+        <span class="hbar-label" [title]="i.label">{{ i.label }}</span>
+        <div class="hbar-track"><div class="hbar-fill" [style.width.%]="pct(i.value)" [style.--bar-color]="i.color || color"></div></div>
+        <span class="hbar-value">{{ format(i.value) }}</span>
+      </div>
+    }
+  </div>
+  <table class="visually-hidden"><caption>{{ ariaLabel }}</caption>
+    <tbody>@for (i of items; track i.label) { <tr><th scope="row">{{ i.label }}</th><td>{{ format(i.value) }}</td></tr> }</tbody></table>
+} @else { <div class="chart-empty">{{ emptyText }}</div> }

@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "InternetCash API",
-    "description": "CRUD de cada tabla, registro de usuarios, login y procesos de caja.\n\nEjecutar en orden (Run collection). Variables: baseUrl (http://localhost:5000), adminUser/adminPassword y mailpitUrl (http://localhost:8025) para la recuperación de contraseña.",
+    "description": "CRUD de cada tabla, registro de usuarios, login y procesos de caja.\n\nEjecutar en orden (Run collection). Variables: baseUrl (http://localhost:5000), adminUser/adminPassword y mailpitUrl (http://localhost:8025) para la recuperación de contraseña.\n\nLa colección completa hace más de 10 inicios de sesión por minuto: en el entorno de prueba eleve RateLimits__Login__PermitLimit (p. ej. 1000); con el límite por defecto, la carpeta 15 recibe 429. Las cargas masivas responden 202 y se procesan en segundo plano; las peticiones «Estado de la carga» esperan 2 s antes de consultar.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -24,6 +24,14 @@
     {
       "key": "userPassword",
       "value": "Clave2025X"
+    },
+    {
+      "key": "importId",
+      "value": ""
+    },
+    {
+      "key": "paymentKey",
+      "value": ""
     }
   ],
   "event": [
@@ -268,6 +276,41 @@
                 "api",
                 "auth",
                 "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Renovar sesión (refresh)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Usa la cookie HttpOnly ic_refresh que dejó el login (Postman y Newman la guardan) y la rota.",
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"nuevo token de acceso\", () => pm.expect(j.token).to.be.a(\"string\").and.not.eql(pm.collectionVariables.get(\"adminToken\")));",
+                  "pm.test(\"sin token de refresco en el cuerpo\", () => pm.expect(j).to.not.have.property(\"refreshToken\"));",
+                  "pm.test(\"cookie rotada\", () => pm.expect(pm.response.headers.get(\"Set-Cookie\") || \"\").to.include(\"ic_refresh=\"));",
+                  "pm.collectionVariables.set(\"adminToken\", j.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "refresh"
               ]
             }
           }
@@ -835,7 +878,8 @@
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
                   "const j = pm.response.json();",
-                  "pm.test(\"4 usuarios\", () => pm.expect(j.length).to.eql(4));"
+                  "pm.test(\"4 usuarios\", () => pm.expect(j.items.length).to.eql(4));",
+                  "pm.test(\"Respuesta paginada {items,page,pageSize,totalCount}\", () => { pm.expect(j.items).to.be.an(\"array\"); pm.expect(j.page).to.eql(1); pm.expect(j.pageSize).to.eql(20); pm.expect(j.totalCount).to.be.at.least(j.items.length); });"
                 ]
               }
             }
@@ -1406,9 +1450,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"HTTP 202 (encolada) o 200 (archivo ya cargado)\", () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));",
                   "const j = pm.response.json();",
-                  "pm.test(\"procesado\", () => pm.expect(j.totalRows).to.be.above(0));"
+                  "pm.test(\"devuelve el trabajo\", () => pm.expect(j.id).to.be.a(\"string\"));",
+                  "pm.collectionVariables.set(\"importId\", j.id);"
                 ]
               }
             }
@@ -1445,8 +1490,18 @@
           }
         },
         {
-          "name": "Carga masiva usuarios (XLSX)",
+          "name": "Estado de la carga de usuarios (CSV)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// La carga se procesa en segundo plano: se da tiempo a que termine.",
+                  "setTimeout(() => {}, 2000);"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -1454,7 +1509,45 @@
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
                   "const j = pm.response.json();",
-                  "pm.test(\"procesado\", () => pm.expect(j.totalRows).to.be.above(0));"
+                  "pm.test(\"terminada\", () => pm.expect(j.status).to.eql(\"Completed\"));",
+                  "pm.test(\"filas procesadas\", () => pm.expect(j.processedRows).to.eql(j.totalRows));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/imports/{{importId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "imports",
+                "{{importId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Carga masiva usuarios (XLSX)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 202 (encolada) o 200 (archivo ya cargado)\", () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"devuelve el trabajo\", () => pm.expect(j.id).to.be.a(\"string\"));",
+                  "pm.collectionVariables.set(\"importId\", j.id);"
                 ]
               }
             }
@@ -1486,6 +1579,53 @@
                   "type": "file",
                   "src": "samples/usuarios.xlsx"
                 }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Estado de la carga de usuarios (XLSX)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// La carga se procesa en segundo plano: se da tiempo a que termine.",
+                  "setTimeout(() => {}, 2000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"terminada\", () => pm.expect(j.status).to.eql(\"Completed\"));",
+                  "pm.test(\"filas procesadas\", () => pm.expect(j.processedRows).to.eql(j.totalRows));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/imports/{{importId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "imports",
+                "{{importId}}"
               ]
             }
           }
@@ -3060,7 +3200,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Respuesta paginada {items,page,pageSize,totalCount}\", () => { pm.expect(j.items).to.be.an(\"array\"); pm.expect(j.page).to.eql(1); pm.expect(j.pageSize).to.eql(20); pm.expect(j.totalCount).to.be.at.least(j.items.length); });"
                 ]
               }
             }
@@ -3740,7 +3882,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Respuesta paginada {items,page,pageSize,totalCount}\", () => { pm.expect(j.items).to.be.an(\"array\"); pm.expect(j.page).to.eql(1); pm.expect(j.pageSize).to.eql(20); pm.expect(j.totalCount).to.be.at.least(j.items.length); });"
                 ]
               }
             }
@@ -3766,6 +3910,51 @@
                 {
                   "key": "search",
                   "value": "{{identification}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Paginación fuera de rango (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"code validation_failed\", () => pm.expect(j.code).to.eql(\"validation_failed\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cashierToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/clients?page=1&pageSize=101",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "clients"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "101"
                 }
               ]
             }
@@ -3956,7 +4145,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                  "pm.test(\"HTTP 202 (encolada) o 200 (archivo ya cargado)\", () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"devuelve el trabajo\", () => pm.expect(j.id).to.be.a(\"string\"));",
+                  "pm.collectionVariables.set(\"importId\", j.id);"
                 ]
               }
             }
@@ -3993,6 +4185,53 @@
           }
         },
         {
+          "name": "Estado de la carga de clientes (CSV)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// La carga se procesa en segundo plano: se da tiempo a que termine.",
+                  "setTimeout(() => {}, 2000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"terminada\", () => pm.expect(j.status).to.eql(\"Completed\"));",
+                  "pm.test(\"filas procesadas\", () => pm.expect(j.processedRows).to.eql(j.totalRows));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cashierToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/imports/{{importId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "imports",
+                "{{importId}}"
+              ]
+            }
+          }
+        },
+        {
           "name": "Carga masiva clientes (XLSX)",
           "event": [
             {
@@ -4000,7 +4239,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                  "pm.test(\"HTTP 202 (encolada) o 200 (archivo ya cargado)\", () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"devuelve el trabajo\", () => pm.expect(j.id).to.be.a(\"string\"));",
+                  "pm.collectionVariables.set(\"importId\", j.id);"
                 ]
               }
             }
@@ -4032,6 +4274,53 @@
                   "type": "file",
                   "src": "samples/clientes.xlsx"
                 }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Estado de la carga de clientes (XLSX)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// La carga se procesa en segundo plano: se da tiempo a que termine.",
+                  "setTimeout(() => {}, 2000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"terminada\", () => pm.expect(j.status).to.eql(\"Completed\"));",
+                  "pm.test(\"filas procesadas\", () => pm.expect(j.processedRows).to.eql(j.totalRows));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cashierToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/imports/{{importId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "imports",
+                "{{importId}}"
               ]
             }
           }
@@ -4123,6 +4412,43 @@
                 "api",
                 "clients",
                 "{{tmpClientId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Errores de la última carga de clientes (CSV)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"CSV\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/csv\"));",
+                  "pm.test(\"cabecera fila;error\", () => pm.expect(pm.response.text().replace(/^\\uFEFF/, \"\").split(/\\r?\\n/)[0]).to.eql(\"fila;error\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cashierToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/imports/{{importId}}/errors.csv",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "imports",
+                "{{importId}}",
+                "errors.csv"
               ]
             }
           }
@@ -4334,6 +4660,16 @@
                   "pm.collectionVariables.set(\"paymentId\", j.paymentId);"
                 ]
               }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Una clave por cobro (C1): el reintento siguiente reutiliza esta misma.",
+                  "pm.collectionVariables.set(\"paymentKey\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
             }
           ],
           "request": {
@@ -4346,6 +4682,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{paymentKey}}"
               }
             ],
             "url": {
@@ -4361,6 +4701,109 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"turnId\": {{turnId}},\n  \"contractId\": {{newContractId}},\n  \"amount\": null,\n  \"methodPaymentId\": null,\n  \"reference\": \"Mensualidad\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reintento con la misma Idempotency-Key → 200, mismo pago",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 (no 201)\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Idempotent-Replayed: true\", () => pm.expect(pm.response.headers.get(\"Idempotent-Replayed\")).to.eql(\"true\"));",
+                  "pm.test(\"Mismo pago, sin duplicar\", () => pm.expect(pm.response.json().paymentId).to.eql(Number(pm.collectionVariables.get(\"paymentId\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cashierToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{paymentKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"turnId\": {{turnId}},\n  \"contractId\": {{newContractId}},\n  \"amount\": null,\n  \"methodPaymentId\": null,\n  \"reference\": \"Mensualidad\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Misma Idempotency-Key con otro monto → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"code idempotency_key_reused\", () => pm.expect(pm.response.json().code).to.eql(\"idempotency_key_reused\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cashierToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{paymentKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"turnId\": {{turnId}},\n  \"contractId\": {{newContractId}},\n  \"amount\": 1,\n  \"methodPaymentId\": null,\n  \"reference\": \"Mensualidad\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4477,7 +4920,8 @@
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
                   "const j = pm.response.json();",
-                  "pm.test(\"2 contratos\", () => pm.expect(j.length).to.eql(2));"
+                  "pm.test(\"2 contratos\", () => pm.expect(j.items.length).to.eql(2));",
+                  "pm.test(\"Respuesta paginada {items,page,pageSize,totalCount}\", () => { pm.expect(j.items).to.be.an(\"array\"); pm.expect(j.page).to.eql(1); pm.expect(j.pageSize).to.eql(20); pm.expect(j.totalCount).to.be.at.least(j.items.length); });"
                 ]
               }
             }
@@ -4584,7 +5028,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Respuesta paginada {items,page,pageSize,totalCount}\", () => { pm.expect(j.items).to.be.an(\"array\"); pm.expect(j.page).to.eql(1); pm.expect(j.pageSize).to.eql(20); pm.expect(j.totalCount).to.be.at.least(j.items.length); });"
                 ]
               }
             }
@@ -4659,7 +5105,8 @@
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
                   "const j = pm.response.json();",
-                  "pm.test(\"6 atenciones\", () => pm.expect(j.length).to.eql(6));"
+                  "pm.test(\"6 atenciones\", () => pm.expect(j.items.length).to.eql(6));",
+                  "pm.test(\"Respuesta paginada {items,page,pageSize,totalCount}\", () => { pm.expect(j.items).to.be.an(\"array\"); pm.expect(j.page).to.eql(1); pm.expect(j.pageSize).to.eql(20); pm.expect(j.totalCount).to.be.at.least(j.items.length); });"
                 ]
               }
             }
@@ -4833,20 +5280,154 @@
           }
         },
         {
-          "name": "Admin anula pago (lógico)",
+          "name": "Admin anula pago sin motivo → 400",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error en reason\", () => pm.expect(pm.response.json().errors).to.have.property(\"reason\"));"
                 ]
               }
             }
           ],
           "request": {
-            "method": "DELETE",
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"reason\": \"\"}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/payments/{{paymentId}}/void",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments",
+                "{{paymentId}}",
+                "void"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Admin anula pago con motivo (C2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Motivo, usuario y fecha registrados\", () => { pm.expect(j.voidReason).to.eql(\"Cobro registrado por error\"); pm.expect(j.voidedBy).to.be.a(\"number\"); pm.expect(j.voidedAt).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"reason\": \"Cobro registrado por error\"}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/payments/{{paymentId}}/void",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments",
+                "{{paymentId}}",
+                "void"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Anular de nuevo → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"reason\": \"Otra vez\"}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/payments/{{paymentId}}/void",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments",
+                "{{paymentId}}",
+                "void"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Pagos anulados visibles con includeVoided (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Incluye el pago anulado con su motivo\", () => pm.expect(j.items.find(p => p.paymentId === Number(pm.collectionVariables.get(\"paymentId\"))).voidReason).to.eql(\"Cobro registrado por error\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
             "header": [
               {
                 "key": "Authorization",
@@ -4854,14 +5435,23 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/payments/{{paymentId}}",
+              "raw": "{{baseUrl}}/api/payments?clientId={{clientId}}&includeVoided=true",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "payments",
-                "{{paymentId}}"
+                "payments"
+              ],
+              "query": [
+                {
+                  "key": "clientId",
+                  "value": "{{clientId}}"
+                },
+                {
+                  "key": "includeVoided",
+                  "value": "true"
+                }
               ]
             }
           }
@@ -4874,7 +5464,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                  "pm.test(\"HTTP 200 con el arqueo\", () => { pm.response.to.have.status(200); pm.expect(pm.response.json().declaredCash).to.eql(0); });"
                 ]
               }
             }
@@ -4885,6 +5475,10 @@
               {
                 "key": "Authorization",
                 "value": "Bearer {{cashierToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
             "url": {
@@ -4898,6 +5492,15 @@
                 "{{cashId}}",
                 "close"
               ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"declaredCash\": 0, \"note\": \"Arqueo de la colección Postman\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
@@ -4944,7 +5547,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                  "pm.test(\"HTTP 200 con el arqueo\", () => { pm.response.to.have.status(200); pm.expect(pm.response.json().declaredCash).to.eql(0); });"
                 ]
               }
             }
@@ -4955,6 +5558,10 @@
               {
                 "key": "Authorization",
                 "value": "Bearer {{cashier2Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
             "url": {
@@ -4968,6 +5575,15 @@
                 "{{cashId}}",
                 "close"
               ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"declaredCash\": 0, \"note\": \"Arqueo de la colección Postman\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         }
@@ -5260,6 +5876,23 @@
                   "const j = pm.response.json();",
                   "pm.test(\"correo recibido\", () => pm.expect(j.messages.length).to.be.above(0));",
                   "pm.collectionVariables.set(\"mailId\", j.messages[0].ID);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// El correo se envía en segundo plano (respuesta en tiempo constante, fase 4): se espera a que llegue (máx. 7,5 s).",
+                  "const url = pm.variables.replaceIn(pm.request.url.toString());",
+                  "let tries = 0;",
+                  "(function poll() {",
+                  "  pm.sendRequest(url, (err, res) => {",
+                  "    const arrived = !err && res.code === 200 && (res.json().messages || []).length > 0;",
+                  "    if (!arrived && ++tries < 30) setTimeout(poll, 250);",
+                  "  });",
+                  "})();"
                 ]
               }
             }
@@ -6817,7 +7450,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                  "pm.test(\"HTTP 200 con el arqueo\", () => { pm.response.to.have.status(200); pm.expect(pm.response.json().declaredCash).to.eql(0); });"
                 ]
               }
             }
@@ -6828,6 +7461,10 @@
               {
                 "key": "Authorization",
                 "value": "Bearer {{cashierToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
             "url": {
@@ -6841,6 +7478,15 @@
                 "{{cashId}}",
                 "close"
               ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"declaredCash\": 0, \"note\": \"Arqueo de la colección Postman\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
@@ -7033,7 +7679,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Respuesta paginada {items,page,pageSize,totalCount}\", () => { pm.expect(j.items).to.be.an(\"array\"); pm.expect(j.page).to.eql(1); pm.expect(j.pageSize).to.eql(20); pm.expect(j.totalCount).to.be.at.least(j.items.length); });"
                 ]
               }
             }
@@ -7067,7 +7715,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
-                  "pm.collectionVariables.set(\"genericLoginMessage\", pm.response.json().message);"
+                  "pm.collectionVariables.set(\"genericLoginMessage\", pm.response.json().detail);"
                 ]
               }
             }
@@ -7111,7 +7759,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
-                  "pm.test(\"Mismo mensaje que un usuario inexistente\", () => pm.expect(pm.response.json().message).to.eql(pm.collectionVariables.get(\"genericLoginMessage\")));"
+                  "pm.test(\"Mismo mensaje que un usuario inexistente\", () => pm.expect(pm.response.json().detail).to.eql(pm.collectionVariables.get(\"genericLoginMessage\")));"
                 ]
               }
             }
@@ -7297,7 +7945,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"Mensaje comprensible\", () => pm.expect(pm.response.json().message).to.match(/turnos pendientes/));"
+                  "pm.test(\"Mensaje comprensible\", () => pm.expect(pm.response.json().detail).to.match(/turnos pendientes/));"
                 ]
               }
             }

@@ -50,20 +50,27 @@ export class AppValidators {
   }
 }
 
-/** Mensajes en español para cada tipo de error. */
-export const ERROR_MESSAGES: Record<string, (error: any) => string> = {
+/** Datos que adjuntan los validadores a su error (los de Angular y los propios de AppValidators). */
+export interface ValidationErrorDetail { requiredLength?: number; min?: number; max?: number; actual?: number }
+
+/** Mensajes en español para cada tipo de error. El error `server` lleva directamente el texto devuelto por la API. */
+export const ERROR_MESSAGES: Record<string, (error: ValidationErrorDetail | string) => string> = {
   required: () => 'Este campo es obligatorio.',
   email: () => 'Ingrese un correo válido.',
-  minlength: e => `Debe tener al menos ${e.requiredLength} caracteres.`,
-  maxlength: e => `No puede superar ${e.requiredLength} caracteres.`,
-  min: e => `El valor mínimo es ${e.min}.`,
-  max: e => `El valor máximo es ${e.max}.`,
+  minlength: e => `Debe tener al menos ${detail(e).requiredLength} caracteres.`,
+  maxlength: e => `No puede superar ${detail(e).requiredLength} caracteres.`,
+  min: e => `El valor mínimo es ${detail(e).min}.`,
+  max: e => `El valor máximo es ${detail(e).max}.`,
   username: () => 'Entre 8 y 20 caracteres, con letras y al menos un número, sin caracteres especiales.',
   password: () => 'Entre 8 y 30 caracteres, con al menos un número y una letra mayúscula.',
   identification: () => 'Solo números, entre 10 y 13 dígitos.',
   phone: () => 'Solo números, debe iniciar con 09 y tener al menos 10 dígitos.',
   attentionType: () => 'Debe ser de 2 letras mayúsculas.',
-  trimmedLength: e => `Debe tener entre ${e.min} y ${e.max} caracteres (actual: ${e.actual}).`,
+  trimmedLength: e => `Debe tener entre ${detail(e).min} y ${detail(e).max} caracteres (actual: ${detail(e).actual}).`,
   matches: () => 'Las contraseñas no coinciden.',
-  server: e => e,
+  server: e => (typeof e === 'string' ? e : 'Valor inválido.'),
 };
+
+function detail(e: ValidationErrorDetail | string): ValidationErrorDetail {
+  return typeof e === 'string' ? {} : e;
+}

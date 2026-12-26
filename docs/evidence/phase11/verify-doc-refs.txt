@@ -1,0 +1,14 @@
+node scripts/verify-doc-refs.mjs docs/TECHNICAL_DEFENSE.md  (2026-12-25T17:41Z, commit base 3259bc7)
+Referencias verificadas: 92 · fallos: 0
+
+Control negativo (copia con tres rangos alterados a propósito: fin recortado, inicio desplazado una línea, rango fuera del archivo):
+Referencias: 92 · fallos: 3
+  ✗ docs/_negative-control.md: `PaymentAppService.CreateAsync` → Backend/src/InternetCash.Application/Services/PaymentAppService.cs#L74-L120: el rango no cubre un bloque completo (llaves +2)
+  ✗ docs/_negative-control.md: `Money.TryCreatePositive` → Backend/src/InternetCash.Domain/ValueObjects/Money.cs#L17-L999: rango fuera del archivo (29 líneas)
+  ✗ docs/_negative-control.md: `Turn.Call` → Backend/src/InternetCash.Domain/Entities/Turn.cs#L38-L43: «Call» no está en la línea 38: {
+exit=1
+
+Reverificación final tras la división de tipos (2026-12-25, commit 36a621a):
+node scripts/verify-doc-refs.mjs docs/TECHNICAL_DEFENSE.md
+Referencias verificadas: 92 · fallos: 0
+Exit: 0

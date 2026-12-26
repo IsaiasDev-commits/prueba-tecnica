@@ -1,0 +1,69 @@
+<header class="page-header">
+  <div>
+    <div class="eyebrow">Administración</div>
+    <h1 class="page-title">Auditoría</h1>
+    <p class="page-subtitle">Quién hizo qué, cuándo y desde dónde: cambios de datos, operaciones de caja, documentos, cargas e inicios de sesión.</p>
+  </div>
+</header>
+<section class="panel">
+  <form class="toolbar" [formGroup]="filter" (ngSubmit)="search()" role="search" aria-label="Filtrar la auditoría">
+    <div><label class="form-label" for="au-from">Desde</label><input id="au-from" type="date" class="form-control form-control-sm" formControlName="from" /></div>
+    <div><label class="form-label" for="au-to">Hasta</label><input id="au-to" type="date" class="form-control form-control-sm" formControlName="to" /></div>
+    <div>
+      <label class="form-label" for="au-action">Acción</label>
+      <select id="au-action" class="form-select form-select-sm" formControlName="action">
+        <option [ngValue]="null">Todas</option>
+        @for (a of actions.value(); track a) { <option [ngValue]="a">{{ label(a) }}</option> }
+      </select>
+    </div>
+    <div><label class="form-label" for="au-type">Entidad</label>
+      <input id="au-type" class="form-control form-control-sm" formControlName="entityType" placeholder="Payment, User…" /></div>
+    <div><label class="form-label" for="au-id">Id.</label><input id="au-id" class="form-control form-control-sm" formControlName="entityId" /></div>
+    <button class="btn btn-sm btn-outline-primary" type="submit">Buscar</button>
+    <span class="ms-auto small text-muted-2 align-self-center">{{ logs.total() }} registros</span>
+  </form>
+  @if (!logs.state.loaded()) { <app-load-state [state]="logs.state" [rows]="8" (retry)="logs.load()" /> } @else {
+    <div class="table-responsive">
+      <table class="table table-hover data-table table-stack">
+        <thead><tr>
+          <th scope="col">Fecha</th><th scope="col">Usuario</th><th scope="col">Acción</th><th scope="col">Entidad</th>
+          <th scope="col">IP</th><th scope="col" class="col-actions">Detalle</th>
+        </tr></thead>
+        <tbody>
+          @for (l of logs.items(); track l.id) {
+            <tr>
+              <td data-label="Fecha" class="col-date">{{ l.occurredAt | date: 'short' }}</td>
+              <td data-label="Usuario">{{ l.username ?? 'Sistema' }}</td>
+              <td data-label="Acción">{{ label(l.action) }}<span class="cell-sub">{{ l.action }}</span></td>
+              <td data-label="Entidad">{{ l.entityType }}@if (l.entityId) { <span class="cell-sub">N.º {{ l.entityId }}</span> }</td>
+              <td data-label="IP">{{ l.ipAddress ?? '—' }}</td>
+              <td class="col-actions"><button class="btn btn-sm btn-ghost-primary" type="button"
+                  [attr.aria-label]="'Ver el registro de auditoría ' + l.id" (click)="viewing.set(l)">Ver</button></td>
+            </tr>
+          } @empty { <tr class="empty-row"><td colspan="6"><app-empty-state title="Sin registros" message="No hay registros de auditoría con esos filtros." /></td></tr> }
+        </tbody>
+      </table>
+    </div>
+    <app-paginator [total]="logs.total()" [page]="logs.page()" [pageSize]="logs.pageSize" (pageChange)="logs.load($event)" />
+  }
+</section>
+
+<app-modal [open]="!!viewing()" title="Registro de auditoría" size="lg" (closed)="viewing.set(null)">
+  @if (viewing(); as l) {
+    <dl class="row small mb-3">
+      <dt class="col-sm-3">Fecha</dt><dd class="col-sm-9">{{ l.occurredAt | date: 'medium' }}</dd>
+      <dt class="col-sm-3">Usuario</dt><dd class="col-sm-9">{{ l.username ?? 'Sistema' }}@if (l.userId) { (id {{ l.userId }}) }</dd>
+      <dt class="col-sm-3">Acción</dt><dd class="col-sm-9">{{ label(l.action) }} <code>{{ l.action }}</code></dd>
+      <dt class="col-sm-3">Entidad</dt><dd class="col-sm-9">{{ l.entityType }} {{ l.entityId ? 'N.º ' + l.entityId : '' }}</dd>
+      <dt class="col-sm-3">IP</dt><dd class="col-sm-9">{{ l.ipAddress ?? '—' }}</dd>
+      <dt class="col-sm-3">Correlación</dt><dd class="col-sm-9"><code>{{ l.correlationId ?? '—' }}</code></dd>
+    </dl>
+    @if (l.details) {
+      <h3 class="h6">Datos registrados</h3>
+      <pre id="audit-details" class="border rounded p-2 small mb-3" tabindex="0" aria-label="Datos registrados en formato JSON">{{ pretty(l.details) }}</pre>
+    }
+    @if (l.entityId) {
+      <button class="btn btn-sm btn-outline-primary" type="button" (click)="followEntity(l)">Ver todo lo ocurrido sobre esta entidad</button>
+    }
+  }
+</app-modal>

@@ -1,0 +1,18 @@
+OK   el gestor crea un turno — CS0003
+OK   abre la caja con un fondo inicial de $20 — 20
+OK   llama el turno — CS0003
+OK   cliente no registrado: ofrece el registro con la identificación buscada — 0957622012
+OK   registra al cliente y muestra su ficha
+OK   contrata un plan
+OK   flecha derecha mueve a la pestaña Pago con el foco — op-tab-payment
+OK   propone el precio del contrato como monto — 20
+OK   registra el pago con Idempotency-Key — 719dab66-f6a7-4596-846c-316c6d3ba8ad
+OK   la API entrega el comprobante PDF del pago — pago 301003, 2432 bytes, application/pdf
+OK   el navegador guarda el comprobante — comprobante-301003.pdf, 2432 bytes
+OK   registra la atención y aparece en el historial del turno
+OK   el arqueo previo calcula el esperado (fondo + efectivo cobrado) — fondo 20 + efectivo 20 = 40; 1 pagos por 20
+OK   con diferencia y sin observación no cierra
+OK   cierra la caja con el faltante registrado — {"status":"difference","difference":-0.5,"note":"Faltan 0,50: cambio entregado de más (recorrido de la fase 8)."}
+OK   sin errores de JavaScript ni respuestas de error inesperadas
+
+16/16 comprobaciones correctas

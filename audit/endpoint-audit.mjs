@@ -4,7 +4,7 @@
 //   node audit/endpoint-audit.mjs
 // Variables opcionales: API (http://localhost:5200), MAILPIT (http://localhost:8027),
 //   SQL_CONTAINER (internetcash-audit-sqlserver-1), API_CONTAINER (internetcash-audit-api-1),
-//   SA_PASSWORD, JWT_KEY (clave de DESARROLLO pública de docker-compose), SKIP_RESTART=1.
+//   SA_PASSWORD, JWT_KEY (clave de DESARROLLO pública de docker-compose), SKIP_RESTART=1, OUT (ruta del JSON de resultados).
 // Salida: tabla por consola + audit/evidence/endpoint-audit-results.json (cada petición, esperado y obtenido).
 import { execFileSync } from 'node:child_process';
 import { createHmac } from 'node:crypto';
@@ -15,6 +15,10 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const API = process.env.API ?? 'http://localhost:5200';
 const MAILPIT = process.env.MAILPIT ?? 'http://localhost:8027';
+// Los filtros de fecha de la API son días de negocio en App:TimeZone. «Hoy» en UTC fallaba entre las 19:00 y las 24:00
+// de Ecuador: pedía el día siguiente y no encontraba lo creado en la ejecución.
+const BUSINESS_TZ = process.env.BUSINESS_TZ ?? 'America/Guayaquil';
+const businessToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: BUSINESS_TZ }).format(new Date());
 const SQL_CONTAINER = process.env.SQL_CONTAINER ?? 'internetcash-audit-sqlserver-1';
 const API_CONTAINER = process.env.API_CONTAINER ?? 'internetcash-audit-api-1';
 const SA_PASSWORD = process.env.SA_PASSWORD ?? 'InternetCash#2025';
@@ -23,6 +27,7 @@ const ADMIN = ['admin2025', 'Admin2025'];
 const RUN = String(Date.now()).slice(-6);
 const PASS = 'Clave2025X';
 const NOID = 999999;
+const NOGUID = '00000000-0000-4000-8000-000000000000';
 
 // Salvaguarda: esta suite crea usuarios, bloquea cuentas y restablece contraseñas. Solo se ejecuta contra entornos
 // AISLADOS; nunca contra desarrollo (:5000) ni demostración (:5100), salvo ALLOW_SHARED_ENV=1 explícito.
@@ -47,6 +52,9 @@ function record(endpoint, scenario, expected, got, extra = {}) {
 const check = (endpoint, scenario, condition, detail = '') =>
   record(endpoint, scenario, 'OK', !!condition, detail ? { detail } : {});
 
+/** Cuerpo del cierre de caja desde la fase 8: arqueo con efectivo contado y observación (el esperado varía). */
+const CLOSE_COUNT = { declaredCash: 0, note: 'Arqueo de la auditoría de endpoints' };
+
 async function call(method, path, token, body, opts = {}) {
   const headers = { ...(opts.headers ?? {}) };
   if (token) headers.Authorization = token.startsWith('RAW ') ? token.slice(4) : `Bearer ${token}`;
@@ -63,9 +71,21 @@ async function call(method, path, token, body, opts = {}) {
 }
 
 /** Ejecuta la petición y registra el resultado. Devuelve la respuesta. */
+/** Mensaje de error: ProblemDetails (RFC 9457, fase 4) lo lleva en «detail»; «message» era el formato de la v1. */
+const errText = (r) => (r.body && typeof r.body === 'object' ? (r.body.detail ?? r.body.message ?? '') : '');
+
+/** Las cargas masivas son asíncronas desde la fase 5: 202 con el trabajo; se espera a que termine. */
+async function waitImport(job, token) {
+  for (let i = 0; i < 120 && job && !['Completed', 'Failed'].includes(job.status); i++) {
+    await new Promise((r) => setTimeout(r, 500));
+    job = (await call('GET', `/api/imports/${job.id}`, token)).body;
+  }
+  return job;
+}
+
 async function t(endpoint, scenario, expected, method, path, token, body, opts) {
   const r = await call(method, path, token, body, opts);
-  const msg = r.body && typeof r.body === 'object' ? (r.body.message ?? '') : '';
+  const msg = r.body && typeof r.body === 'object' ? (r.body.detail ?? r.body.message ?? '') : '';
   record(endpoint, scenario, expected, r.status, msg && !(Array.isArray(expected) ? expected : [expected]).includes(r.status) ? { detail: String(msg).slice(0, 160) } : {});
   return r;
 }
@@ -148,7 +168,7 @@ const mCash = methods.find((m) => /efectivo/i.test(m.description)).methodPayment
 const mCard = methods.find((m) => /cr[eé]dito/i.test(m.description)).methodPaymentId;
 console.log(`Preparación lista (RUN=${RUN}).`);
 
-// =================================================================== 1. MATRIZ DE AUTENTICACIÓN Y ROLES (85 endpoints)
+// =================================================================== 1. MATRIZ DE AUTENTICACIÓN Y ROLES (todos los endpoints de Swagger)
 section = '01 Matriz de autenticación y roles';
 const ANON = 'anon', ANY = ['A', 'M', 'C'];
 const A = ['A'], AM = ['A', 'M'], C = ['C'], AC = ['A', 'C'];
@@ -157,6 +177,7 @@ const MATRIX = [
   ['POST', '/api/auth/login', '/api/auth/login', ANON],
   ['POST', '/api/auth/forgot-password', '/api/auth/forgot-password', ANON],
   ['POST', '/api/auth/reset-password', '/api/auth/reset-password', ANON],
+  ['POST', '/api/auth/refresh', '/api/auth/refresh', ANON],
   ['POST', '/api/auth/logout', null, ANY],
   ['GET', '/api/auth/me', '/api/auth/me', ANY],
   ['GET', '/api/menu', '/api/menu', ANY],
@@ -220,7 +241,7 @@ const MATRIX = [
   ['GET', '/api/payments', '/api/payments', AC],
   ['POST', '/api/payments', '/api/payments', C],
   ['GET', '/api/payments/{id}', `/api/payments/${NOID}`, AC],
-  ['DELETE', '/api/payments/{id}', `/api/payments/${NOID}`, A],
+  ['POST', '/api/payments/{id}/void', `/api/payments/${NOID}/void`, A],
   ['GET', '/api/users', '/api/users', AM],
   ['POST', '/api/users', '/api/users', AM],
   ['GET', '/api/users/pending', '/api/users/pending', AM],
@@ -239,6 +260,21 @@ const MATRIX = [
   ['GET', '/api/clients/by-identification/{identification}', '/api/clients/by-identification/0000000000', C],
   ['PATCH', '/api/clients/{id}/status', `/api/clients/${NOID}/status`, C],
   ['POST', '/api/clients/bulk', '/api/clients/bulk', C],
+  ['GET', '/api/audit', '/api/audit', A],
+  ['GET', '/api/imports', '/api/imports', ANY],
+  ['GET', '/api/imports/{id}', `/api/imports/${NOGUID}`, ANY],
+  ['GET', '/api/imports/{id}/errors', `/api/imports/${NOGUID}/errors`, ANY],
+  ['GET', '/api/imports/{id}/errors.csv', `/api/imports/${NOGUID}/errors.csv`, ANY],
+  // Fase 8 (MVP): arqueo, ingresos diarios, comprobante, historial, exportación y pantalla de auditoría.
+  ['GET', '/api/audit/actions', '/api/audit/actions', A],
+  ['GET', '/api/cashes/session/summary', '/api/cashes/session/summary', C],
+  ['GET', '/api/cash-sessions', '/api/cash-sessions', AM],
+  ['GET', '/api/cash-sessions/{id}', `/api/cash-sessions/${NOID}`, AM],
+  ['GET', '/api/clients/{id}/history', `/api/clients/${NOID}/history`, AC],
+  ['GET', '/api/payments/{id}/receipt', `/api/payments/${NOID}/receipt`, AC],
+  ['GET', '/api/reports/daily-income', '/api/reports/daily-income', AM],
+  ['GET', '/api/reports/payments', '/api/reports/payments', AM],
+  ['GET', '/api/reports/turns', '/api/reports/turns', AM],
 ];
 // Cobertura: la matriz debe contener exactamente los endpoints de Swagger.
 const swagger = await (await fetch(`${API}/swagger/v1/swagger.json`)).json();
@@ -253,7 +289,9 @@ const BODY_METHODS = ['POST', 'PUT', 'PATCH'];
 for (const [method, tpl, path, roles] of MATRIX) {
   const ep = `${method} ${tpl}`;
   if (roles === ANON) {
-    await t(ep, 'Anónimo con cuerpo vacío → validación (no requiere token)', 400, method, path, null, {});
+    // Renovación sin cookie de sesión: 401 (no hay sesión que renovar), nunca 5xx.
+    if (path === '/api/auth/refresh') await t(ep, 'Anónimo sin cookie de renovación → 401', 401, method, path, null, {});
+    else await t(ep, 'Anónimo con cuerpo vacío → validación (no requiere token)', 400, method, path, null, {});
     continue;
   }
   const probe = path ?? '/api/auth/logout';
@@ -332,17 +370,24 @@ section = '03 Login y estados de usuario';
   // Bloqueo tras 3 intentos
   const b = await mkUser('audblk', 3);
   // Sin enumeración: todas las respuestas sin contraseña correcta son idénticas a la de un usuario inexistente.
-  const generic = (await call('POST', '/api/auth/login', null, { username: `noexiste${RUN}`, password: 'Mala1234X' })).body?.message;
+  const generic = (await call('POST', '/api/auth/login', null, { username: `noexiste${RUN}`, password: 'Mala1234X' })).body?.detail;
   const same = async (scenario, body) => {
     const r = await t(ep, `${scenario} → 401 genérico`, 401, 'POST', '/api/auth/login', null, body);
-    check(ep, `${scenario}: mismo mensaje que un usuario inexistente (sin enumeración)`, r.body?.message === generic, r.body?.message);
+    check(ep, `${scenario}: mismo mensaje que un usuario inexistente (sin enumeración)`, r.body?.detail === generic, r.body?.detail);
   };
   await same('Intento fallido 1', { username: b.username, password: 'Mala1234X' });
   await same('Intento fallido 2', { username: b.username, password: 'Mala1234X' });
-  await same('Intento fallido 3 (bloquea sin anunciarlo)', { username: b.username, password: 'Mala1234X' });
+  // Cuenta bloqueada: aviso explícito (decisión de negocio), igual acierte o no la contraseña.
+  const BLOCKED = 'Cuenta bloqueada. Por favor, contacte con el administrador.';
+  const blockedMsg = async (scenario, body) => {
+    const r = await t(ep, `${scenario} → 403 «Cuenta bloqueada…»`, 403, 'POST', '/api/auth/login', null, body);
+    check(ep, `${scenario}: mensaje «${BLOCKED}»`, errText(r) === BLOCKED, errText(r));
+  };
+  await blockedMsg('Intento fallido 3 (bloquea la cuenta)', { username: b.username, password: 'Mala1234X' });
   check(ep, 'Persistencia: estado BLO y failedattempts=3 en BD', sql(`SELECT userstatus_statusid + '|' + CAST(failedattempts AS varchar) FROM [user] WHERE userid=${b.userId}`) === 'BLO|3');
-  await same('Usuario bloqueado con contraseña incorrecta', { username: b.username, password: 'Mala1234X' });
-  await same('Usuario bloqueado con contraseña CORRECTA (no es oráculo de contraseñas)', { username: b.username, password: PASS });
+  await blockedMsg('Usuario bloqueado con contraseña incorrecta', { username: b.username, password: 'Mala1234X' });
+  await blockedMsg('Usuario bloqueado con contraseña CORRECTA (mismo aviso: no revela la contraseña)', { username: b.username, password: PASS });
+  await blockedMsg('Usuario bloqueado entrando por correo', { username: b.email, password: 'Mala1234X' });
   check(ep, 'Intentos sobre una cuenta bloqueada no incrementan el contador', sqlInt(`SELECT failedattempts FROM [user] WHERE userid=${b.userId}`) === 3);
   // Canal de tiempo: un usuario inexistente cuesta lo mismo (BCrypt de relleno) que uno existente.
   const median = async (body) => { const a = []; for (let k = 0; k < 7; k++) { const s = performance.now(); await call('POST', '/api/auth/login', null, body); a.push(performance.now() - s); } return a.sort((x, y) => x - y)[3]; };
@@ -372,6 +417,7 @@ section = '03 Login y estados de usuario';
   const tBB = await login(bb.username);
   await ok('PATCH', `/api/users/${bb.userId}/status`, adminToken, { statusId: 'BLO' });
   await t('GET /api/auth/me', 'JWT de usuario bloqueado por el admin → 401', 401, 'GET', '/api/auth/me', tBB);
+  await blockedMsg('Usuario bloqueado por el administrador intenta entrar', { username: bb.username, password: PASS });
   // Eliminado
   const d = await mkUser('auddel', 3);
   const tD = await login(d.username);
@@ -385,8 +431,10 @@ section = '03 Login y estados de usuario';
   const statuses = par.map((x) => x.status);
   const row = sql(`SELECT userstatus_statusid + '|' + CAST(failedattempts AS varchar) FROM [user] WHERE userid=${cb.userId}`);
   check(ep, 'Concurrencia: 8 contraseñas incorrectas simultáneas → usuario BLO', row.startsWith('BLO'), `BD=${row}; respuestas=${statuses.join(',')}`);
-  check(ep, 'Concurrencia: se cuentan exactamente 3 fallos (sin actualizaciones perdidas) y todas las respuestas son 401 genéricas',
-    row === 'BLO|3' && statuses.every((s) => s === 401), `BD=${row}; respuestas=${statuses.join(',')}`);
+  check(ep, 'Concurrencia: se cuentan exactamente 3 fallos (sin actualizaciones perdidas): 2 × 401 genéricos y el resto 403 «Cuenta bloqueada…»',
+    row === 'BLO|3' && statuses.filter((s) => s === 401).length === 2 && statuses.filter((s) => s === 403).length === 6
+      && par.filter((x) => x.status === 403).every((x) => errText(x) === 'Cuenta bloqueada. Por favor, contacte con el administrador.'),
+    `BD=${row}; respuestas=${statuses.join(',')}`);
   // Concurrencia: inicios de sesión correctos simultáneos → una sola sesión activa
   const cs = await mkUser('audcss', 3);
   const logins = await Promise.all([...Array(6)].map(() => call('POST', '/api/auth/login', null, { username: cs.username, password: PASS })));
@@ -511,15 +559,15 @@ section = '05 Usuarios';
   // GET list / pending / get
   const lst = 'GET /api/users';
   const la = await t(lst, 'Admin lista usuarios → 200', 200, 'GET', '/api/users', adminT);
-  check(lst, 'Admin ve al administrador en el listado', la.body.some((x) => x.rolId === 1));
+  check(lst, 'Admin ve al administrador en el listado', la.body.items.some((x) => x.rolId === 1));
   const lm = await t(lst, 'Gestor lista usuarios → 200', 200, 'GET', '/api/users', tM1);
-  check(lst, 'Gestor NO ve usuarios administradores', lm.body.every((x) => x.rolId !== 1));
-  check(lst, 'Usuarios eliminados no aparecen en el listado', la.body.every((x) => x.userId !== delUser.userId));
+  check(lst, 'Gestor NO ve usuarios administradores', lm.body.items.every((x) => x.rolId !== 1));
+  check(lst, 'Usuarios eliminados no aparecen en el listado', la.body.items.every((x) => x.userId !== delUser.userId));
   const sqli = await t(lst, "Inyección SQL en search (' OR 1=1 --) → 200 sin resultados", 200, 'GET', `/api/users?search=${encodeURIComponent("' OR 1=1 --")}`, adminT);
-  check(lst, 'Inyección SQL en search no devuelve registros', Array.isArray(sqli.body) && sqli.body.length === 0);
+  check(lst, 'Inyección SQL en search no devuelve registros', Array.isArray(sqli.body.items) && sqli.body.items.length === 0 && sqli.body.totalCount === 0);
   await t(lst, 'Filtro rolId con tipo incorrecto → 400', 400, 'GET', '/api/users?rolId=abc', adminT);
   const fil = await t(lst, 'Filtro por rol y estado → 200', 200, 'GET', '/api/users?rolId=3&statusId=PEN', adminT);
-  check(lst, 'Filtro devuelve solo cajeros pendientes', fil.body.every((x) => x.rolId === 3 && x.statusId === 'PEN'));
+  check(lst, 'Filtro devuelve solo cajeros pendientes', fil.body.items.every((x) => x.rolId === 3 && x.statusId === 'PEN'));
   const pend = 'GET /api/users/pending';
   const pa = await t(pend, 'Admin ve todos los pendientes → 200', 200, 'GET', '/api/users/pending', adminT);
   check(pend, 'Admin ve pendientes del gestor 1', pa.body.some((x) => x.userId === pm.body.userId));
@@ -601,19 +649,36 @@ section = '05 Usuarios';
 
   // BULK
   const bk = 'POST /api/users/bulk';
-  const csv = `username,fullname,email,password,rol\nbk1a${RUN},Carga Uno,bk1a${RUN}@test.local,${PASS},CAJERO\nbk2a${RUN},Carga Dos,bk2a${RUN}@test.local,${PASS},GESTOR\nsinnumero,Invalida,inv${RUN}@test.local,${PASS},CAJERO\nbk1a${RUN},Duplicada,bkdup${RUN}@test.local,${PASS},CAJERO\nbk3a${RUN},Admin,bk3a${RUN}@test.local,${PASS},ADMINISTRADOR`;
-  const bres = await t(bk, 'CSV con filas válidas e inválidas → 200', 200, 'POST', '/api/users/bulk', adminT, undefined, { form: csvFile('u.csv', csv) });
+  const csv = `username,fullname,email,rol\nbk1a${RUN},Carga Uno,bk1a${RUN}@test.local,CAJERO\nbk2a${RUN},Carga Dos,bk2a${RUN}@test.local,GESTOR\nsinnumero,Invalida,inv${RUN}@test.local,CAJERO\nbk1a${RUN},Duplicada,bkdup${RUN}@test.local,CAJERO\nbk3a${RUN},Admin,bk3a${RUN}@test.local,ADMINISTRADOR`;
+  const bres = await t(bk, 'CSV con filas válidas e inválidas → 202 (trabajo en cola)', 202, 'POST', '/api/users/bulk', adminT, undefined, { form: csvFile('u.csv', csv) });
+  const bjob = await waitImport(bres.body, adminT);
   check(bk, 'Resultado: 5 filas, 2 creadas, 3 errores (formato, duplicado en archivo, rol admin)',
-    bres.body?.totalRows === 5 && bres.body?.created === 2 && bres.body?.errors?.length === 3, JSON.stringify(bres.body));
-  await t(bk, 'Reenviar el mismo CSV → 200 sin crear duplicados', 200, 'POST', '/api/users/bulk', adminT, undefined, { form: csvFile('u.csv', csv) })
-    .then((r) => check(bk, 'Reenvío: 0 creados', r.body?.created === 0, JSON.stringify(r.body?.created)));
+    bjob?.status === 'Completed' && bjob.totalRows === 5 && bjob.createdRows === 2 && bjob.failedRows === 3, JSON.stringify(bjob));
+  check(bk, 'Usuarios cargados sin contraseña utilizable (la establecen por correo)',
+    sqlInt(`SELECT COUNT(*) FROM [user] WHERE username IN ('bk1a${RUN}','bk2a${RUN}') AND password='!'`) === 2);
+  await t('GET /api/imports/{id}/errors', 'Errores del trabajo → 200 con 3 filas', 200, 'GET', `/api/imports/${bres.body?.id}/errors`, adminT)
+    .then((r) => check('GET /api/imports/{id}/errors', 'Detalle: 3 errores con número de fila', r.body?.totalCount === 3 && r.body.items.every((e) => e.row > 1 && e.message), JSON.stringify(r.body?.items?.map((e) => e.row))));
+  await t('GET /api/imports/{id}', 'Otro usuario (gestor) no ve el trabajo del administrador → 404', 404, 'GET', `/api/imports/${bres.body?.id}`, tM1);
+  // Idempotencia (fase 5): el mismo archivo del mismo usuario devuelve el trabajo existente, no encola otro.
+  const again = await t(bk, 'Reenviar el mismo CSV → 200 con el trabajo existente', 200, 'POST', '/api/users/bulk', adminT, undefined, { form: csvFile('u.csv', csv) });
+  check(bk, 'Reenvío: mismo trabajo y ningún usuario duplicado', again.body?.id === bres.body?.id &&
+    sqlInt(`SELECT COUNT(*) FROM [user] WHERE username='bk1a${RUN}'`) === 1, JSON.stringify(again.body?.id));
   const xlsx = readFileSync(join(HERE, '..', 'Postman', 'samples', 'usuarios.xlsx'));
   const fx = new FormData(); fx.append('file', new Blob([xlsx]), 'usuarios.xlsx');
-  await t(bk, 'Archivo XLSX → 200', 200, 'POST', '/api/users/bulk', adminT, undefined, { form: fx });
-  const bm = await t(bk, 'Gestor carga CSV → 200 (usuarios quedan PEN)', 200, 'POST', '/api/users/bulk', tM1, undefined,
-    { form: csvFile('g.csv', `username,fullname,email,password,rol\nbkg1${RUN},Gestor Carga,bkg1${RUN}@test.local,${PASS},CAJERO`) });
+  const bx = await t(bk, 'Archivo XLSX → 202 (200 si ya se cargó: idempotencia)', [202, 200], 'POST', '/api/users/bulk', adminT, undefined, { form: fx });
+  await waitImport(bx.body, adminT).then((j) => check(bk, 'XLSX procesado (Completed)', j?.status === 'Completed', JSON.stringify(j)));
+  const bm = await t(bk, 'Gestor carga CSV → 202 (usuarios quedan PEN)', 202, 'POST', '/api/users/bulk', tM1, undefined,
+    { form: csvFile('g.csv', `username,fullname,email,rol\nbkg1${RUN},Gestor Carga,bkg1${RUN}@test.local,CAJERO`) });
+  await waitImport(bm.body, tM1);
   check(bk, 'Carga del gestor queda pendiente de aprobación', sql(`SELECT userstatus_statusid FROM [user] WHERE username='bkg1${RUN}'`) === 'PEN', JSON.stringify(bm.body));
-  await t(bk, 'CSV solo con cabecera → 400', 400, 'POST', '/api/users/bulk', adminT, undefined, { form: csvFile('v.csv', 'username,fullname,email,password,rol\n') });
+  await t(bk, 'Archivo con columna de contraseña → 400 (no se aceptan contraseñas en archivos)', 400, 'POST', '/api/users/bulk', adminT, undefined,
+    { form: csvFile('p.csv', `username,fullname,email,password,rol\nbkp1${RUN},Con Clave,bkp1${RUN}@test.local,${PASS},CAJERO`) });
+  check(bk, 'El archivo rechazado no crea usuarios', sqlInt(`SELECT COUNT(*) FROM [user] WHERE username='bkp1${RUN}'`) === 0);
+  // ADR 0006: la recepción valida tamaño, firma y cabeceras; las filas las cuenta el trabajo en segundo plano.
+  const hdr = await t(bk, 'CSV solo con cabecera → 202 (las filas se cuentan en segundo plano)', 202, 'POST', '/api/users/bulk', adminT, undefined,
+    { form: csvFile('v.csv', 'username,fullname,email,rol\n') }); // un trabajo Failed no cuenta para la idempotencia
+  await waitImport(hdr.body, adminT).then((j) => check(bk, 'CSV solo con cabecera: el trabajo falla con «El archivo no contiene filas de datos.» y no crea nada',
+    j?.status === 'Failed' && j.failureReason === 'El archivo no contiene filas de datos.' && j.createdRows === 0, JSON.stringify(j)));
   await t(bk, 'Extensión no soportada (.txt) → 400', 400, 'POST', '/api/users/bulk', adminT, undefined, { form: csvFile('u.txt', csv) });
   await t(bk, 'XLSX corrupto → 400', 400, 'POST', '/api/users/bulk', adminT, undefined, { form: csvFile('roto.xlsx', 'no es un zip') });
   await t(bk, 'Sin archivo (multipart vacío) → 400', 400, 'POST', '/api/users/bulk', adminT, undefined, { form: new FormData() });
@@ -820,9 +885,12 @@ section = '08 Cajas';
   await t('DELETE /api/cashes/{id}', 'Eliminar caja en uso → 400', 400, 'DELETE', `${cb}/${cashA.cashId}`, tM1);
   await t(un, 'Desasignar cajero que está operando → 400', 400, 'DELETE', `${cb}/${cashA.cashId}/users/${c1.userId}`, tM1);
   const cl = 'POST /api/cashes/{id}/close';
-  await t(cl, 'Cajero 2 cierra caja que no tiene abierta → 404', 404, 'POST', `${cb}/${cashA.cashId}/close`, tC2);
-  await t(cl, 'Cajero 3 cierra su caja → 204', 204, 'POST', `${cb}/${nc.body.cashId}/close`, tC3);
-  await t(cl, 'Cerrar de nuevo → 404', 404, 'POST', `${cb}/${nc.body.cashId}/close`, tC3);
+  // Fase 8: el cierre lleva el arqueo (efectivo contado y, si no cuadra, observación).
+  const count = CLOSE_COUNT;
+  await t(cl, 'Cajero 2 cierra caja que no tiene abierta → 404', 404, 'POST', `${cb}/${cashA.cashId}/close`, tC2, count);
+  await t(cl, 'Cajero 3 cierra sin arqueo → 400', 400, 'POST', `${cb}/${nc.body.cashId}/close`, tC3, {});
+  await t(cl, 'Cajero 3 cierra su caja con arqueo → 200', 200, 'POST', `${cb}/${nc.body.cashId}/close`, tC3, count);
+  await t(cl, 'Cerrar de nuevo → 404', 404, 'POST', `${cb}/${nc.body.cashId}/close`, tC3, count);
   // Eliminar caja
   const de = 'DELETE /api/cashes/{id}';
   await t(de, 'Eliminar caja sin uso (lógico) → 204', 204, 'DELETE', `${cb}/${empty.cashId}`, tM1);
@@ -872,13 +940,13 @@ const turns = {};
     sqlInt('SELECT COUNT(*) FROM (SELECT description, turndate FROM turn GROUP BY description, turndate HAVING COUNT(*)>1) x') === 0);
   // Listados / get
   const lt = await t('GET /api/turns', 'Gestor lista sus turnos (onlyMine) → 200', 200, 'GET', `${tb}?onlyMine=true`, tM1);
-  check('GET /api/turns', 'onlyMine: solo turnos asignados por el gestor', lt.body.length > 0 && lt.body.every((x) => x.userGestorId === m1.userId));
+  check('GET /api/turns', 'onlyMine: solo turnos asignados por el gestor', lt.body.items.length > 0 && lt.body.items.every((x) => x.userGestorId === m1.userId));
   const tB = await ok('POST', tb, tM1, { cashId: cashB.cashId, attentionTypeId: 'AC' });
   const lc = await t('GET /api/turns', 'Cajero lista turnos → 200', 200, 'GET', tb, tC1);
-  check('GET /api/turns', 'Cajero solo ve turnos de sus cajas (no los de la caja B)', lc.body.every((x) => x.cashId !== cashB.cashId));
+  check('GET /api/turns', 'Cajero solo ve turnos de sus cajas (no los de la caja B)', lc.body.items.every((x) => x.cashId !== cashB.cashId));
   await t('GET /api/turns', 'Filtro de fecha inválida → 400', 400, 'GET', `${tb}?date=2026-13-45`, tM1);
   await t('GET /api/turns', "Inyección SQL en statusId → 200 sin resultados", 200, 'GET', `${tb}?statusId=${encodeURIComponent("PEN' OR '1'='1")}`, tM1)
-    .then((r) => check('GET /api/turns', 'statusId con inyección no devuelve registros', r.body.length === 0));
+    .then((r) => check('GET /api/turns', 'statusId con inyección no devuelve registros', r.body.items.length === 0));
   await t('GET /api/turns/{id}', 'Obtener → 200', 200, 'GET', `${tb}/${r1.body.turnId}`, tM1);
   await t('GET /api/turns/{id}', 'Inexistente → 404', 404, 'GET', `${tb}/${NOID}`, tM1);
   const other = await call('GET', `${tb}/${tB.turnId}`, tC1);
@@ -899,7 +967,7 @@ const turns = {};
   await ok('POST', `/api/cashes/${o7.cashId}/users`, tM1, { userId: c4.userId });
   const o7turn = await ok('POST', tb, tM1, { cashId: o7.cashId, attentionTypeId: 'AC' });
   const deact = await t('PUT /api/cashes/{id}', 'Desactivar caja con turnos pendientes → 400 (O7)', 400, 'PUT', `/api/cashes/${o7.cashId}`, tM1, { cashDescription: o7.cashDescription, active: false });
-  check('PUT /api/cashes/{id}', 'O7: mensaje comprensible que indica reasignar o anular los turnos', /turnos pendientes o en atenci[oó]n/.test(deact.body?.message ?? '') && /Reas[ií]gnelos/.test(deact.body?.message ?? ''), deact.body?.message);
+  check('PUT /api/cashes/{id}', 'O7: mensaje comprensible que indica reasignar o anular los turnos', /turnos pendientes o en atenci[oó]n/.test(errText(deact)) && /Reas[ií]gnelos/.test(errText(deact)), errText(deact));
   await t('PUT /api/cashes/{id}', 'Renombrar (sigue activa) una caja con turnos pendientes → 200', 200, 'PUT', `/api/cashes/${o7.cashId}`, tM1, { cashDescription: `Caja O7 bis ${RUN}`, active: true });
   await t('PUT /api/turns/{id}', 'O7: reasignar el turno pendiente a otra caja → 200', 200, 'PUT', `${tb}/${o7turn.turnId}`, tM1, { cashId: cashA.cashId });
   await t('PUT /api/cashes/{id}', 'O7: sin turnos pendientes la caja se desactiva → 200', 200, 'PUT', `/api/cashes/${o7.cashId}`, tM1, { cashDescription: `Caja O7 bis ${RUN}`, active: false });
@@ -926,7 +994,7 @@ section = '10 Operación de turnos';
   await t('DELETE /api/turns/{id}', 'Eliminar un turno en atención → 400', 400, 'DELETE', `${tb}/${turns.ac1.turnId}`, tM1);
   await t('POST /api/turns/{id}/finish', 'Cajero 2 finaliza turno de cajero 1 → 409', 409, 'POST', `${tb}/${turns.ac1.turnId}/finish`, tC2);
   await t('POST /api/turns/{id}/finish', 'Finalizar turno no llamado → 400', 400, 'POST', `${tb}/${turns.ps.turnId}/finish`, tC1);
-  await t('POST /api/cashes/{id}/close', 'Cerrar caja con turno en atención → 400', 400, 'POST', `/api/cashes/${cashA.cashId}/close`, tC1);
+  await t('POST /api/cashes/{id}/close', 'Cerrar caja con turno en atención → 400', 400, 'POST', `/api/cashes/${cashA.cashId}/close`, tC1, CLOSE_COUNT);
   globalThis.ac1 = turns.ac1;
 }
 
@@ -985,7 +1053,7 @@ let client, client2;
   await t('GET /api/clients', 'Cajero lista clientes → 200', 200, 'GET', cb, tC1);
   await t('GET /api/clients', 'Admin lista clientes → 200', 200, 'GET', cb, adminT);
   await t('GET /api/clients', "Inyección SQL en search → 200 sin resultados", 200, 'GET', `${cb}?search=${encodeURIComponent("%' OR 1=1 --")}`, tC1)
-    .then((r) => check('GET /api/clients', 'search con inyección no devuelve registros', r.body.length === 0));
+    .then((r) => check('GET /api/clients', 'search con inyección no devuelve registros', r.body.items.length === 0));
   await t('GET /api/clients', 'Filtro active inválido → 400', 400, 'GET', `${cb}?active=quizas`, tC1);
   await t('GET /api/clients/{id}', 'Obtener → 200', 200, 'GET', `${cb}/${client.clientId}`, tC1);
   await t('GET /api/clients/{id}', 'Inexistente → 404', 404, 'GET', `${cb}/${NOID}`, tC1);
@@ -1020,12 +1088,17 @@ let client, client2;
   const bk = 'POST /api/clients/bulk';
   const i1 = newIdentification(), i2 = newIdentification();
   const csv = `nombres;apellidos;identificacion;correo;telefono;direccion;referencia\nAna;Paz;${i1};ana${RUN}@t.local;0987654321;Cdla. Kennedy Norte Mz 12 Villa 5;Diagonal al centro comercial\nLuis;Rey;${i2};luis${RUN}@t.local;0976543210;Av. 6 de Diciembre N24-150 y Colon;Edificio azul junto a la farmacia\nMal;Dato;12AB;malo;0812345678;corta;corta\nDup;Archivo;${i1};dup${RUN}@t.local;0987654321;Cdla. Kennedy Norte Mz 12 Villa 5;Diagonal al centro comercial\nYa;Existe;${client.identification};ya${RUN}@t.local;0987654321;Cdla. Kennedy Norte Mz 12 Villa 5;Diagonal al centro comercial`;
-  const br = await t(bk, 'CSV (;) con encabezados en español, válidos e inválidos → 200', 200, 'POST', `${cb}/bulk`, tC1, undefined, { form: csvFile('c.csv', csv) });
+  const br = await t(bk, 'CSV (;) con encabezados en español, válidos e inválidos → 202 (trabajo en cola)', 202, 'POST', `${cb}/bulk`, tC1, undefined, { form: csvFile('c.csv', csv) });
+  const cjob = await waitImport(br.body, tC1);
   check(bk, 'Resultado: 5 filas, 2 creadas, 3 errores (formato, duplicado en archivo, ya registrado)',
-    br.body?.totalRows === 5 && br.body?.created === 2 && br.body?.errors?.length === 3, JSON.stringify(br.body));
+    cjob?.status === 'Completed' && cjob.totalRows === 5 && cjob.createdRows === 2 && cjob.failedRows === 3, JSON.stringify(cjob));
+  await t('GET /api/imports/{id}/errors.csv', 'Reporte de errores en CSV → 200', 200, 'GET', `/api/imports/${br.body?.id}/errors.csv`, tC1)
+    .then((r) => check('GET /api/imports/{id}/errors.csv', 'CSV de errores: cabecera fila;error y 3 filas',
+      typeof r.body === 'string' && /^\uFEFF?fila;error/.test(r.body) && r.body.trim().split(/\r?\n/).length === 4, String(r.body).slice(0, 120)));
   const xlsx = readFileSync(join(HERE, '..', 'Postman', 'samples', 'clientes.xlsx'));
   const fx = new FormData(); fx.append('file', new Blob([xlsx]), 'clientes.xlsx');
-  await t(bk, 'Archivo XLSX → 200', 200, 'POST', `${cb}/bulk`, tC1, undefined, { form: fx });
+  const cx = await t(bk, 'Archivo XLSX → 202 (200 si ya se cargó: idempotencia)', [202, 200], 'POST', `${cb}/bulk`, tC1, undefined, { form: fx });
+  await waitImport(cx.body, tC1).then((j) => check(bk, 'XLSX procesado (Completed)', j?.status === 'Completed', JSON.stringify(j)));
   await t(bk, 'Archivo vacío → 400', 400, 'POST', `${cb}/bulk`, tC1, undefined, { form: csvFile('v.csv', '') });
   await t(bk, 'Extensión no soportada (.json) → 400', 400, 'POST', `${cb}/bulk`, tC1, undefined, { form: csvFile('c.json', '{}') });
   await t(bk, 'Sin archivo → 400', 400, 'POST', `${cb}/bulk`, tC1, undefined, { form: new FormData() });
@@ -1064,7 +1137,7 @@ let contract, renContract;
   await t('GET /api/contracts/{id}', 'Obtener → 200', 200, 'GET', `${kb}/${contract.contractId}`, tC2);
   await t('GET /api/contracts/{id}', 'Inexistente → 404', 404, 'GET', `${kb}/${NOID}`, tC2);
   await t('GET /api/contracts', 'Listar por cliente → 200', 200, 'GET', `${kb}?clientId=${client.clientId}`, tC1)
-    .then((r) => check('GET /api/contracts', 'Filtro por cliente', r.body.length > 0 && r.body.every((x) => x.clientId === client.clientId)));
+    .then((r) => check('GET /api/contracts', 'Filtro por cliente', r.body.items.length > 0 && r.body.items.every((x) => x.clientId === client.clientId)));
   await t('GET /api/contracts', 'Filtro clientId inválido → 400', 400, 'GET', `${kb}?clientId=abc`, tC1);
 
   // Cambio de servicio
@@ -1119,9 +1192,24 @@ let contract, renContract;
   await t('POST /api/payments', 'Contrato SUS (no vigente) → 400', 400, 'POST', pb, tC1, { turnId, contractId: contract.contractId });
   await t('POST /api/payments', 'Contrato inexistente → 404', 404, 'POST', pb, tC1, { turnId, contractId: NOID });
   await t('POST /api/payments', 'Otro cajero → 409', 409, 'POST', pb, tC2, { turnId, contractId: renContract.contractId });
+  // Idempotencia (C1)
+  const idemKey = { headers: { 'Idempotency-Key': `aud-${RUN}` } };
+  const idemBody = { turnId, contractId: renContract.contractId, amount: 1.5, reference: 'IDEM' };
+  const first = await t('POST /api/payments', 'Con Idempotency-Key → 201', 201, 'POST', pb, tC1, idemBody, idemKey);
+  const again = await t('POST /api/payments', 'Misma clave y contenido → 200 (mismo pago)', 200, 'POST', pb, tC1, idemBody, idemKey);
+  check('POST /api/payments', 'Reintento: mismo paymentId, Idempotent-Replayed y un solo registro en BD',
+    again.body?.paymentId === first.body?.paymentId && again.headers.get('Idempotent-Replayed') === 'true' &&
+    sqlInt(`SELECT COUNT(*) FROM payments WHERE idempotencykey='aud-${RUN}'`) === 1);
+  await t('POST /api/payments', 'Misma clave con otro monto → 409', 409, 'POST', pb, tC1, { ...idemBody, amount: 2 }, idemKey)
+    .then((r) => check('POST /api/payments', 'Código idempotency_key_reused', r.body?.code === 'idempotency_key_reused'));
+  await t('POST /api/payments', 'Clave con caracteres no permitidos → 400', 400, 'POST', pb, tC1, idemBody, { headers: { 'Idempotency-Key': 'clave con espacios' } });
+  const sameKeyRace = await Promise.all([...Array(5)].map(() => call('POST', pb, tC1, { ...idemBody, reference: 'IDEM2' }, { headers: { 'Idempotency-Key': `aud2-${RUN}` } })));
+  check('POST /api/payments', 'Concurrencia: 5 envíos simultáneos con la misma clave → un solo pago',
+    sameKeyRace.filter((x) => x.status === 201).length === 1 && sameKeyRace.every((x) => [200, 201].includes(x.status)) &&
+    sqlInt(`SELECT COUNT(*) FROM payments WHERE idempotencykey='aud2-${RUN}'`) === 1, sameKeyRace.map((x) => x.status).join(','));
   await t('POST /api/payments', 'Turno no en atención → 400', 400, 'POST', pb, tC1, { turnId: turns.ps.turnId, contractId: renContract.contractId });
   await t('GET /api/payments', 'Listar por contrato → 200', 200, 'GET', `${pb}?contractId=${renContract.contractId}`, tC1)
-    .then((r) => check('GET /api/payments', 'Lista solo los pagos (no anulados) del contrato = BD', r.body.length === sqlInt(`SELECT COUNT(*) FROM payments WHERE contract_contractid=${renContract.contractId} AND isdeleted=0`) && r.body.every((x) => x.contractId === renContract.contractId), String(r.body.length)));
+    .then((r) => check('GET /api/payments', 'Lista solo los pagos (no anulados) del contrato = BD', r.body.totalCount === sqlInt(`SELECT COUNT(*) FROM payments WHERE contract_contractid=${renContract.contractId} AND isdeleted=0`) && r.body.items.every((x) => x.contractId === renContract.contractId), String(r.body.totalCount)));
   const paysBefore = sqlInt(`SELECT COUNT(*) FROM payments WHERE contract_contractid=${renContract.contractId} AND isdeleted=0`);
   await t('GET /api/payments/{id}', 'Obtener → 200', 200, 'GET', `${pb}/${pay.body.paymentId}`, tC1);
   await t('GET /api/payments/{id}', 'Inexistente → 404', 404, 'GET', `${pb}/${NOID}`, tC1);
@@ -1140,8 +1228,8 @@ let contract, renContract;
   await t('POST /api/attentions', 'Turno no en atención → 400', 400, 'POST', ab, tC1, { turnId: turns.ps.turnId, clientId: client.clientId, detail: 'X' });
   await t('POST /api/attentions', 'Otro cajero → 409', 409, 'POST', ab, tC2, { turnId, clientId: client.clientId, detail: 'X' });
   await t('GET /api/attentions', 'Listar por turno → 200', 200, 'GET', `${ab}?turnId=${turnId}`, tC1)
-    .then((r) => check('GET /api/attentions', 'Atenciones del turno = BD (CS, CC, CF, PS y AC)', r.body.length === sqlInt(`SELECT COUNT(*) FROM attention WHERE turn_turnid=${turnId} AND isdeleted=0`) &&
-      ['CS', 'CC', 'CF', 'PS', 'AC'].every((ty) => r.body.some((x) => x.attentionTypeId === ty)), String(r.body.length)));
+    .then((r) => check('GET /api/attentions', 'Atenciones del turno = BD (CS, CC, CF, PS y AC)', r.body.totalCount === sqlInt(`SELECT COUNT(*) FROM attention WHERE turn_turnid=${turnId} AND isdeleted=0`) &&
+      ['CS', 'CC', 'CF', 'PS', 'AC'].every((ty) => r.body.items.some((x) => x.attentionTypeId === ty)), String(r.body.totalCount)));
   await t('GET /api/attentions/{id}', 'Obtener → 200', 200, 'GET', `${ab}/${att.body.attentionId}`, tC1);
   await t('GET /api/attentions/{id}', 'Inexistente → 404', 404, 'GET', `${ab}/${NOID}`, tC1);
   // Cancelación
@@ -1178,10 +1266,15 @@ let contract, renContract;
   await t('GET /api/contracts/{id}', 'Contrato eliminado → 404', 404, 'GET', `${kb}/${contract.contractId}`, adminT);
   check(de, 'Persistencia: isdeleted=1', sqlInt(`SELECT isdeleted FROM contract WHERE contractid=${contract.contractId}`) === 1);
   await t(de, 'Eliminar inexistente → 404', 404, 'DELETE', `${kb}/${NOID}`, adminT);
-  await t('DELETE /api/payments/{id}', 'Admin anula pago (lógico) → 204', 204, 'DELETE', `${pb}/${pay.body.paymentId}`, adminT);
+  const pv = 'POST /api/payments/{id}/void';
+  await t(pv, 'Anular sin motivo → 400', 400, 'POST', `${pb}/${pay.body.paymentId}/void`, adminT, { reason: ' ' });
+  await t(pv, 'Cajero intenta anular → 403', 403, 'POST', `${pb}/${pay.body.paymentId}/void`, tC1, { reason: 'Error' });
+  await t(pv, 'Admin anula pago con motivo → 200', 200, 'POST', `${pb}/${pay.body.paymentId}/void`, adminT, { reason: 'Cobro registrado por error' });
   await t('GET /api/payments/{id}', 'Pago anulado → 404', 404, 'GET', `${pb}/${pay.body.paymentId}`, adminT);
-  check('DELETE /api/payments/{id}', 'Persistencia: isdeleted=1', sqlInt(`SELECT isdeleted FROM payments WHERE paymentid=${pay.body.paymentId}`) === 1);
-  await t('DELETE /api/payments/{id}', 'Anular de nuevo → 404', 404, 'DELETE', `${pb}/${pay.body.paymentId}`, adminT);
+  check(pv, 'Persistencia: isdeleted=1, motivo, usuario y fecha',
+    sql(`SELECT CONCAT(isdeleted, '|', voidreason, '|', voidedby, '|', IIF(voidedat IS NULL, 0, 1)) FROM payments WHERE paymentid=${pay.body.paymentId}`) === `1|Cobro registrado por error|${sql(`SELECT userid FROM [user] WHERE username='${ADMIN[0]}'`)}|1`);
+  await t(pv, 'Anular de nuevo → 409', 409, 'POST', `${pb}/${pay.body.paymentId}/void`, adminT, { reason: 'Otra vez' });
+  await t('DELETE /api/payments/{id}', 'El DELETE sin motivo ya no existe → 405', 405, 'DELETE', `${pb}/${pay.body.paymentId}`, adminT);
   await t('DELETE /api/attentions/{id}', 'Admin elimina atención (lógico) → 204', 204, 'DELETE', `${ab}/${att.body.attentionId}`, adminT);
   await t('GET /api/attentions/{id}', 'Atención eliminada → 404', 404, 'GET', `${ab}/${att.body.attentionId}`, adminT);
   await t('DELETE /api/attentions/{id}', 'Eliminar de nuevo → 404', 404, 'DELETE', `${ab}/${att.body.attentionId}`, adminT);
@@ -1212,6 +1305,47 @@ let contract, renContract;
   check('POST /api/turns/{id}/call', 'Concurrencia: 5 llamadas simultáneas → 1 turno EAT, resto 400', cpar.filter((x) => x.status === 200).length === 1 &&
     sqlInt(`SELECT COUNT(*) FROM turn WHERE usercashierid=${c1.userId} AND attentionstatus_statusid='EAT'`) === 1, cpar.map((x) => x.status).join(','));
   globalThis.eatTurn = cpar.find((x) => x.status === 200).body;
+  globalThis.voidedPaymentId = pay.body.paymentId;
+}
+
+// =================================================================== 12b. FUNCIONALIDADES MVP (fase 8)
+section = '12b Arqueo, ingresos, comprobante, historial, exportación y auditoría';
+{
+  const today = businessToday();
+  const ps = globalThis.voidedPaymentId;
+  const pdf = await fetch(`${API}/api/payments/${ps}/receipt`, { headers: { Authorization: `Bearer ${tC1}` } });
+  const pdfBytes = Buffer.from(await pdf.arrayBuffer());
+  record('GET /api/payments/{id}/receipt', 'Comprobante de un pago anulado → 200 (se marca como anulado)', 200, pdf.status);
+  check('GET /api/payments/{id}/receipt', 'Es un PDF (application/pdf, firma %PDF)',
+    pdf.headers.get('content-type') === 'application/pdf' && pdfBytes.subarray(0, 4).toString() === '%PDF', pdf.headers.get('content-type'));
+  await t('GET /api/payments/{id}/receipt', 'Pago inexistente → 404', 404, 'GET', `/api/payments/${NOID}/receipt`, tC1);
+  const hist = await t('GET /api/clients/{id}/history', 'Historial del cliente → 200', 200, 'GET', `/api/clients/${client.clientId}/history`, tC1);
+  check('GET /api/clients/{id}/history', 'Historial con contratos y pagos, del más reciente al más antiguo',
+    hist.body?.items?.length > 0 && hist.body.items.every((e, i, a) => i === 0 || a[i - 1].occurredAt >= e.occurredAt), JSON.stringify(hist.body?.items?.map((e) => e.kind)));
+  await t('GET /api/clients/{id}/history', 'Cliente inexistente → 404', 404, 'GET', `/api/clients/${NOID}/history`, tC1);
+  const sum = await t('GET /api/cashes/session/summary', 'Arqueo previo con la caja abierta → 200', 200, 'GET', '/api/cashes/session/summary', tC1);
+  check('GET /api/cashes/session/summary', 'Arqueo previo: efectivo esperado numérico', typeof sum.body?.expectedCash === 'number', JSON.stringify(sum.body));
+  await t('GET /api/cashes/session/summary', 'Cajero sin caja abierta → 4xx (no 5xx)', [404, 409, 400], 'GET', '/api/cashes/session/summary', tC3);
+  const list = await t('GET /api/cash-sessions', 'Sesiones de caja de hoy → 200', 200, 'GET', `/api/cash-sessions?from=${today}&to=${today}`, adminT);
+  check('GET /api/cash-sessions', 'Incluye la sesión abierta de la caja A', list.body?.items?.some((x) => x.cashId === cashA.cashId), JSON.stringify(list.body?.totalCount));
+  const sid = list.body?.items?.[0]?.cashSessionId;
+  if (sid) await t('GET /api/cash-sessions/{id}', 'Detalle de una sesión → 200', 200, 'GET', `/api/cash-sessions/${sid}`, tM1);
+  await t('GET /api/cash-sessions', 'Rango invertido → 400', 400, 'GET', `/api/cash-sessions?from=${today}&to=2000-01-01`, adminT);
+  const di = await t('GET /api/reports/daily-income', 'Ingresos del día → 200', 200, 'GET', `/api/reports/daily-income?date=${today}`, tM1);
+  check('GET /api/reports/daily-income', 'Ingresos del día: total numérico', typeof di.body?.total === 'number', JSON.stringify(di.body)?.slice(0, 200));
+  for (const [kind, fmt, type] of [['payments', 'csv', 'text/csv'], ['turns', 'xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']]) {
+    const ep = `GET /api/reports/${kind}`;
+    const r = await fetch(`${API}/api/reports/${kind}?from=${today}&to=${today}&format=${fmt}`, { headers: { Authorization: `Bearer ${adminT}` } });
+    const bytes = Buffer.from(await r.arrayBuffer());
+    record(ep, `Exportar ${fmt.toUpperCase()} de hoy → 200`, 200, r.status);
+    check(ep, `Tipo ${type} y contenido no vacío`, (r.headers.get('content-type') ?? '').startsWith(type) && bytes.length > 0, r.headers.get('content-type'));
+    await t(ep, 'Rango mayor de 93 días → 400', 400, 'GET', `/api/reports/${kind}?from=2020-01-01&to=${today}&format=${fmt}`, adminT);
+    await t(ep, 'Formato no soportado → 400', 400, 'GET', `/api/reports/${kind}?from=${today}&to=${today}&format=pdf`, adminT);
+  }
+  const acts = await t('GET /api/audit/actions', 'Catálogo de acciones auditadas → 200', 200, 'GET', '/api/audit/actions', adminT);
+  check('GET /api/audit/actions', 'Incluye report.export y payment.receipt', ['report.export', 'payment.receipt'].every((a) => acts.body?.includes(a)), JSON.stringify(acts.body));
+  const au = await t('GET /api/audit', 'Auditoría de la exportación → 200', 200, 'GET', '/api/audit?action=report.export', adminT);
+  check('GET /api/audit', 'La exportación quedó auditada', au.body?.items?.some((x) => x.action === 'report.export'), JSON.stringify(au.body?.totalCount));
 }
 
 // =================================================================== 13. CAJA EXCLUSIVA: el segundo cajero no opera mientras el primero tiene la caja
@@ -1224,14 +1358,14 @@ section = '13 Exclusividad de caja';
   const mc = await t('POST /api/turns/{id}/cancel', 'Gestor intenta anular un turno EN ATENCIÓN por un cajero → 400', 400, 'POST', `/api/turns/${eat.turnId}/cancel`, tM1);
   if (mc.status !== 200) await t('POST /api/turns/{id}/finish', 'Cajero 1 finaliza su turno → 200', 200, 'POST', `/api/turns/${eat.turnId}/finish`, tC1);
   // Aperturas simultáneas por ambos cajeros tras liberar
-  await ok('POST', `/api/cashes/${cashA.cashId}/close`, tC1);
+  await ok('POST', `/api/cashes/${cashA.cashId}/close`, tC1, CLOSE_COUNT);
   const op = await Promise.all([...Array(4)].flatMap(() => [call('POST', `/api/cashes/${cashA.cashId}/open`, tC1), call('POST', `/api/cashes/${cashA.cashId}/open`, tC2)]));
   const owners = new Set(op.filter((x) => x.status === 200).map((x) => x.body.userId));
   check('POST /api/cashes/{id}/open', 'Concurrencia: 8 aperturas simultáneas de 2 cajeros → un único dueño; el otro recibe 409',
     owners.size === 1 && op.every((x) => [200, 409].includes(x.status)), `dueños=${[...owners]}; ${op.map((x) => x.status).join(',')}`);
   check('POST /api/cashes/{id}/open', 'BD: una sola sesión abierta para la caja', sqlInt(`SELECT COUNT(*) FROM cashsession WHERE cash_cashid=${cashA.cashId} AND enddate IS NULL`) === 1);
   const ownerToken = owners.has(c1.userId) ? tC1 : tC2;
-  await ok('POST', `/api/cashes/${cashA.cashId}/close`, ownerToken);
+  await ok('POST', `/api/cashes/${cashA.cashId}/close`, ownerToken, CLOSE_COUNT);
   await ok('POST', `/api/cashes/${cashA.cashId}/open`, tC1);
 }
 
@@ -1277,7 +1411,7 @@ section = '14 Menú, bienvenida y dashboard';
   check('GET /api/dashboard/users', 'Total = BD (no eliminados)', du.body.totalUsers === n('SELECT COUNT(*) FROM [user] WHERE isdeleted=0'), `api=${du.body.totalUsers}`);
   check('GET /api/dashboard/users', 'Sesión activa + sin sesión = activos', du.body.activeSessions + du.body.withoutSession === du.body.active);
   const dop = '/api/dashboard/operations';
-  const today = new Date().toISOString().slice(0, 10);
+  const today = businessToday();
   const o = await t('GET /api/dashboard/operations', 'Indicadores de operación con filtro de fechas → 200', 200, 'GET', `${dop}?from=2025-01-01&to=2030-12-31`, adminT);
   const ca = o.body.cashes.find((x) => x.cashId === cashA.cashId);
   check('GET /api/dashboard/operations', 'Caja A: turnos creados = BD (sin eliminados)', ca?.turnsCreated === n(`SELECT COUNT(*) FROM turn WHERE cash_cashid=${cashA.cashId} AND isdeleted=0`), `api=${ca?.turnsCreated}`);
@@ -1324,7 +1458,8 @@ section = '15 Integridad de datos (SQL Server)';
   check(k, 'Todos los pagos con monto > 0', sqlInt('SELECT COUNT(*) FROM payments WHERE amount <= 0') === 0, sql('SELECT CAST(COUNT(*) AS varchar) FROM payments WHERE amount <= 0'));
   check(k, 'Todos los precios de servicio > 0', sqlInt('SELECT COUNT(*) FROM service WHERE price <= 0') === 0, sql('SELECT CAST(COUNT(*) AS varchar) FROM service WHERE price <= 0'));
   check(k, 'Cada pago tiene su atención PS en un turno', sqlInt("SELECT COUNT(*) FROM payments p WHERE NOT EXISTS (SELECT 1 FROM attention a WHERE a.client_clientid=p.client_clientid AND a.attentiontype_attentiontypeid='PS')") === 0);
-  check(k, 'Contraseñas almacenadas como hash BCrypt', sqlInt("SELECT COUNT(*) FROM [user] WHERE password NOT LIKE '$2%'") === 0);
+  check(k, 'Contraseñas almacenadas como hash BCrypt (o «!»: usuario cargado en lote que aún no la establece)',
+    sqlInt("SELECT COUNT(*) FROM [user] WHERE password NOT LIKE '$2%' AND password <> '!'") === 0);
   check(k, 'Tokens de recuperación guardados como hash SHA-256 (64 hex)', sqlInt("SELECT COUNT(*) FROM passwordreset WHERE LEN(tokenhash)<>64") === 0);
   check(k, 'Los 4 SP y la función existen', sqlInt("SELECT COUNT(*) FROM sys.objects WHERE name IN ('sp_assign_user_cash','sp_open_cash_session','sp_create_turn','sp_change_contract_service','fn_turns_attended')") === 5);
 }
@@ -1345,7 +1480,7 @@ if (!process.env.SKIP_RESTART) {
   await t('GET /api/auth/me', 'Tras reiniciar: un JWT revocado sigue revocado → 401', 401, 'GET', '/api/auth/me', globalThis.revokedToken);
 }
 // Cierre: dejar la caja libre
-await call('POST', `/api/cashes/${cashA.cashId}/close`, tC1);
+await call('POST', `/api/cashes/${cashA.cashId}/close`, tC1, CLOSE_COUNT);
 
 // =================================================================== 17. RESPUESTAS 5xx
 section = '17 Errores no controlados';
@@ -1362,8 +1497,10 @@ for (const r of results) {
   if (r.pass) byEndpoint[r.endpoint].pass++;
 }
 const uncovered = swaggerKeys.filter((k) => !byEndpoint[k]);
-mkdirSync(join(HERE, 'evidence'), { recursive: true });
-writeFileSync(join(HERE, 'evidence', 'endpoint-audit-results.json'), JSON.stringify({
+// OUT permite guardar el resultado fuera de audit/evidence (que conserva la evidencia de la versión 1).
+const OUT = process.env.OUT ?? join(HERE, 'evidence', 'endpoint-audit-results.json');
+mkdirSync(dirname(OUT), { recursive: true });
+writeFileSync(OUT, JSON.stringify({
   run: RUN, api: API, date: new Date().toISOString(), total: results.length, passed, failed: failed.length,
   swaggerEndpoints: swaggerKeys.length, coveredEndpoints: swaggerKeys.length - uncovered.length, uncovered, byEndpoint, unexpected500, results,
 }, null, 2));

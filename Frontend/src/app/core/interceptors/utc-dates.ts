@@ -7,6 +7,7 @@ import { Observable, map } from 'rxjs';
  * (p. ej. "2026-12-04T02:59:00"), por lo que el navegador las interpretaría como hora local.
  * Se marcan como UTC ("...Z") para que se muestren y agrupen en la hora local del usuario.
  * Las fechas sin hora (DateOnly, p. ej. "2026-12-03") y las que ya incluyen zona no se modifican.
+ * Solo se aplica a respuestas JSON: las descargas (Blob) pasan intactas.
  */
 const UTC_WITHOUT_ZONE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,7})?)?$/;
 
@@ -24,6 +25,8 @@ export function markUtcDates<T>(value: T): T {
 @Injectable()
 export class UtcDatesInterceptor implements HttpInterceptor {
   intercept(req: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>> {
+    // Solo JSON: un Blob o un ArrayBuffer también son objetos, y recorrerlos los convertiría en `{}` (descargas vacías).
+    if (req.responseType !== 'json') return next.handle(req);
     return next.handle(req).pipe(
       map(event => event instanceof HttpResponse && event.body && typeof event.body === 'object'
         ? event.clone({ body: markUtcDates(event.body) })

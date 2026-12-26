@@ -1,0 +1,65 @@
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+<div class="app-shell" [class.sidebar-open]="sidebarOpen()" [class.is-collapsed]="collapsed()">
+  <aside class="sidebar" aria-label="Navegación principal">
+    <div class="sidebar-inner">
+      <a class="brand" routerLink="/home" aria-label="InternetCash, ir al inicio">
+        <app-logo [size]="34" tone="light" tagline="Gestión de caja" />
+      </a>
+      <nav class="sidebar-nav">
+        @if (menuError()) {
+          <div class="px-3 small text-warning">No se pudo cargar el menú.
+            <button class="btn btn-link btn-sm p-0 text-warning" (click)="loadMenu()">Reintentar</button></div>
+        }
+        @for (group of groups(); track group.name) {
+          <div class="nav-group-label">{{ group.name }}</div>
+          @for (item of group.items; track item.menuId) {
+            <a class="nav-item" [routerLink]="item.route" routerLinkActive="active" ariaCurrentWhenActive="page"
+               [attr.data-tooltip]="item.title" [attr.aria-label]="collapsed() ? item.title : null" (click)="sidebarOpen.set(false)">
+              <i class="bi" [ngClass]="item.icon" aria-hidden="true"></i><span class="nav-label">{{ item.title }}</span>
+            </a>
+          }
+        }
+      </nav>
+      <div class="sidebar-footer">
+        <span class="avatar avatar-dark" aria-hidden="true">{{ initials() }}</span>
+        <div class="who"><div class="name">{{ auth.user()?.fullName }}</div><div>{{ roleLabel() }}</div></div>
+        <button type="button" class="collapse-toggle" (click)="toggleCollapsed()" [attr.aria-expanded]="!collapsed()"
+                [attr.aria-label]="collapsed() ? 'Expandir menú lateral' : 'Contraer menú lateral'"
+                [attr.data-tooltip]="collapsed() ? 'Expandir menú' : null">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop" (click)="sidebarOpen.set(false)"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="d-flex align-items-center gap-2 min-w-0">
+        <button class="btn btn-sm btn-outline-secondary d-lg-none" (click)="sidebarOpen.set(!sidebarOpen())"
+                [attr.aria-expanded]="sidebarOpen()" aria-label="Abrir menú"><app-icon name="menu" [size]="18" /></button>
+        <nav class="breadcrumb-lite" aria-label="Ubicación">
+          <a routerLink="/home" class="text-muted-2 d-none d-sm-inline">InternetCash</a>
+          <span class="sep d-none d-sm-inline" aria-hidden="true">/</span>
+          @if (currentCategory()) { <span class="d-none d-md-inline">{{ currentCategory() }}</span><span class="sep d-none d-md-inline" aria-hidden="true">/</span> }
+          <span class="current" aria-current="page">{{ titles.current() }}</span>
+        </nav>
+      </div>
+      <div class="topbar-user">
+        <div class="meta d-none d-md-block">
+          <div class="name">{{ auth.user()?.fullName }}</div>
+          <div class="d-flex align-items-center justify-content-end gap-1">
+            <span class="text-muted-2">{{ auth.user()?.username }}</span><span class="role-chip">{{ roleLabel() }}</span>
+          </div>
+        </div>
+        <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+        <button class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1" (click)="auth.logout()">
+          <app-icon name="logout" [size]="15" /><span class="d-none d-sm-inline">Cerrar sesión</span><span class="visually-hidden d-sm-none">Cerrar sesión</span>
+        </button>
+      </div>
+    </header>
+    <main id="contenido" class="content" tabindex="-1">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Route, Router, UrlTree, provideRouter } from '@angular/router';
 import { RoleName } from '../models/models';
-import { AuthService } from '../services/core.services';
+import { AuthService } from '../services/auth.service';
 import { roleGuard } from './guards';
 
 class FakeAuth {

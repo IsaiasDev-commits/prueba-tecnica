@@ -85,10 +85,10 @@ items.push(
   req('Gestor consulta atenciones → 403', 'GET', '/api/attentions', { token: 'managerToken', tests: [status(403)] }),
   req('Administrador consulta contratos → 200', 'GET', '/api/contracts', { token: 'adminToken', tests: [status(200)] }),
   req('Login con usuario inexistente → 401 genérico', 'POST', '/api/auth/login', { body: { username: 'noexiste{{run}}', password: 'Mala1234X' },
-    tests: [status(401), 'pm.collectionVariables.set("genericLoginMessage", pm.response.json().message);'] }),
+    tests: [status(401), 'pm.collectionVariables.set("genericLoginMessage", pm.response.json().detail);'] }),
   req('Login con contraseña incorrecta de un usuario existente → 401 con el mismo mensaje', 'POST', '/api/auth/login', {
     body: { username: '{{cashierUser}}', password: 'Mala1234X' },
-    tests: [status(401), 'pm.test("Mismo mensaje que un usuario inexistente", () => pm.expect(pm.response.json().message).to.eql(pm.collectionVariables.get("genericLoginMessage")));'] }),
+    tests: [status(401), 'pm.test("Mismo mensaje que un usuario inexistente", () => pm.expect(pm.response.json().detail).to.eql(pm.collectionVariables.get("genericLoginMessage")));'] }),
 );
 
 // Fase final: O7 — no se desactiva una caja con turnos pendientes; la reasignación sigue funcionando.
@@ -100,7 +100,7 @@ items.push(
     tests: [status(201), 'pm.collectionVariables.set("o7TurnId", pm.response.json().turnId);'] }),
   req('O7: desactivar la caja con turnos pendientes → 400 (antes 200)', 'PUT', '/api/cashes/{{o7CashId}}', { token: 'managerToken',
     body: { cashDescription: 'Caja O7 {{run}}', active: false },
-    tests: [status(400), 'pm.test("Mensaje comprensible", () => pm.expect(pm.response.json().message).to.match(/turnos pendientes/));'] }),
+    tests: [status(400), 'pm.test("Mensaje comprensible", () => pm.expect(pm.response.json().detail).to.match(/turnos pendientes/));'] }),
   req('O7: reasignar el turno a la caja principal → 200', 'PUT', '/api/turns/{{o7TurnId}}', { token: 'managerToken', body: { cashId: '{{cashId}}' }, tests: [status(200)] }),
   req('O7: sin turnos pendientes la caja se desactiva → 200', 'PUT', '/api/cashes/{{o7CashId}}', { token: 'managerToken',
     body: { cashDescription: 'Caja O7 {{run}}', active: false },

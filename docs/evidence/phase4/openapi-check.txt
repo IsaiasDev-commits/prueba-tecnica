@@ -1,0 +1,12 @@
+OpenAPI: v1.0-evaluacion vs rama tras la fase 4 (2026-12-12)
+v1 sha256: 933bda8457af6dfd…  rama: e3acc78b2880b75e…
+Operaciones: v1 85 -> rama 87
+Eliminadas: ninguna
+Añadidas: [('/api/audit', 'get'), ('/api/auth/refresh', 'post')]
+Modificadas: ninguna
+Esquemas eliminados: ninguno | añadidos: ['AuditLogDto', 'AuditLogDtoPagedResult', 'ProblemDetails']
+Esquemas modificados: ninguno
+
+Cambios incompatibles que el documento OpenAPI no refleja (sus esquemas de error nunca se declararon):
+- cuerpo de error en Problem Details (detail en lugar de message), commit 5f70fd2
+- token de acceso de 15 min, que se renueva con /api/auth/refresh (commit 166d05d)

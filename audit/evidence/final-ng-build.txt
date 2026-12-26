@@ -1,22 +1,22 @@
 ﻿> Building...
 √ Building...
 Initial chunk files   | Names            |  Raw size | Estimated transfer size
-chunk-LHXZMUYK.js     | -                | 390.41 kB |               101.42 kB
+chunk-KYGE2W4F.js     | -                | 390.41 kB |               101.46 kB
 styles-KVOZIBRD.css   | styles           | 346.21 kB |                39.69 kB
 polyfills-LVNOU2XZ.js | polyfills        |  35.88 kB |                11.64 kB
-main-MR4DZXOC.js      | main             |  12.92 kB |                 4.55 kB
+main-GPR2BKMX.js      | main             |  12.92 kB |                 4.56 kB
 
-                      | Initial total    | 785.41 kB |               157.31 kB
+                      | Initial total    | 785.41 kB |               157.35 kB
 
 Lazy chunk files      | Names            |  Raw size | Estimated transfer size
-chunk-HQK3TF2L.js     | cashier-module   |  49.21 kB |                11.69 kB
-chunk-RJUBTTE6.js     | admin-module     |  35.19 kB |                 8.39 kB
-chunk-NZK47RYU.js     | auth-module      |  22.29 kB |                 4.09 kB
-chunk-2JCJFR2V.js     | manager-module   |  19.28 kB |                 5.61 kB
-chunk-6UPF23B3.js     | dashboard-module |  18.47 kB |                 5.04 kB
-chunk-OB4WXT2O.js     | home-module      |   9.04 kB |                 3.11 kB
+chunk-TCFEMG47.js     | cashier-module   |  49.21 kB |                11.67 kB
+chunk-CM3WU2TQ.js     | admin-module     |  35.19 kB |                 8.41 kB
+chunk-EACHRGFE.js     | auth-module      |  22.29 kB |                 4.10 kB
+chunk-DGY57T2A.js     | manager-module   |  19.28 kB |                 5.61 kB
+chunk-2XO6BKWT.js     | dashboard-module |  18.47 kB |                 5.05 kB
+chunk-JEG6YQ2X.js     | home-module      |   9.04 kB |                 3.11 kB
 
-Application bundle generation complete. [11.878 seconds] - 2026-12-04T05:25:00.011Z
+Application bundle generation complete. [3.860 seconds] - 2026-12-11T19:12:53.962Z
 
 Output location: [ruta temporal local fuera del repositorio; redactada. La compilación no escribe en Frontend/dist]
 

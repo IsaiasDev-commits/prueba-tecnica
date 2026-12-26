@@ -1,0 +1,19 @@
+Enlaces de recuperación antiguos (?token=) en el log de acceso de nginx — stack icash-e2e, 2026-12-26 (UTC)
+
+Peticiones: GET /auth/reset-password?token=legacy0123456789abcdef, y luego /favicon.ico y /api/health/live con ese
+Referer (lo que hace el navegador al cargar la página).
+
+ANTES (imagen de eb933c7): el token aparece 3 veces, en la línea de petición y en el Referer.
+172.22.0.1 - - [26/Dec/2026:03:11:11 +0000] "GET /auth/reset-password?token=legacy0123456789abcdef HTTP/1.1" 200 933 "-" "curl/8.23.0" "-"
+172.22.0.1 - - [26/Dec/2026:03:11:11 +0000] "GET /favicon.ico HTTP/1.1" 200 15086 "http://localhost:4700/auth/reset-password?token=legacy0123456789abcdef" "curl/8.23.0" "-"
+172.22.0.1 - - [26/Dec/2026:03:11:11 +0000] "GET /api/health/live HTTP/1.1" 404 272 "http://localhost:4700/auth/reset-password?token=legacy0123456789abcdef" "curl/8.23.0" "-"
+
+DESPUÉS (log_format auth_safe): 0 apariciones; el resto del formato no cambia.
+172.22.0.1 - - [26/Dec/2026:03:12:29 +0000] "GET /auth/reset-password?[oculto] HTTP/1.1" 200 933 "-" "curl/8.23.0" "-"
+172.22.0.1 - - [26/Dec/2026:03:12:29 +0000] "GET /favicon.ico HTTP/1.1" 200 15086 "http://localhost:4700/auth/reset-password?[oculto]" "curl/8.23.0" "-"
+172.22.0.1 - - [26/Dec/2026:03:12:29 +0000] "GET /auth/login HTTP/1.1" 200 933 "-" "curl/8.23.0" "-"
+
+Rutas fuera de /auth/ conservan su query (por ejemplo "GET /api/health/live?probe=1").
+Tras la suite E2E completa (53/53, incluida la recuperación con Mailpit): "token=" 0 veces en el log de nginx; ningún
+valor hexadecimal de 64 caracteres (formato del token) en los logs de nginx ni de la API.
+El proxy TLS del ejemplo de docs/DEPLOYMENT.md (Caddy) no registra accesos salvo que se añada la directiva log.

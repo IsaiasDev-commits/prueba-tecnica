@@ -1,0 +1,15 @@
+<app-modal [open]="!!desk.opening()" [title]="'Abrir ' + (desk.opening()?.cashDescription ?? 'caja')" (closed)="desk.opening.set(null)">
+  <form id="open-cash-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <label class="form-label" for="open-amount">Fondo inicial en efectivo (USD)<span class="req">*</span></label>
+    <input id="open-amount" type="number" step="0.01" min="0" class="form-control text-end" formControlName="openingAmount"
+           aria-describedby="open-amount-hint" />
+    <app-field-error [control]="form.controls.openingAmount" />
+    <p id="open-amount-hint" class="small text-muted-2 mt-2 mb-0">
+      Dinero para dar cambio con el que empieza la caja. Se suma al efectivo esperado en el arqueo de cierre.
+    </p>
+  </form>
+  <div modal-footer class="modal-footer">
+    <button type="button" class="btn btn-outline-secondary" (click)="desk.opening.set(null)">Cancelar</button>
+    <button type="submit" form="open-cash-form" class="btn btn-primary" [disabled]="desk.submitting.active()">Abrir caja</button>
+  </div>
+</app-modal>

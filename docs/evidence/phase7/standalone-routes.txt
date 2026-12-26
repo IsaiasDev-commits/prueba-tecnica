@@ -1,0 +1,16 @@
+admin2025    /home              ok  | Bienvenido, Administrador del sistema | Inicio · InternetCash
+admin2025    /dashboard         ok  | Dashboard | Dashboard · InternetCash
+admin2025    /admin/users       ok  | Usuarios | Usuarios · InternetCash
+admin2025    /admin/cashes      ok  | Cajas | Cajas · InternetCash
+admin2025    /admin/services    ok  | Servicios de internet | Servicios · InternetCash
+admin2025    /admin/catalogs    ok  | Catálogos | Catálogos · InternetCash
+  errores: ninguno
+gestorperf1  /home              ok  | Bienvenido, Usuario gestorperf1 | Inicio · InternetCash
+gestorperf1  /manager/turns     ok  | Turnos | Turnos · InternetCash
+gestorperf1  /manager/cashes    ok  | Asignación de cajas | Asignación de cajas · InternetCash
+gestorperf1  /manager/users     ok  | Registro de usuarios | Registro de usuarios · InternetCash
+  errores: ninguno
+cajeroperf1  /home              ok  | Bienvenido, Usuario cajeroperf1 | Inicio · InternetCash
+cajeroperf1  /cashier/cash      ok  | Procesos de caja | Procesos de caja · InternetCash
+cajeroperf1  /cashier/clients   ok  | Clientes | Clientes · InternetCash
+  errores: ninguno

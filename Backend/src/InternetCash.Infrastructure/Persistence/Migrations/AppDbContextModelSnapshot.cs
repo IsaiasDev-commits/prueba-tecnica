@@ -72,6 +72,10 @@ namespace InternetCash.Infrastructure.Persistence.Migrations
 
                     b.HasKey("AttentionId");
 
+                    b.HasIndex("AttentionDate");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("AttentionDate"), new[] { "IsDeleted" });
+
                     b.HasIndex("AttentionStatusId");
 
                     b.HasIndex("AttentionTypeId");
@@ -187,6 +191,66 @@ namespace InternetCash.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("InternetCash.Domain.Entities.AuditLog", b =>
+                {
+                    b.Property<long>("AuditLogId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("auditlogid");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("AuditLogId"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)")
+                        .HasColumnName("action");
+
+                    b.Property<string>("CorrelationId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("correlationid");
+
+                    b.Property<string>("Details")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)")
+                        .HasColumnName("details");
+
+                    b.Property<string>("EntityId")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("entityid");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("entitytype");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("ipaddress");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("occurredat");
+
+                    b.Property<int?>("UserId")
+                        .HasColumnType("int")
+                        .HasColumnName("userid");
+
+                    b.HasKey("AuditLogId");
+
+                    b.HasIndex("OccurredAt");
+
+                    b.HasIndex("EntityType", "EntityId");
+
+                    b.HasIndex("UserId", "OccurredAt");
+
+                    b.ToTable("auditlog", (string)null);
+                });
+
             modelBuilder.Entity("InternetCash.Domain.Entities.Cash", b =>
                 {
                     b.Property<int>("CashId")
@@ -228,13 +292,35 @@ namespace InternetCash.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("cash_cashid");
 
+                    b.Property<string>("CloseNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("closenote");
+
+                    b.Property<decimal?>("DeclaredCash")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)")
+                        .HasColumnName("declaredcash");
+
                     b.Property<DateTime?>("EndDate")
                         .HasColumnType("datetime2")
                         .HasColumnName("enddate");
 
+                    b.Property<decimal?>("ExpectedCash")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)")
+                        .HasColumnName("expectedcash");
+
                     b.Property<DateTime>("LastActivity")
                         .HasColumnType("datetime2")
                         .HasColumnName("lastactivity");
+
+                    b.Property<decimal>("OpeningAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("openingamount");
 
                     b.Property<DateTime>("StartDate")
                         .HasColumnType("datetime2")
@@ -250,6 +336,8 @@ namespace InternetCash.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("UX_cashsession_open_cash")
                         .HasFilter("[enddate] IS NULL");
+
+                    b.HasIndex("StartDate");
 
                     b.HasIndex("UserId")
                         .IsUnique()
@@ -324,6 +412,13 @@ namespace InternetCash.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(100)")
                         .HasColumnName("referenceaddress");
 
+                    b.Property<string>("SearchText")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)")
+                        .HasColumnName("searchtext")
+                        .HasComputedColumnSql("UPPER(CONCAT([name], N' ', [lastname], N' ', [email])) COLLATE Latin1_General_100_BIN2", true);
+
                     b.Property<int?>("UserCreate")
                         .HasColumnType("int")
                         .HasColumnName("usercreate");
@@ -332,6 +427,10 @@ namespace InternetCash.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Identification")
                         .IsUnique();
+
+                    b.HasIndex("LastName", "Name");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("LastName", "Name"), new[] { "IsDeleted", "SearchText" });
 
                     b.ToTable("client", null, t =>
                         {
@@ -447,6 +546,137 @@ namespace InternetCash.Infrastructure.Persistence.Migrations
                     b.HasIndex("ServiceId");
 
                     b.ToTable("device", (string)null);
+                });
+
+            modelBuilder.Entity("InternetCash.Domain.Entities.ImportJob", b =>
+                {
+                    b.Property<Guid>("ImportJobId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("importjobid");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("int")
+                        .HasColumnName("attempts");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("createdat");
+
+                    b.Property<int>("CreatedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("user_createdby");
+
+                    b.Property<int>("CreatedRows")
+                        .HasColumnType("int")
+                        .HasColumnName("createdrows");
+
+                    b.Property<int>("FailedRows")
+                        .HasColumnType("int")
+                        .HasColumnName("failedrows");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("failurereason");
+
+                    b.Property<long>("FileBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("filebytes");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)")
+                        .HasColumnName("filename");
+
+                    b.Property<string>("FileSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("filesha256");
+
+                    b.Property<DateTime?>("FinishedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("finishedat");
+
+                    b.Property<DateTime?>("HeartbeatAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("heartbeatat");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<int>("ProcessedRows")
+                        .HasColumnType("int")
+                        .HasColumnName("processedrows");
+
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("startedat");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("StoredFileName")
+                        .HasMaxLength(80)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(80)")
+                        .HasColumnName("storedfilename");
+
+                    b.Property<int>("TotalRows")
+                        .HasColumnType("int")
+                        .HasColumnName("totalrows");
+
+                    b.HasKey("ImportJobId");
+
+                    b.HasIndex("CreatedBy", "CreatedAt");
+
+                    b.HasIndex("Status", "CreatedAt");
+
+                    b.HasIndex("CreatedBy", "Kind", "FileSha256")
+                        .IsUnique()
+                        .HasFilter("[status] <> 'Failed'");
+
+                    b.ToTable("importjob", (string)null);
+                });
+
+            modelBuilder.Entity("InternetCash.Domain.Entities.ImportJobError", b =>
+                {
+                    b.Property<long>("ImportJobErrorId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("importjoberrorid");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("ImportJobErrorId"));
+
+                    b.Property<Guid>("ImportJobId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("importjob_importjobid");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("message");
+
+                    b.Property<int>("RowNumber")
+                        .HasColumnType("int")
+                        .HasColumnName("rownumber");
+
+                    b.HasKey("ImportJobErrorId");
+
+                    b.HasIndex("ImportJobId", "RowNumber");
+
+                    b.ToTable("importjoberror", (string)null);
                 });
 
             modelBuilder.Entity("InternetCash.Domain.Entities.Menu", b =>
@@ -584,6 +814,42 @@ namespace InternetCash.Infrastructure.Persistence.Migrations
                             MenuOrder = 11,
                             Route = "/cashier/clients",
                             Title = "Clientes"
+                        },
+                        new
+                        {
+                            MenuId = 12,
+                            Active = true,
+                            Icon = "bi-calculator",
+                            MenuOrder = 20,
+                            Route = "/reports/cash-sessions",
+                            Title = "Arqueos de caja"
+                        },
+                        new
+                        {
+                            MenuId = 13,
+                            Active = true,
+                            Icon = "bi-graph-up",
+                            MenuOrder = 21,
+                            Route = "/reports/daily-income",
+                            Title = "Resumen diario"
+                        },
+                        new
+                        {
+                            MenuId = 14,
+                            Active = true,
+                            Icon = "bi-download",
+                            MenuOrder = 22,
+                            Route = "/reports/export",
+                            Title = "Exportar reportes"
+                        },
+                        new
+                        {
+                            MenuId = 15,
+                            Active = true,
+                            Icon = "bi-shield-check",
+                            MenuOrder = 23,
+                            Route = "/admin/audit",
+                            Title = "Auditoría"
                         });
                 });
 
@@ -698,6 +964,10 @@ namespace InternetCash.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(10,2)")
                         .HasColumnName("amount");
 
+                    b.Property<int?>("CashSessionId")
+                        .HasColumnType("int")
+                        .HasColumnName("cashsession_cashsessionid");
+
                     b.Property<int>("ClientId")
                         .HasColumnType("int")
                         .HasColumnName("client_clientid");
@@ -705,6 +975,11 @@ namespace InternetCash.Infrastructure.Persistence.Migrations
                     b.Property<int>("ContractId")
                         .HasColumnType("int")
                         .HasColumnName("contract_contractid");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("idempotencykey");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit")
@@ -723,11 +998,34 @@ namespace InternetCash.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(100)")
                         .HasColumnName("reference");
 
+                    b.Property<byte[]>("RequestHash")
+                        .HasMaxLength(32)
+                        .HasColumnType("binary(32)")
+                        .HasColumnName("requesthash")
+                        .IsFixedLength();
+
                     b.Property<int>("UserCashierId")
                         .HasColumnType("int")
                         .HasColumnName("usercashierid");
 
+                    b.Property<string>("VoidReason")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)")
+                        .HasColumnName("voidreason");
+
+                    b.Property<DateTime?>("VoidedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("voidedat");
+
+                    b.Property<int?>("VoidedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("voidedby");
+
                     b.HasKey("PaymentId");
+
+                    b.HasIndex("CashSessionId");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("CashSessionId"), new[] { "MethodPaymentId", "Amount", "IsDeleted" });
 
                     b.HasIndex("ClientId");
 
@@ -735,9 +1033,60 @@ namespace InternetCash.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("MethodPaymentId");
 
+                    b.HasIndex("PaymentDate");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("PaymentDate"), new[] { "IsDeleted" });
+
                     b.HasIndex("UserCashierId");
 
+                    b.HasIndex("VoidedBy");
+
+                    b.HasIndex("IdempotencyKey", "UserCashierId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_payments_idempotencykey_cashier")
+                        .HasFilter("[idempotencykey] IS NOT NULL");
+
                     b.ToTable("payments", (string)null);
+                });
+
+            modelBuilder.Entity("InternetCash.Domain.Entities.RefreshToken", b =>
+                {
+                    b.Property<Guid>("RefreshTokenId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("refreshtokenid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("createdat");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("expiresat");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("usersession_sessionid");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("tokenhash");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .IsConcurrencyToken()
+                        .HasColumnType("datetime2")
+                        .HasColumnName("usedat");
+
+                    b.HasKey("RefreshTokenId");
+
+                    b.HasIndex("SessionId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.ToTable("refreshtoken", (string)null);
                 });
 
             modelBuilder.Entity("InternetCash.Domain.Entities.Rol", b =>
@@ -826,6 +1175,26 @@ namespace InternetCash.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
+                            RolId = 1,
+                            MenuId = 12
+                        },
+                        new
+                        {
+                            RolId = 1,
+                            MenuId = 13
+                        },
+                        new
+                        {
+                            RolId = 1,
+                            MenuId = 14
+                        },
+                        new
+                        {
+                            RolId = 1,
+                            MenuId = 15
+                        },
+                        new
+                        {
                             RolId = 2,
                             MenuId = 1
                         },
@@ -843,6 +1212,21 @@ namespace InternetCash.Infrastructure.Persistence.Migrations
                         {
                             RolId = 2,
                             MenuId = 9
+                        },
+                        new
+                        {
+                            RolId = 2,
+                            MenuId = 12
+                        },
+                        new
+                        {
+                            RolId = 2,
+                            MenuId = 13
+                        },
+                        new
+                        {
+                            RolId = 2,
+                            MenuId = 14
                         },
                         new
                         {
@@ -1035,6 +1419,11 @@ namespace InternetCash.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CashId", "TurnDate", "StatusId");
 
+                    b.HasIndex(new[] { "TurnDate", "TurnId" }, "IX_turn_turndate_desc_turnid")
+                        .IsDescending(true, false);
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex(new[] { "TurnDate", "TurnId" }, "IX_turn_turndate_desc_turnid"), new[] { "IsDeleted" });
+
                     b.ToTable("turn", null, t =>
                         {
                             t.HasCheckConstraint("CK_turn_description", "[description] COLLATE Latin1_General_BIN LIKE '[A-Z][A-Z][0-9][0-9][0-9][0-9]'");
@@ -1161,6 +1550,60 @@ namespace InternetCash.Infrastructure.Persistence.Migrations
                     b.HasIndex("CashId");
 
                     b.ToTable("usercash", (string)null);
+                });
+
+            modelBuilder.Entity("InternetCash.Domain.Entities.UserInvitation", b =>
+                {
+                    b.Property<int>("UserInvitationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("userinvitationid");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("UserInvitationId"));
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("int")
+                        .HasColumnName("attempts");
+
+                    b.Property<DateTime?>("ClaimedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("claimedat");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("createdat");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("lasterror");
+
+                    b.Property<DateTime?>("NextAttemptAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("nextattemptat");
+
+                    b.Property<DateTime?>("SentAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("sentat");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("status");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int")
+                        .HasColumnName("user_userid");
+
+                    b.HasKey("UserInvitationId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("Status", "NextAttemptAt");
+
+                    b.ToTable("userinvitation", (string)null);
                 });
 
             modelBuilder.Entity("InternetCash.Domain.Entities.UserSession", b =>
@@ -1361,6 +1804,24 @@ namespace InternetCash.Infrastructure.Persistence.Migrations
                     b.Navigation("Service");
                 });
 
+            modelBuilder.Entity("InternetCash.Domain.Entities.ImportJob", b =>
+                {
+                    b.HasOne("InternetCash.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("InternetCash.Domain.Entities.ImportJobError", b =>
+                {
+                    b.HasOne("InternetCash.Domain.Entities.ImportJob", null)
+                        .WithMany()
+                        .HasForeignKey("ImportJobId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("InternetCash.Domain.Entities.PasswordReset", b =>
                 {
                     b.HasOne("InternetCash.Domain.Entities.User", "User")
@@ -1374,6 +1835,11 @@ namespace InternetCash.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("InternetCash.Domain.Entities.Payment", b =>
                 {
+                    b.HasOne("InternetCash.Domain.Entities.CashSession", "CashSession")
+                        .WithMany()
+                        .HasForeignKey("CashSessionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("InternetCash.Domain.Entities.Client", "Client")
                         .WithMany()
                         .HasForeignKey("ClientId")
@@ -1398,11 +1864,29 @@ namespace InternetCash.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("InternetCash.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("VoidedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("CashSession");
+
                     b.Navigation("Client");
 
                     b.Navigation("Contract");
 
                     b.Navigation("MethodPayment");
+                });
+
+            modelBuilder.Entity("InternetCash.Domain.Entities.RefreshToken", b =>
+                {
+                    b.HasOne("InternetCash.Domain.Entities.UserSession", "Session")
+                        .WithMany()
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Session");
                 });
 
             modelBuilder.Entity("InternetCash.Domain.Entities.RolMenu", b =>
@@ -1516,6 +2000,17 @@ namespace InternetCash.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Cash");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("InternetCash.Domain.Entities.UserInvitation", b =>
+                {
+                    b.HasOne("InternetCash.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.Navigation("User");
                 });

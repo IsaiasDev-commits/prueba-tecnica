@@ -1,0 +1,42 @@
+<app-modal [open]="desk.closing()" title="Cerrar caja: arqueo" size="lg" (closed)="desk.closing.set(false)">
+  @if (!desk.closeSummary.loaded()) {
+    <app-load-state [state]="desk.closeSummary" [rows]="4" (retry)="desk.beginClose()" />
+  } @else if (desk.closeSummary.value(); as s) {
+    <p class="small text-muted-2">{{ s.cashDescription }} · abierta a las {{ s.startDate | date: 'shortTime' }} por {{ s.username }}</p>
+    <div class="table-responsive border rounded mb-3">
+      <app-method-totals-table [rows]="s.byMethod" [count]="s.paymentsCount" [total]="s.paymentsTotal" totalLabel="Total cobrado" />
+    </div>
+    <dl class="count-grid">
+      <div><dt>Fondo inicial</dt><dd class="money">{{ s.openingAmount | currency: 'USD' }}</dd></div>
+      <div><dt>Cobrado en efectivo</dt><dd class="money">{{ s.expectedCash - s.openingAmount | currency: 'USD' }}</dd></div>
+      <div class="count-expected"><dt>Efectivo esperado</dt><dd class="money">{{ s.expectedCash | currency: 'USD' }}</dd></div>
+    </dl>
+    <form id="close-cash-form" class="row g-3" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="col-md-5">
+        <label class="form-label" for="close-declared">Efectivo contado (USD)<span class="req">*</span></label>
+        <input id="close-declared" type="number" step="0.01" min="0" class="form-control text-end fw-semibold" formControlName="declaredCash"
+               aria-describedby="close-difference" />
+        <app-field-error [control]="form.controls.declaredCash" />
+      </div>
+      <div class="col-md-7 d-flex align-items-end">
+        <p id="close-difference" class="mb-2" role="status" aria-live="polite">
+          @if (difference(); as d) {
+            <span class="status" [class.status-danger]="d < 0" [class.status-warning]="d > 0">{{ kind() }}: {{ (d < 0 ? -d : d) | currency: 'USD' }}</span>
+          } @else if (kind() === 'Cuadra') { <span class="status status-success">Cuadra con el esperado</span> }
+        </p>
+      </div>
+      <div class="col-12">
+        <label class="form-label" for="close-note">Observación @if (needsNote()) { <span class="req">*</span> }</label>
+        <textarea id="close-note" class="form-control" rows="2" maxlength="500" formControlName="note" aria-describedby="close-note-hint"></textarea>
+        <app-field-error [control]="form.controls.note" />
+        <p id="close-note-hint" class="small text-muted-2 mt-1 mb-0">
+          {{ needsNote() ? 'Obligatoria: explique el motivo del faltante o sobrante.' : 'Opcional si el arqueo cuadra.' }}
+        </p>
+      </div>
+    </form>
+  }
+  <div modal-footer class="modal-footer">
+    <button type="button" class="btn btn-outline-secondary" (click)="desk.closing.set(false)">Cancelar</button>
+    <button type="submit" form="close-cash-form" class="btn btn-primary" [disabled]="desk.submitting.active() || !desk.closeSummary.loaded()">Cerrar caja</button>
+  </div>
+</app-modal>

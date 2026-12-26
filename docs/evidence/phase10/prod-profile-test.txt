@@ -1,0 +1,32 @@
+Perfil de producción (compose.prod.yml) verificado el 2026-12-25 con un proyecto aislado (icash-prod-test),
+secretos aleatorios en un archivo fuera del repositorio, SQL Server 2022 Express y Mailpit solo como SMTP de la prueba
+(perfil dev-mail). El archivo de secretos se borró al terminar.
+
+1. Sin .env.prod:
+   error while interpolating services.sqlserver.environment.MSSQL_SA_PASSWORD: required variable SA_PASSWORD is
+   missing a value: Defina SA_PASSWORD en .env.prod
+
+2. Arranque ordenado (docker compose up -d --build):
+   icash-prod-test-dbinit-1    Exited (0)
+     Base InternetCash lista: internetcash_migrator (db_owner, migraciones) y internetcash_app (lectura, escritura y EXECUTE).
+   icash-prod-test-migrate-1   Exited (0)
+     "Catálogo inicial de servicios y cajas creado." · "Migraciones aplicadas (--migrate): la API no se inicia."
+   icash-prod-test-api-1       Up (healthy)   8080/tcp              ← sin puerto publicado; "Hosting environment: Production"
+   icash-prod-test-web-1       Up (healthy)   127.0.0.1:4800->8080  ← único puerto publicado, solo en loopback
+   icash-prod-test-sqlserver-1 Up (healthy)   1433/tcp              ← sin puerto publicado
+
+3. Colección de Postman completa a través de nginx (http://localhost:4800) con el login restringido de la API
+   (límites de peticiones subidos solo para esta prueba con un archivo de override fuera del repositorio):
+   requests 190 · failed 0 · assertions 277 · failed 0
+
+4. Con las credenciales de la API (internetcash_app):
+   DISABLE TRIGGER dbo.tr_auditlog_append_only → Msg 1088: no existe o no tiene permisos
+   DELETE TOP (1) FROM dbo.auditlog            → Msg 51000: auditlog es de solo inserción.
+   UPDATE TOP (1) dbo.auditlog ...             → Msg 51000: auditlog es de solo inserción.
+   CREATE TABLE dbo.x (id int)                 → Msg 262: CREATE TABLE permission denied
+   SELECT ... FROM msdb.dbo.backupset          → sin error y sin filas (acceso guest predeterminado de msdb)
+   Sesiones abiertas por la API: internetcash_app (ninguna con sa ni con el migrador)
+
+5. dbinit dos veces sobre una base de prueba (rotación de contraseñas): exit 0 y 0.
+   internetcash_app: db_owner=0, db_datareader=1, db_datawriter=1, EXECUTE en dbo=1, ALTER ANY SCHEMA=0, CONTROL SERVER=0
+   migrador:         db_owner=1, CONTROL SERVER=0

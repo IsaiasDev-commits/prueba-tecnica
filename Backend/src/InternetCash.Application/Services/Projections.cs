@@ -1,5 +1,11 @@
 using InternetCash.Application.Abstractions;
-using InternetCash.Application.Dtos;
+using InternetCash.Application.Dtos.Attentions;
+using InternetCash.Application.Dtos.Clients;
+using InternetCash.Application.Dtos.Contracts;
+using InternetCash.Application.Dtos.InternetServices;
+using InternetCash.Application.Dtos.Payments;
+using InternetCash.Application.Dtos.Turns;
+using InternetCash.Application.Dtos.Users;
 using InternetCash.Domain.Entities;
 
 namespace InternetCash.Application.Services;
@@ -40,7 +46,8 @@ internal static class Projections
     public static IQueryable<PaymentDto> ToDto(this IQueryable<Payment> query) =>
         query.Select(p => new PaymentDto(
             p.PaymentId, p.PaymentDate, p.ClientId, p.Client!.Name + " " + p.Client.LastName, p.ContractId,
-            p.Amount, p.MethodPaymentId, p.MethodPayment!.Description, p.UserCashierId, p.Reference));
+            p.Amount, p.MethodPaymentId, p.MethodPayment!.Description, p.UserCashierId, p.Reference,
+            p.VoidedAt, p.VoidedBy, p.VoidReason));
 
     public static IQueryable<AttentionDto> ToDto(this IQueryable<Attention> query) =>
         query.Select(a => new AttentionDto(

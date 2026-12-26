@@ -1,8 +1,8 @@
-OK   Apertura concurrente: un solo cajero obtiene la caja — dueños=26
+OK   Apertura concurrente: un solo cajero obtiene la caja — dueños=13
 OK   Apertura concurrente: el otro recibe 409
 OK   Apertura concurrente: una sola sesión abierta en BD — abiertas=1
 OK   Llamadas concurrentes: el cajero queda con un solo turno en atención — EAT=1, 200=1
-OK   Logout concurrente: ninguna operación registrada después del cierre de la caja — creadas=12, posteriores=0
+OK   Logout concurrente: ninguna operación registrada después del cierre de la caja — creadas=11, posteriores=0
 OK   Logout concurrente: sin respuestas inesperadas (solo 201/401/409)
 OK   Logout concurrente: el turno vuelve a PEN — PEN
 OK   Tras el logout el JWT ya no opera (401) — 401

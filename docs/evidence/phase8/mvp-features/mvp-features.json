@@ -1,0 +1,82 @@
+{
+  "when": "2026-12-16T18:54:08.810Z",
+  "client": "0957622012",
+  "paymentId": 301003,
+  "results": [
+    {
+      "name": "la ficha del cliente muestra su historial",
+      "ok": true,
+      "detail": "4 hechos"
+    },
+    {
+      "name": "el historial incluye el pago, el contrato, la atención y el alta",
+      "ok": true,
+      "detail": "Atención al cliente16/12/26, 1:53 p. m.  | Pago N.º 301003 del contrato N.º 201003$ | Contrato N.º 20100316/12/26, 1:53 p. m.  | Cliente registrado16/12/26, 1:53 p. m. ·"
+    },
+    {
+      "name": "descarga el comprobante desde el historial",
+      "ok": true,
+      "detail": "comprobante-301003.pdf, 2432 bytes"
+    },
+    {
+      "name": "el resumen diario muestra los ingresos del día",
+      "ok": true,
+      "detail": "Ingresos del día$60,003 pagosEfectivo$60,003 pagosAnulados$0,000 pagos (no suman)"
+    },
+    {
+      "name": "arqueos: la sesión cerrada con faltante figura con su diferencia",
+      "ok": true,
+      "detail": "16/12/26, 1:53 p. m. Cierre 1:53 p. m.Caja 1Usuario cajeroperf1cajeroperf1$20,00$40,00$39,50 Faltante $0,50 Con diferenciaVer"
+    },
+    {
+      "name": "arqueos: el detalle muestra la observación del cajero",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "exporta los pagos a XLSX (ZIP de SpreadsheetML)",
+      "ok": true,
+      "detail": "pagos-20261210-20261216.xlsx, 159442 bytes"
+    },
+    {
+      "name": "exporta los turnos a CSV con encabezado y filas",
+      "ok": true,
+      "detail": "turnos-20261210-20261216.csv, 2208 turnos"
+    },
+    {
+      "name": "rechaza en la interfaz un rango mayor que 93 días",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "auditoría: el filtro de acciones viene de la API",
+      "ok": true,
+      "detail": "19 acciones"
+    },
+    {
+      "name": "auditoría: las emisiones del comprobante del recorrido están registradas",
+      "ok": true,
+      "detail": "8 filas"
+    },
+    {
+      "name": "auditoría: el detalle muestra los datos registrados",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "auditoría: sigue la entidad (alta del pago y comprobantes)",
+      "ok": true,
+      "detail": "3 filas"
+    },
+    {
+      "name": "auditoría: las exportaciones del gestor están registradas",
+      "ok": true,
+      "detail": "13 filas"
+    },
+    {
+      "name": "sin errores de JavaScript ni respuestas de error",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "label": "write-mix-6",
+  "cashiers": 6,
+  "readers": 2,
+  "duration": "60s",
+  "cycleP50Ms": 166,
+  "cycleP95Ms": 241,
+  "serverErrors": 0,
+  "statuses": {
+    "payment 201": 1697,
+    "turns_today 200": 828,
+    "contract_create 400": 87,
+    "turn_call 400": 1193,
+    "contract_create 201": 1697,
+    "attention 201": 1784,
+    "turn_call 200": 1784,
+    "turn_finish 200": 1784,
+    "turn_create 201": 2977,
+    "dashboard 200": 828,
+    "payments_page 200": 828
+  }
+}

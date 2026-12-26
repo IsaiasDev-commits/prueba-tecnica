@@ -1,5 +1,3 @@
-using System.Reflection;
-using System.Text.RegularExpressions;
 using InternetCash.Application.Abstractions;
 using InternetCash.Domain.Exceptions;
 using Microsoft.Data.SqlClient;
@@ -39,15 +37,17 @@ public class StoredProcedures : IStoredProcedures
         Scalar(_db.Database.SqlQuery<int>(
             $"SELECT dbo.fn_turns_attended({userId}, {roleName}, {fromUtc}, {toUtc}) AS [Value]"), ct);
 
-    public async Task<bool> LockCashSessionAsync(int cashId, int userId, DateTime now, CancellationToken ct = default)
+    public async Task<int?> LockCashSessionAsync(int cashId, int userId, DateTime now, CancellationToken ct = default)
     {
         if (_db.Database.CurrentTransaction is null)
             throw new InvalidOperationException("LockCashSessionAsync debe ejecutarse dentro de una transacción.");
         // El UPDATE toma un bloqueo exclusivo sobre la fila que se mantiene hasta el commit:
-        // un cierre de caja / logout concurrente espera a que la operación termine.
-        var rows = await _db.Database.ExecuteSqlInterpolatedAsync(
-            $"UPDATE dbo.cashsession SET lastactivity = {now} WHERE cash_cashid = {cashId} AND user_userid = {userId} AND enddate IS NULL", ct);
-        return rows == 1;
+        // un cierre de caja / logout concurrente espera a que la operación termine. OUTPUT devuelve la sesión bloqueada
+        // (la tabla no tiene triggers, requisito de OUTPUT sin INTO).
+        var ids = await _db.Database.SqlQuery<int>(
+                $"UPDATE dbo.cashsession SET lastactivity = {now} OUTPUT inserted.cashsessionid AS [Value] WHERE cash_cashid = {cashId} AND user_userid = {userId} AND enddate IS NULL")
+            .AsAsyncEnumerable().ToListAsync(ct);
+        return ids.Count == 1 ? ids[0] : null;
     }
 
     public async Task LockUserAsync(int userId, CancellationToken ct = default)
@@ -81,35 +81,9 @@ public class StoredProcedures : IStoredProcedures
                 _ => new BusinessRuleException(ex.Message)
             };
         }
-        catch (SqlException ex) when (ex.Number is 2601 or 2627)
+        catch (SqlException ex) when (SqlServerErrors.IsUniqueViolation(ex.Number))
         {
             throw new ConflictException("La operación entró en conflicto con otra operación concurrente. Intente nuevamente.");
         }
-    }
-}
-
-internal static class AsyncEnumerableExtensions
-{
-    public static async Task<List<T>> ToListAsync<T>(this IAsyncEnumerable<T> source, CancellationToken ct)
-    {
-        var list = new List<T>();
-        await foreach (var item in source.WithCancellation(ct)) list.Add(item);
-        return list;
-    }
-}
-
-/// <summary>Lee el script embebido de stored procedures y lo separa en lotes (GO).</summary>
-public static class StoredProcedureScript
-{
-    public static IReadOnlyList<string> Batches()
-    {
-        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("InternetCash.StoredProcedures.sql")
-                           ?? throw new InvalidOperationException("No se encontró el script de stored procedures embebido.");
-        using var reader = new StreamReader(stream);
-        var script = reader.ReadToEnd();
-        return Regex.Split(script, @"^\s*GO\s*$", RegexOptions.Multiline | RegexOptions.IgnoreCase)
-            .Select(b => b.Trim())
-            .Where(b => b.Length > 0 && Regex.IsMatch(b, @"\bCREATE\b", RegexOptions.IgnoreCase))
-            .ToList();
     }
 }

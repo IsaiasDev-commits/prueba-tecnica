@@ -17,7 +17,7 @@ $ic-teal-50: #f0fdfa;
 $ic-bg: #f4f6fa;
 $ic-surface: #ffffff;
 $ic-text: #1e293b;
-$ic-muted: #64748b;
+$ic-muted: #475569; // slate-600: AA (≥4.5:1) sobre blanco, $ic-bg y $ic-subtle
 $ic-border: #e2e8f0;
 $ic-border-strong: #cbd5e1;
 $ic-subtle: #f8fafc;
@@ -129,6 +129,7 @@ $progress-height: 0.375rem;
   --ic-blue: #{$ic-blue};
   --ic-blue-50: #{$ic-blue-50};
   --ic-teal: #{$ic-teal};
+  --ic-teal-700: #{$ic-teal-700};
   --ic-teal-50: #{$ic-teal-50};
   --ic-bg: #{$ic-bg};
   --ic-surface: #{$ic-surface};
@@ -237,7 +238,7 @@ body {
 
 .nav-group-label {
   padding: 1rem 1.25rem 0.375rem;
-  font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #64748b;
+  font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8; // slate-400 sobre navy: 6.9:1
   white-space: nowrap;
 }
 
@@ -305,6 +306,9 @@ body {
 
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 
+// La barra superior es fija: al desplazarse hasta un elemento (foco con el teclado, anclas) se deja su altura libre
+// para que no quede tapado (WCAG 2.2, 2.4.11 Foco no oculto).
+html { scroll-padding-top: calc(64px + 1rem); }
 .topbar {
   height: 64px; background: rgba(255, 255, 255, 0.92); backdrop-filter: saturate(1.4) blur(6px);
   border-bottom: 1px solid var(--ic-border);
@@ -358,7 +362,7 @@ body {
 .page-header {
   display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem;
   margin-bottom: 1.5rem;
-  .eyebrow { font-size: 0.75rem; font-weight: 600; color: var(--ic-teal); letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 0.25rem; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; color: var(--ic-teal-700); letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 0.25rem; }
   .page-title { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.015em; margin: 0; color: var(--ic-text); }
   .page-subtitle { margin: 0.25rem 0 0; color: var(--ic-muted); font-size: 0.875rem; max-width: 60rem; }
   .page-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
@@ -480,6 +484,8 @@ body {
    Indicadores (KPI)
    ===================================================================== */
 .kpi-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-bottom: 1.25rem; }
+// La tarjeta destacada (importes) ocupa dos columnas cuando hay sitio, para mostrar la cifra a tamaño completo.
+@media (min-width: 576px) { .kpi-grid > app-kpi:has(.kpi-feature) { grid-column: span 2; } }
 
 .kpi {
   position: relative; overflow: hidden;
@@ -487,7 +493,9 @@ body {
   padding: 0.875rem 1rem 0.875rem 1.125rem;
   &::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--kpi-color, var(--ic-border-strong)); }
   .kpi-label { font-size: 0.75rem; color: var(--ic-muted); font-weight: 500; }
-  .kpi-value { font-size: 1.625rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; margin-top: 0.125rem; color: var(--ic-text); }
+  container-type: inline-size;
+  // Si un valor no cabe, salta de línea en lugar de cortarse (la tarjeta oculta lo que desborda).
+  .kpi-value { font-size: 1.625rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; margin-top: 0.125rem; color: var(--ic-text); overflow-wrap: anywhere; }
   .kpi-hint { font-size: 0.75rem; color: var(--ic-muted); margin-top: 0.125rem; }
   &.kpi-blue { --kpi-color: #{$ic-blue}; }
   &.kpi-teal { --kpi-color: #{$ic-teal}; }
@@ -496,6 +504,8 @@ body {
   &.kpi-green { --kpi-color: #{$ic-success}; }
   &.kpi-slate { --kpi-color: #94a3b8; }
   &.kpi-feature { background: var(--ic-navy); border-color: var(--ic-navy); --kpi-color: #{$ic-teal};
+    // Importes: el tamaño sigue al ancho de la tarjeta (unidades cqi) para que la cifra quepa entera.
+    .kpi-value { font-size: clamp(1.0625rem, 11.5cqi, 1.625rem); }
     .kpi-label, .kpi-hint { color: #94a3b8; } .kpi-value { color: #fff; } }
 }
 
@@ -602,9 +612,14 @@ body {
   &.tone-primary { background: $ic-blue-50; color: $ic-blue; }
 }
 
+// Abajo y al centro: las acciones están alineadas a la derecha. Arriba a la derecha, tres avisos apilados tapaban (y se
+// llevaban el clic, 5 s cada uno) "Cerrar sesión", "Actualizar cola" y "Cerrar caja" en la caja a 1366 px; aquí, ninguno.
+// El contenedor no captura clics; solo los avisos.
 .toast-stack {
-  position: fixed; top: 0.875rem; right: 0.875rem; z-index: 2100;
+  position: fixed; bottom: 0.875rem; left: 50%; transform: translateX(-50%); z-index: 2100;
   display: flex; flex-direction: column; gap: 0.5rem; width: min(380px, calc(100vw - 1.75rem));
+  pointer-events: none;
+  > * { pointer-events: auto; }
 }
 .app-toast {
   display: flex; gap: 0.625rem; align-items: flex-start;
@@ -718,18 +733,18 @@ body {
 }
 
 .cash-workspace { display: grid; gap: 1.25rem; grid-template-columns: 250px minmax(0, 1fr); align-items: start; }
-.cash-workspace > .panel:first-child { grid-row: span 2; }
+.cash-workspace > .ws-queue { grid-row: span 2; }
 .cash-workspace .ws-side { grid-column: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
 /* Pantallas anchas: cola | atención | contratos e historial */
 @media (min-width: 1600px) {
   .cash-workspace { grid-template-columns: 270px minmax(0, 1fr) 360px; }
-  .cash-workspace > .panel:first-child { grid-row: auto; }
+  .cash-workspace > .ws-queue { grid-row: auto; }
   .cash-workspace .ws-side { grid-column: auto; grid-template-columns: 1fr; }
 }
 @media (max-width: 1199.98px) { .cash-workspace .ws-side { grid-template-columns: 1fr; } }
 @media (max-width: 991.98px) {
   .cash-workspace { grid-template-columns: 1fr; }
-  .cash-workspace > .panel:first-child { grid-row: auto; }
+  .cash-workspace > .ws-queue { grid-row: auto; }
   .cash-workspace .ws-side { grid-column: auto; }
 }
 .cash-workspace .panel { margin-bottom: 0; }
@@ -749,15 +764,34 @@ body {
 .turn-hero {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;
   padding: 1rem 1.125rem;
-  .turn-label { font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ic-teal); font-weight: 700; }
+  .turn-label { font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ic-teal-700); font-weight: 700; }
   .turn-code { font-family: $font-family-monospace; font-size: 2.25rem; font-weight: 700; color: var(--ic-navy); line-height: 1.05; letter-spacing: 0.02em; }
   .turn-meta { border-left: 1px solid var(--ic-border); padding-left: 1rem; font-size: 0.8125rem; }
 }
 
-.client-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem 1.25rem; }
+.client-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem 1.25rem; margin: 0; }
+.client-grid dd { margin: 0; }
+.client-grid .f-wide { grid-column: span 2; }
+.search-field { flex: 1 1 260px; max-width: 360px; }
+.status-select { width: 124px; }
 @media (max-width: 767.98px) { .client-grid { grid-template-columns: 1fr 1fr; } }
 .client-grid .f .l { font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ic-muted); font-weight: 600; }
 .client-grid .f .v { font-size: 0.875rem; color: $ic-text; overflow-wrap: anywhere; }
+
+/* Arqueo de caja: fondo, efectivo cobrado y esperado */
+.count-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; margin: 0 0 1rem; }
+.count-grid > div { border: 1px solid $ic-border; border-radius: 0.5rem; padding: 0.5rem 0.75rem; }
+.count-grid dt { font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ic-muted); font-weight: 600; }
+.count-grid dd { margin: 0; font-size: 1rem; font-weight: 600; }
+.count-grid .count-expected { background: $ic-teal-50; border-color: #99f6e4; }
+@media (max-width: 575.98px) { .count-grid { grid-template-columns: 1fr; } }
+/* Proporción de cada fila sobre el total del día (decorativa: el importe está en la tabla) */
+.share-bar { display: block; height: 4px; margin-top: 0.375rem; border-radius: 2px; background: $ic-border; overflow: hidden; max-width: 12rem; }
+.share-bar > span { display: block; height: 100%; background: var(--ic-teal-700); }
+/* Historial del cliente */
+.timeline { border-left: 2px solid $ic-border; margin-left: 0.375rem; padding-left: 1rem; }
+.timeline-item { position: relative; padding: 0.5rem 0; }
+.timeline-item::before { content: ""; position: absolute; left: calc(-1rem - 5px); top: 0.9rem; width: 8px; height: 8px; border-radius: 50%; background: $ic-border; }
 .client-head { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
 .client-head .avatar { width: 42px; height: 42px; font-size: 0.875rem; }
 .client-head .nm { font-size: 1.0625rem; font-weight: 600; }
@@ -792,6 +826,7 @@ body {
   border: 1px solid var(--ic-border); border-radius: var(--ic-radius-sm); padding: 0.625rem 0.75rem;
   svg { flex: 0 0 auto; margin-top: 0.125rem; color: var(--ic-muted); } }
 .note.note-danger { background: #fef2f2; border-color: #fecaca; color: $ic-danger-text; svg { color: $ic-danger; } }
+.note.note-warning { background: #fffbeb; border-color: #fde68a; color: $ic-warning-text; }
 
 .history { list-style: none; margin: 0; padding: 0.5rem 0; }
 .history li { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 0.625rem; padding: 0.5rem 1rem; font-size: 0.8125rem; }

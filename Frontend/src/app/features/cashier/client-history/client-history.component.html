@@ -1,0 +1,28 @@
+@if (!events.state.loaded()) { <app-load-state [state]="events.state" [rows]="4" (retry)="events.load()" /> } @else {
+  <ol class="timeline list-unstyled mb-2" aria-label="Historial del cliente">
+    @for (e of events.items(); track $index) {
+      <li class="timeline-item">
+        <div class="d-flex flex-wrap gap-2 align-items-baseline">
+          <span class="status" [class]="labels[e.kind].tone">{{ labels[e.kind].label(e) }}</span>
+          @if (e.amount !== null && e.kind !== 'contract.created') { <span class="money fw-semibold">{{ e.amount | currency: 'USD' }}</span> }
+          <time class="small text-muted-2 ms-auto" [attr.datetime]="e.occurredAt">{{ e.occurredAt | date: 'short' }}</time>
+        </div>
+        <div class="small text-muted-2 mt-1">
+          @switch (e.kind) {
+            @case ('contract.created') { {{ e.title }} · {{ e.amount | currency: 'USD' }} al mes · {{ e.detail }} }
+            @case ('contract.cancelled') { {{ e.title }} }
+            @case ('payment') { {{ e.title }}@if (e.detail) { · Ref.: {{ e.detail }} } }
+            @case ('payment.voided') { Motivo: {{ e.detail }} }
+            @case ('attention') { {{ e.detail }} }
+          }
+          @if (e.username) { <span> · por {{ e.username }}</span> }
+        </div>
+        @if (e.kind === 'payment' && e.paymentId) {
+          <button class="btn btn-sm btn-ghost-primary px-0 mt-1" type="button" [attr.aria-disabled]="downloading.active()" [attr.aria-busy]="downloading.active()"
+                  [attr.aria-label]="'Descargar el comprobante del pago ' + e.paymentId" (click)="downloadReceipt(e.paymentId)">Comprobante (PDF)</button>
+        }
+      </li>
+    } @empty { <li class="text-muted-2 small">Sin movimientos registrados.</li> }
+  </ol>
+  <app-paginator [total]="events.total()" [page]="events.page()" [pageSize]="events.pageSize" (pageChange)="events.load($event)" />
+}
