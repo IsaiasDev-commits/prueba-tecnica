@@ -1,6 +1,6 @@
 # Imágenes con versión fija: una reconstrucción no cambia de Node ni de nginx sin un commit que lo diga.
 # ---------- Build ----------
-FROM node:22.23.5-alpine3.24 AS build
+FROM node:26.15.1-alpine3.24 AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 # npm 11: evita un error de resolución de dependencias de npm 10.9
