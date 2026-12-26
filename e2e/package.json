@@ -8,7 +8,7 @@
     "report": "playwright show-report reports/html"
   },
   "devDependencies": {
-    "@playwright/test": "1.57.0",
+    "@playwright/test": "1.66.1",
     "@types/node": "^22.10.0",
     "typescript": "~5.9.0"
   }
