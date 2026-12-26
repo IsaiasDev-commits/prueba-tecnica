@@ -9,15 +9,16 @@ public sealed class PasswordResetQueue(ILogger<PasswordResetQueue> logger) : IPa
 {
     public const int Capacity = 1000;
 
+    // Wait y no DropWrite: con DropWrite, TryWrite devuelve true aunque descarte el elemento y el aviso de cola llena
+    // nunca se registraba. TryWrite no espera: con la cola llena devuelve false.
     private readonly Channel<string> _channel = Channel.CreateBounded<string>(
-        new BoundedChannelOptions(Capacity) { FullMode = BoundedChannelFullMode.DropWrite, SingleReader = true });
+        new BoundedChannelOptions(Capacity) { FullMode = BoundedChannelFullMode.Wait, SingleReader = true });
 
     public ChannelReader<string> Reader => _channel.Reader;
 
     public void Enqueue(string email)
     {
         if (!_channel.Writer.TryWrite(email))
-            logger.LogError("Cola de recuperación de contraseña llena ({Capacity}); se descarta la solicitud para {To}",
-                Capacity, EmailAddressMasking.Mask(email));
+            logger.LogError("Cola de recuperación de contraseña llena ({Capacity}); se descarta una solicitud", Capacity);
     }
 }

@@ -179,7 +179,7 @@ Si la operación falla antes del `CommitAsync`, el `await using` deshace la tran
 Si el pago se guarda, su auditoría también. Si no, ninguno de los dos.
 
 **10. La respuesta.** Si algo lanza una excepción en cualquier punto,
-[`AppExceptionHandler.TryHandleAsync`](../Backend/src/InternetCash.Api/Infrastructure/AppExceptionHandler.cs#L35-L74)
+[`AppExceptionHandler.TryHandleAsync`](../Backend/src/InternetCash.Api/Infrastructure/AppExceptionHandler.cs#L35-L75)
 la convierte en Problem Details con un `code` estable. En Angular, el interceptor de errores muestra `detail` y
 `submission` libera el botón.
 
@@ -200,15 +200,15 @@ Cada apartado sigue el mismo esquema: qué hace, qué reglas aplica, dónde est�
 
 | Regla | Dónde |
 |---|---|
-| Sin enumeración de usuarios: sin la contraseña correcta, un usuario inexistente, pendiente o inactivo recibe el mismo 401. Si el usuario no existe, se verifica igualmente contra un hash ficticio para igualar el tiempo | [`AuthAppService.LoginAsync`](../Backend/src/InternetCash.Application/Services/AuthAppService.cs#L39-L120), [`DummyHash`](../Backend/src/InternetCash.Application/Services/AuthAppService.cs#L312-L312) |
+| Sin enumeración de usuarios: sin la contraseña correcta, un usuario inexistente, pendiente o inactivo recibe el mismo 401. Si el usuario no existe, se verifica igualmente contra un hash ficticio para igualar el tiempo | [`AuthAppService.LoginAsync`](../Backend/src/InternetCash.Application/Services/AuthAppService.cs#L39-L122), [`BCryptPasswordHasher.DummyHash`](../Backend/src/InternetCash.Infrastructure/Services/Security/BCryptPasswordHasher.cs#L12-L12) |
 | Los intentos de un mismo usuario se serializan con `UPDLOCK, HOLDLOCK` sobre su fila. Así, intentos fallidos simultáneos no esquivan el límite de 3 | [`StoredProcedures.LockUserAsync`](../Backend/src/InternetCash.Infrastructure/Persistence/StoredProcedures.cs#L53-L60) |
 | Bloqueo al tercer fallo. Una cuenta bloqueada responde 403 siempre, acierte o no la contraseña, para que no sirva de oráculo | [`User.RegisterFailedLogin`](../Backend/src/InternetCash.Domain/Entities/User.cs#L62-L68) |
 | Sesión única: iniciar sesión cierra las anteriores, libera su caja y devuelve sus turnos en atención a la cola | [`SessionTerminator.CloseUserSessionsAsync`](../Backend/src/InternetCash.Application/Services/SessionTerminator.cs#L31-L41) |
-| Token de refresco: 256 bits aleatorios guardados como SHA-256, rotados en cada uso. Presentar uno ya usado cierra la sesión (se asume robo) | [`AuthAppService.RefreshAsync`](../Backend/src/InternetCash.Application/Services/AuthAppService.cs#L126-L165), [`IssueRefreshToken`](../Backend/src/InternetCash.Application/Services/AuthAppService.cs#L167-L179) |
+| Token de refresco: 256 bits aleatorios guardados como SHA-256, rotados en cada uso. Presentar uno ya usado cierra la sesión (se asume robo) | [`AuthAppService.RefreshAsync`](../Backend/src/InternetCash.Application/Services/AuthAppService.cs#L128-L167), [`IssueRefreshToken`](../Backend/src/InternetCash.Application/Services/AuthAppService.cs#L169-L181) |
 | Dos renovaciones simultáneas con el mismo token: el token de concurrencia hace que solo una gane; la otra recibe 401 | Mismo método, `catch (DbUpdateConcurrencyException)` |
 | La cookie solo se acepta si `Origin` es un origen permitido (defensa contra CSRF además de `SameSite=Strict`) | [`RefreshCookie.IsAllowedOrigin`](../Backend/src/InternetCash.Api/Infrastructure/RefreshCookie.cs#L33-L37), [`AuthController.Refresh`](../Backend/src/InternetCash.Api/Controllers/AuthController.cs#L49-L63) |
-| Cada petición valida la sesión y actualiza `lastactivity` como mucho una vez por minuto, para no escribir en cada petición | [`AuthAppService.ValidateSessionAsync`](../Backend/src/InternetCash.Application/Services/AuthAppService.cs#L210-L225) |
-| Recuperación: el controlador solo encola y responde. El token (30 min, de un solo uso, guardado como hash) se genera en segundo plano | [`PasswordResetRequestService.Request`](../Backend/src/InternetCash.Application/Services/PasswordResetRequestService.cs#L15-L21), [`AuthAppService.ForgotPasswordAsync`](../Backend/src/InternetCash.Application/Services/AuthAppService.cs#L227-L262), [`ResetPasswordAsync`](../Backend/src/InternetCash.Application/Services/AuthAppService.cs#L264-L299) |
+| Cada petición valida la sesión y actualiza `lastactivity` como mucho una vez por minuto, para no escribir en cada petición | [`AuthAppService.ValidateSessionAsync`](../Backend/src/InternetCash.Application/Services/AuthAppService.cs#L212-L227) |
+| Recuperación: el controlador solo encola y responde. El token (30 min, de un solo uso, guardado como hash) se genera en segundo plano | [`PasswordResetRequestService.Request`](../Backend/src/InternetCash.Application/Services/PasswordResetRequestService.cs#L15-L21), [`AuthAppService.ForgotPasswordAsync`](../Backend/src/InternetCash.Application/Services/AuthAppService.cs#L229-L264), [`ResetPasswordAsync`](../Backend/src/InternetCash.Application/Services/AuthAppService.cs#L266-L301) |
 
 **Por qué un token corto en memoria más un refresco en cookie** ([ADR 0003](adr/0003-session-tokens.md)):
 
@@ -358,7 +358,7 @@ flowchart TB
   comprueba la firma del contenido (un `.xlsx` debe ser un ZIP, no basta la extensión) y los límites contra bombas
   ZIP;
 - el manejador rechaza las cabeceras prohibidas, como una columna `password`;
-- [`ImportFileStore.SaveAsync`](../Backend/src/InternetCash.Infrastructure/Imports/ImportFileStore.cs#L26-L51) guarda
+- [`ImportFileStore.SaveAsync`](../Backend/src/InternetCash.Infrastructure/Imports/ImportFileStore.cs#L26-L53) guarda
   el archivo con un nombre aleatorio y calcula su SHA-256 mientras lo escribe;
 - si el mismo usuario ya subió ese contenido, devuelve el trabajo existente: idempotencia por archivo, con el índice
   único `(createdby, kind, filesha256) WHERE status <> 'Failed'`;
@@ -518,7 +518,8 @@ El inventario completo está en [`SECURITY.md`](SECURITY.md). Lo esencial para d
   campo y `correlationId`. El frontend decide por `code`, no por el texto.
 - **Correlación:** `X-Correlation-Id` llega en la petición o se genera, y está en la respuesta, en cada línea de log
   y en cada registro de auditoría. Un usuario que reporta un error con su id permite encontrar el log exacto.
-- **Logs:** JSON en producción, con las direcciones de correo enmascaradas (`EmailAddressMasking`).
+- **Logs:** JSON en producción y sin direcciones de correo: cada envío se identifica por su asunto o el id de la
+  invitación (`EmailLogPrivacyTests`).
 - **Salud:** `/health/live` comprueba el proceso y `/health/ready` la base de datos. Las imágenes Docker usan
   `/health/live` en su `HEALTHCHECK`.
 

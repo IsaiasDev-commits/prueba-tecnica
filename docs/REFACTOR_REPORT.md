@@ -161,7 +161,7 @@ La descripción completa de cada hallazgo está en `REFACTOR_PLAN.md` §2, y su 
 | S8 Sin correlación | ✅ | `CorrelationId` toma `X-Correlation-Id` o el `X-Request-Id` del frontend y lo lleva a los logs, la respuesta y la auditoría |
 | S9 nginx como root, imágenes sin versión fija | ✅ | Usuario sin privilegios y versiones fijas |
 | S10 Credenciales de desarrollo | ✅ mitigado | La API se niega a arrancar con ellas fuera de Development |
-| S11 Correo en los logs | ✅ | Enmascarado |
+| S11 Correo en los logs | ✅ | Sin el destinatario en los logs |
 
 ---
 
@@ -254,7 +254,7 @@ Comprobado sin hallazgos (evidencia en [`evidence/phase12/`](evidence/phase12/))
   pagos son de lectura compartida, igual que sus listados. El comprobante de un pago anulado es accesible al cajero
   a propósito (batería de endpoints).
 - **Asignación masiva:** los controladores solo reciben DTO, nunca entidades.
-- **Logs y respuestas:** correos enmascarados, sin contraseñas, tokens ni cuerpos de petición. Los 500 no incluyen
+- **Logs y respuestas:** sin direcciones de correo, sin contraseñas, tokens ni cuerpos de petición. Los 500 no incluyen
   mensaje ni traza.
 - **Sesión y roles:** cada petición valida la sesión en la base. `AuthorizationMatrixTests` impide endpoints anónimos
   no previstos.

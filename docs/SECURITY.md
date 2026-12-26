@@ -18,7 +18,7 @@ registra en §9.5 (fase 4) y en la sección de la fase 10.
 | S8 | Sin correlación de logs | ✅ `X-Correlation-Id` en logs, errores y auditoría | `CorrelationId.cs` |
 | S9 | nginx como root, imágenes sin versión fija | ✅ Imágenes fijadas, usuarios sin privilegios, sistema de archivos de solo lectura | [ADR 0010](adr/0010-deployment-least-privilege-and-recovery.md) |
 | S10 | Credenciales de desarrollo en el repositorio | ✅ Mitigado: la API no arranca fuera de Development con ellas; producción exige secretos propios | `DevelopmentCredentials.cs`, `compose.prod.yml` |
-| S11 | Correo del destinatario en los logs | ✅ Direcciones enmascaradas | `EmailDispatcher` |
+| S11 | Correo del destinatario en los logs | ✅ Los logs de correo no incluyen el destinatario (ni enmascarado) | `EmailDispatcher`, `EmailLogPrivacyTests` |
 
 ## Autenticación y sesión
 
@@ -83,7 +83,8 @@ sequenceDiagram
   excepción no controlada devuelve 500 `internal_error` sin mensaje ni traza en ningún entorno. `ErrorContractTests`
   lo comprueba con una excepción que lleva una cadena de conexión en el mensaje.
 - **Logs:** JSON en producción, con el id de correlación en el ámbito. No se registran contraseñas, tokens ni cuerpos
-  de petición, y los correos aparecen enmascarados.
+  de petición, ni direcciones de correo: los envíos se identifican por el asunto o el id de la invitación. La ruta de
+  la petición se registra codificada (`ToUriComponent`), así que un salto de línea en la URL no falsea líneas.
 - **Auditoría:** las acciones administrativas y financieras (usuarios, pagos y anulaciones, contratos, cajas y
   arqueos, cargas masivas) guardan quién, qué, cuándo, desde qué IP, con qué correlación, y el antes y después sin
   secretos. Se escribe en la misma transacción que el cambio. El trigger `tr_auditlog_append_only` rechaza `UPDATE`

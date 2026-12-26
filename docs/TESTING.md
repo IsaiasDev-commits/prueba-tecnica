@@ -162,6 +162,13 @@ En la fase 9, la batería de endpoints y la prueba de concurrencia volvieron a e
 | Concurrencia: 400 al cerrar caja | Fase 8 (`feat!`): cerrar caja es un arqueo y exige el efectivo contado | Enviar `declaredCash` y la observación |
 | Concurrencia: no encontraba el correo de recuperación | El correo sale de una cola en segundo plano (`EmailQueue`); el script leía el buzón una sola vez. El correo sí llegaba | Esperar hasta 15 s en Mailpit, como ya hacen Newman y Playwright |
 
+Revisión de las alertas de CodeQL en el PR de entrega:
+
+| Prueba | Cambio | Justificación |
+|-------|-------|----------|
+| `EmailMaskingTests` (4 casos) | Sustituida por `EmailLogPrivacyTests` (3 pruebas) | La máscara dejaba la primera letra y el dominio completo, y CodeQL lo señaló como dato privado. Los logs ya no llevan el destinatario, así que `EmailAddressMasking` dejó de usarse y se eliminó. La prueba nueva exige más: captura los logs de las dos colas y del despachador (incluido un reintento) y comprueba que no aparecen ni el nombre ni el dominio. Control negativo: devolver el destinatario al log de cola llena la hace fallar. Además destapó que el aviso de cola llena nunca se registraba (`DropWrite` hace que `TryWrite` devuelva `true` al descartar) |
+| `ExpiredTokenCleanupTests` | Sin `ExpiredTokenCleanupService` en su fábrica; mismas aserciones | El servicio purga al arrancar en paralelo con la prueba. Si su ciclo caía entre la inserción de los trabajos y la de sus errores, la segunda violaba `FK_importjoberror_importjob_importjob_importjobid` (fallo en CI). Reproducido ejecutando el purgado entre los dos `SaveChanges`. Las pruebas llaman al purgador directamente |
+
 La sección 12b de la batería verifica con datos reales el comprobante de un pago anulado, el orden del historial, el
 arqueo y las sesiones de caja, los ingresos del día y la exportación con su límite de 93 días y su registro en
 auditoría. Un cambio de expectativa posterior se añade a esta tabla con su causa.

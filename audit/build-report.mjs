@@ -13,7 +13,8 @@ const swagger = JSON.parse(readFileSync(join(ROOT, 'audit/evidence/swagger.json'
 const collection = JSON.parse(readFileSync(join(ROOT, 'Postman/InternetCash.postman_collection.json'), 'utf8'));
 
 const ROLE = { Administrador: 'Admin', Gestor: 'Gestor', Cajero: 'Cajero' };
-const esc = (s) => String(s).replace(/\|/g, '\\|').replace(/\n/g, ' ');
+// Celda de tabla Markdown: primero la barra invertida (si no, «x\\|» anularía el escape de la barra vertical).
+const esc = (s) => String(s).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
 const endpoints = Object.entries(swagger.paths).flatMap(([p, ops]) => Object.keys(ops).map((m) => ({ method: m.toUpperCase(), path: p, key: `${m.toUpperCase()} ${p}` })));
 
 // ---------- Cobertura Postman (petición → plantilla Swagger) ----------

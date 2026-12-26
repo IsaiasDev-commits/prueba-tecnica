@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 
 namespace InternetCash.Infrastructure.Services.Email;
 
-/// <summary>Envía los correos encolados, con reintentos. Los destinatarios aparecen enmascarados en los logs.</summary>
+/// <summary>Envía los correos encolados, con reintentos. Los logs no incluyen el destinatario.</summary>
 public sealed class EmailDispatcher(EmailQueue queue, IEmailTransport transport, ILogger<EmailDispatcher> logger) : BackgroundService
 {
     /// <summary>Esperas entre intentos: 3 intentos en total.</summary>
@@ -17,23 +17,23 @@ public sealed class EmailDispatcher(EmailQueue queue, IEmailTransport transport,
 
     private async Task SendWithRetriesAsync(EmailMessage message, CancellationToken ct)
     {
-        var to = EmailAddressMasking.Mask(message.To);
+        // Sin el destinatario en los logs: para diagnosticar el envío basta el asunto y el error del servidor SMTP.
         for (var attempt = 1; ; attempt++)
         {
             try
             {
                 await transport.SendAsync(message, ct);
-                logger.LogInformation("Correo '{Subject}' enviado a {To}", message.Subject, to);
+                logger.LogInformation("Correo '{Subject}' enviado", message.Subject);
                 return;
             }
             catch (Exception ex) when (ex is not OperationCanceledException && attempt <= RetryDelays.Length)
             {
-                logger.LogWarning("Fallo al enviar '{Subject}' a {To} (intento {Attempt}): {Error}", message.Subject, to, attempt, ex.Message);
+                logger.LogWarning("Fallo al enviar '{Subject}' (intento {Attempt}): {Error}", message.Subject, attempt, ex.Message);
                 await Task.Delay(RetryDelays[attempt - 1], ct);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                logger.LogError(ex, "No se pudo enviar '{Subject}' a {To} tras {Attempts} intentos", message.Subject, to, attempt);
+                logger.LogError(ex, "No se pudo enviar '{Subject}' tras {Attempts} intentos", message.Subject, attempt);
                 return;
             }
         }

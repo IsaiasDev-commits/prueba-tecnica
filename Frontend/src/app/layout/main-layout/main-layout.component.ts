@@ -70,8 +70,7 @@ export class MainLayoutComponent implements OnInit {
     }
   });
 
-  readonly initials = computed(() =>
-    (this.auth.user()?.fullName ?? '').split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]!.toUpperCase()).join(''));
+  readonly initials = computed(() => initials(this.auth.user()?.fullName ?? ''));
 
   ngOnInit(): void {
     this.loadMenu();

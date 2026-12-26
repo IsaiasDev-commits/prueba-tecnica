@@ -50,7 +50,8 @@ public static class RateLimitPolicies
             http.Response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
 
         var logger = http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("InternetCash.RateLimiting");
-        logger.LogWarning("Límite de peticiones superado en {Method} {Path} desde {Ip}", http.Request.Method, http.Request.Path, ClientIp(http));
+        // Ruta codificada (ToUriComponent): un salto de línea en la URL no puede falsear líneas del log.
+        logger.LogWarning("Límite de peticiones superado en {Method} {Path} desde {Ip}", http.Request.Method, http.Request.Path.ToUriComponent(), ClientIp(http));
 
         await http.RequestServices.GetRequiredService<IProblemDetailsService>().WriteAsync(new ProblemDetailsContext
         {

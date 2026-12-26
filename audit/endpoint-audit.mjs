@@ -867,7 +867,7 @@ section = '08 Cajas';
   // Mis cajas / sesión / abrir / cerrar
   const mine = await t('GET /api/cashes/mine', 'Cajero ve sus cajas → 200', 200, 'GET', `${cb}/mine`, tC1);
   check('GET /api/cashes/mine', 'Solo cajas asignadas al cajero (recurso propio)', mine.body.length > 0 && mine.body.every((x) => x.users.some((u) => u.userId === c1.userId)));
-  const ses0 = await t('GET /api/cashes/session', 'Sin caja abierta → 204', 204, 'GET', `${cb}/session`, tC1);
+  await t('GET /api/cashes/session', 'Sin caja abierta → 204', 204, 'GET', `${cb}/session`, tC1);
   const op = 'POST /api/cashes/{id}/open';
   await t(op, 'Abrir caja no asignada → 400', 400, 'POST', `${cb}/${cashB.cashId}/open`, tC1);
   await t(op, 'Abrir caja inexistente → 400', [400, 404], 'POST', `${cb}/${NOID}/open`, tC1);

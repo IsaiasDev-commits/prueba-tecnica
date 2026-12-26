@@ -5,7 +5,6 @@ import { HomeApi, UsersApi } from '../../../core/api';
 import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { ConfirmService } from '../../../shared/services/confirm.service';
-import { today } from '../../../shared/utils/dates';
 import { initials } from '../../../shared/utils/text';
 import { loadable } from '../../../shared/state/loadable';
 import { RouterLink } from '@angular/router';
@@ -45,8 +44,7 @@ export class WelcomeComponent implements OnInit {
   isManager = () => this.auth.role() === ROLES.manager;
   isCashier = () => this.auth.role() === ROLES.cashier;
 
-  readonly initials = computed(() =>
-    (this.auth.user()?.fullName ?? '').split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]!.toUpperCase()).join(''));
+  readonly initials = computed(() => initials(this.auth.user()?.fullName ?? ''));
 
   readonly roleDescription = computed(() => {
     switch (this.auth.role()) {

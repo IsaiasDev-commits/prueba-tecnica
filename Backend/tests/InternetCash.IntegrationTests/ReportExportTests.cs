@@ -40,7 +40,8 @@ public class ReportExportTests(SqlServerFixture sql)
 
         var xlsx = await s.Admin.GetAsync("/api/reports/payments?format=xlsx");
         Assert.Equal(HttpStatusCode.OK, xlsx.StatusCode);
-        using var doc = SpreadsheetDocument.Open(new MemoryStream(await xlsx.Content.ReadAsByteArrayAsync()), false);
+        using var bytes = new MemoryStream(await xlsx.Content.ReadAsByteArrayAsync());
+        using var doc = SpreadsheetDocument.Open(bytes, false);
         var rows = doc.WorkbookPart!.WorksheetParts.Single().Worksheet.Descendants<Row>().ToList();
         Assert.Equal(3, rows.Count);
         Assert.Equal(25.50m, decimal.Parse(rows[1].Elements<Cell>().Single(c => c.CellReference == "H2").CellValue!.Text,

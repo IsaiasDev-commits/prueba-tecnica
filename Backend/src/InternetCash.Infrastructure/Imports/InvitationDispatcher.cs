@@ -67,7 +67,8 @@ public sealed class InvitationDispatcher(
             }
             catch (Exception ex) when (!ct.IsCancellationRequested)
             {
-                logger.LogWarning("No se pudo enviar la invitación {InvitationId} a {Email}: {Error}", id, EmailAddressMasking.Mask(email.To), ex.Message);
+                // Sin el destinatario: el id localiza la invitación (y su correo) en la base, sin datos personales en el log.
+                logger.LogWarning("No se pudo enviar la invitación {InvitationId}: {Error}", id, ex.Message);
                 await invitations.MarkFailedAsync(id, ex.Message, ct);
             }
         }

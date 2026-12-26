@@ -2,12 +2,23 @@
 // Uso: node session.mjs <dist> <api-base> <usuario> <contraseña>
 // Sirve el build en http://localhost:4398 y reenvía /api a la API (como nginx o el proxy de ng serve).
 import { createServer, request } from 'node:http';
-import { readFile, stat } from 'node:fs/promises';
-import { extname, join } from 'node:path';
+import { readFile } from 'node:fs/promises';
+import { extname, join, resolve, sep } from 'node:path';
 import { createRequire } from 'node:module';
 const require = createRequire(new URL('../../../../audit/e2e/package.json', import.meta.url));
 const { chromium } = require('playwright-core');
 const [, , dist, api, username, password] = process.argv;
+// Archivos del build sin salir de la carpeta: la ruta se normaliza y se comprueba antes de leer, y se lee sin un
+// stat previo (sin ventana entre comprobar y abrir). Cualquier otra ruta es una ruta de Angular: index.html.
+const root = resolve(dist);
+const staticFile = async (urlPath) => {
+  try {
+    const file = resolve(root, `.${decodeURIComponent(urlPath)}`);
+    if (file.startsWith(root + sep)) return { file, body: await readFile(file) };
+  } catch { /* ruta mal codificada, inexistente o directorio */ }
+  const file = join(root, 'index.html');
+  return { file, body: await readFile(file) };
+};
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 const apiUrl = new URL(api);
 const server = createServer(async (req, res) => {
@@ -18,11 +29,10 @@ const server = createServer(async (req, res) => {
     });
     return req.pipe(upstream);
   }
-  let file = join(dist, req.url.split('?')[0]);
-  try { if (!(await stat(file)).isFile()) throw 0; } catch { file = join(dist, 'index.html'); }
+  const { file, body } = await staticFile(req.url.split('?')[0]);
   res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' });
-  res.end(await readFile(file));
-}).listen(4398);
+  res.end(body);
+}).listen(4398, 'localhost'); // solo en este equipo, no en la red
 
 const results = [];
 const check = (name, ok, detail = '') => { results.push(`${ok ? 'OK  ' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`); };

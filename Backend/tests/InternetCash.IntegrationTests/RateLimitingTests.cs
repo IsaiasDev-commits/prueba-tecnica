@@ -21,14 +21,14 @@ public class RateLimitingTests(SqlServerFixture sql)
         ["RateLimits:BulkUpload:WindowSeconds"] = "60",
     };
 
-    private static Task<HttpResponseMessage> BadLoginAsync(HttpClient client, string? forwardedFor = null)
+    private static async Task<HttpResponseMessage> BadLoginAsync(HttpClient client, string? forwardedFor = null)
     {
-        var request = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
         {
             Content = JsonContent.Create(new { username = "noexiste2025", password = "Mala1234X" }),
         };
         if (forwardedFor is not null) request.Headers.Add("X-Forwarded-For", forwardedFor);
-        return client.SendAsync(request);
+        return await client.SendAsync(request);
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public class RateLimitingTests(SqlServerFixture sql)
         Assert.Equal(HttpStatusCode.Unauthorized, (await BadLoginAsync(client, "198.51.100.1, 198.51.100.2")).StatusCode);
 
         // La IP registrada en la sesión es la del cliente, no la del proxy.
-        var login = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
+        using var login = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
         {
             Content = JsonContent.Create(new { username = ApiFactory.AdminUsername, password = ApiFactory.AdminPassword }),
         };
@@ -100,7 +100,7 @@ public class RateLimitingTests(SqlServerFixture sql)
         Assert.Equal(HttpStatusCode.TooManyRequests, (await BadLoginAsync(client, "7.7.7.7, 198.51.100.1, 10.0.0.1")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await BadLoginAsync(client, "198.51.100.2, 10.0.0.1")).StatusCode);
 
-        var login = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
+        using var login = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
         {
             Content = JsonContent.Create(new { username = ApiFactory.AdminUsername, password = ApiFactory.AdminPassword }),
         };

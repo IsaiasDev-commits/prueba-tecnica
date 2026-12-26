@@ -156,12 +156,12 @@ public class RefreshTokenTests(SqlServerFixture sql)
         return (token, RefreshCookieValue(response));
     }
 
-    private static Task<HttpResponseMessage> RefreshAsync(HttpClient client, string? cookie, string origin = FrontendOrigin)
+    private static async Task<HttpResponseMessage> RefreshAsync(HttpClient client, string? cookie, string origin = FrontendOrigin)
     {
-        var request = new HttpRequestMessage(HttpMethod.Post, "/api/auth/refresh");
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/auth/refresh");
         request.Headers.Add("Origin", origin);
         if (cookie is not null) request.Headers.Add("Cookie", $"{Cookie}={cookie}");
-        return client.SendAsync(request);
+        return await client.SendAsync(request);
     }
 
     private static string RefreshCookieValue(HttpResponseMessage response)

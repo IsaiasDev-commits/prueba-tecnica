@@ -46,7 +46,8 @@ for (const doc of docs) {
     const code = label.match(/`([^`]+)`/)?.[1];
     if (code) {
       const ident = code.replace(/\(.*$/, '').split(/[.:]/).filter(Boolean).pop();
-      if (ident && !new RegExp(`\\b${ident.replace(/[$]/g, '\\$')}\\b`).test(lines[from - 1])) {
+      // Escapa todos los metacaracteres: el identificador sale del texto del documento, no solo de nombres C#/TS.
+      if (ident && !new RegExp(`\\b${ident.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(lines[from - 1])) {
         failures.push(`${where}: «${ident}» no está en la línea ${from}: ${lines[from - 1].trim()}`);
         continue;
       }

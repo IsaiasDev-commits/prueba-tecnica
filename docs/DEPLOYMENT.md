@@ -295,7 +295,7 @@ niega a arrancar con ellas fuera de Development (`DevelopmentCredentials`).
 | La API se niega a arrancar en Production | Se dejó una credencial de desarrollo (`DevelopmentCredentials`) | El mensaje indica cuál cambiar |
 | Inicio de sesión correcto, pero se pierde la sesión al recargar | Sin HTTPS: el navegador descarta la cookie `Secure` | Configure el proxy TLS |
 | 429 para todos los usuarios a la vez | La API ve la IP del proxy (`ForwardedHeaders` mal configurado) | Revise `DOCKER_SUBNET`, `TLS_PROXY_IP` y que el proxy envíe `X-Forwarded-For` |
-| No llegan los correos | SMTP mal configurado | `dc logs api`: los envíos fallidos se registran con la dirección enmascarada y se reintentan |
+| No llegan los correos | SMTP mal configurado | `dc logs api`: los envíos fallidos se registran con el asunto y el error SMTP, sin la dirección, y se reintentan |
 | `/swagger` responde 404 | Comportamiento esperado: Swagger solo existe en Development | — |
 | `backup.sh log` sale con código 3 | Recuperación `SIMPLE` | Use `DB_RECOVERY_MODEL=FULL` y `dc up -d`, o solo respaldos completos y diferenciales |
 

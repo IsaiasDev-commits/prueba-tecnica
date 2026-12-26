@@ -24,12 +24,16 @@ public class DeadlockTests(SqlServerFixture sql)
         await b.OpenAsync();
         await using var ta = (SqlTransaction)await a.BeginTransactionAsync();
         await using var tb = (SqlTransaction)await b.BeginTransactionAsync();
-        await new SqlCommand("UPDATE dbo.rol SET rolname = rolname WHERE rolid = 1", a, ta).ExecuteNonQueryAsync();
-        await new SqlCommand("UPDATE dbo.userstatus SET description = description WHERE statusid = 'ACT'", b, tb).ExecuteNonQueryAsync();
+        await using var lockRolA = new SqlCommand("UPDATE dbo.rol SET rolname = rolname WHERE rolid = 1", a, ta);
+        await using var lockStatusB = new SqlCommand("UPDATE dbo.userstatus SET description = description WHERE statusid = 'ACT'", b, tb);
+        await using var waitStatusA = new SqlCommand("UPDATE dbo.userstatus SET description = description WHERE statusid = 'ACT'", a, ta);
+        await using var waitRolB = new SqlCommand("UPDATE dbo.rol SET rolname = rolname WHERE rolid = 1", b, tb);
+        await lockRolA.ExecuteNonQueryAsync();
+        await lockStatusB.ExecuteNonQueryAsync();
 
-        var first = new SqlCommand("UPDATE dbo.userstatus SET description = description WHERE statusid = 'ACT'", a, ta).ExecuteNonQueryAsync();
+        var first = waitStatusA.ExecuteNonQueryAsync();
         await Task.Delay(300); // a queda esperando a b
-        var second = new SqlCommand("UPDATE dbo.rol SET rolname = rolname WHERE rolid = 1", b, tb).ExecuteNonQueryAsync();
+        var second = waitRolB.ExecuteNonQueryAsync();
 
         foreach (var command in new[] { first, second })
         {

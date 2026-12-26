@@ -53,7 +53,9 @@ public class AuthAppService
         // debe contactar al administrador.
         if (userId is null)
         {
-            _hasher.Verify(request.Password, DummyHash()); // mismo coste BCrypt que un usuario existente
+            // Mismo coste BCrypt que un usuario existente: el hasher verifica contra su hash ficticio (como con una cuenta
+            // sin contraseña), sin estado propio aquí.
+            _hasher.Verify(request.Password, User.NoPassword);
             throw new UnauthorizedException(InvalidCredentials);
         }
 
@@ -305,11 +307,6 @@ public class AuthAppService
     private const string SessionEnded = "La sesión ha finalizado. Ingrese nuevamente.";
 
     private const string BlockedAccount = "Cuenta bloqueada. Por favor, contacte con el administrador.";
-
-    private static string? _dummyHash;
-
-    /// <summary>Hash BCrypt de una contraseña aleatoria, para igualar el tiempo de respuesta de usuarios inexistentes.</summary>
-    private string DummyHash() => _dummyHash ??= _hasher.Hash(Guid.NewGuid().ToString("N"));
 
     private const string InvalidResetToken = "El enlace de recuperación es inválido o ha expirado.";
 

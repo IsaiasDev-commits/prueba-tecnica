@@ -18,16 +18,17 @@ public sealed class EmailQueue(ILogger<EmailQueue> logger) : IEmailSender
 {
     public const int Capacity = 1000;
 
+    // Wait y no DropWrite: con DropWrite, TryWrite devuelve true aunque descarte el elemento y el aviso de cola llena
+    // nunca se registraba. TryWrite no espera: con la cola llena devuelve false.
     private readonly Channel<EmailMessage> _channel = Channel.CreateBounded<EmailMessage>(
-        new BoundedChannelOptions(Capacity) { FullMode = BoundedChannelFullMode.DropWrite, SingleReader = true });
+        new BoundedChannelOptions(Capacity) { FullMode = BoundedChannelFullMode.Wait, SingleReader = true });
 
     public ChannelReader<EmailMessage> Reader => _channel.Reader;
 
     public Task SendAsync(string to, string subject, string htmlBody, CancellationToken ct = default)
     {
         if (!_channel.Writer.TryWrite(new EmailMessage(to, subject, htmlBody)))
-            logger.LogError("Cola de correo llena ({Capacity}); se descarta el correo '{Subject}' para {To}",
-                Capacity, subject, EmailAddressMasking.Mask(to));
+            logger.LogError("Cola de correo llena ({Capacity}); se descarta el correo '{Subject}'", Capacity, subject);
         return Task.CompletedTask;
     }
 }

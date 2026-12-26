@@ -118,7 +118,7 @@ commit que cada cambio.
 
 - Paquete transitivo vulnerable `Microsoft.Bcl.Cryptography` actualizado a 10.0.16.
 - Swagger solo en Development.
-- Correos enmascarados en los logs.
+- Los logs de correo no incluyen el destinatario.
 - `X-Forwarded-For` solo se acepta desde proxies conocidos.
 - Los enlaces de recuperación e invitación llevan el token en el fragmento (`#token=`), no en la query: ya no queda
   en los logs de nginx ni del proxy TLS. Los enlaces con `?token=` siguen funcionando, y nginx los registra sin la

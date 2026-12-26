@@ -13,10 +13,25 @@ namespace InternetCash.IntegrationTests;
 [Collection(SqlServerCollection.Name)]
 public class ExpiredTokenCleanupTests(SqlServerFixture sql)
 {
+    /// <summary>
+    /// Las pruebas llaman al purgador directamente. <see cref="ExpiredTokenCleanupService"/> purga también al arrancar,
+    /// en paralelo: si su ciclo caía entre la inserción de los trabajos y la de sus errores, borraba los trabajos y la
+    /// segunda inserción violaba la FK de <c>importjoberror</c> (fallo intermitente en CI, reproducido ejecutando el
+    /// purgado entre los dos <c>SaveChanges</c>). Sin el servicio, el resultado no depende del orden de ejecución.
+    /// </summary>
+    private ApiFactory FactoryWithoutBackgroundCleanup() => new(sql)
+    {
+        TestServices = services =>
+        {
+            foreach (var d in services.Where(d => d.ImplementationType == typeof(ExpiredTokenCleanupService)).ToList())
+                services.Remove(d);
+        },
+    };
+
     [Fact]
     public async Task Tokens_expired_more_than_a_day_ago_are_deleted_and_the_rest_are_kept()
     {
-        await using var factory = new ApiFactory(sql);
+        await using var factory = FactoryWithoutBackgroundCleanup();
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
         // Inicio de sesión real: crea la sesión y su token de refresco vigente (cookie Secure: se reenvía a mano).
         var login = await client.PostAsJsonAsync("/api/auth/login", new { username = ApiFactory.AdminUsername, password = ApiFactory.AdminPassword });
@@ -52,7 +67,7 @@ public class ExpiredTokenCleanupTests(SqlServerFixture sql)
         }
 
         // La sesión sigue renovándose con su token vigente.
-        var refreshRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/refresh");
+        using var refreshRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/refresh");
         refreshRequest.Headers.Add("Origin", "http://localhost:4200");
         refreshRequest.Headers.Add("Cookie", cookie);
         Assert.Equal(System.Net.HttpStatusCode.OK, (await client.SendAsync(refreshRequest)).StatusCode);
@@ -61,7 +76,7 @@ public class ExpiredTokenCleanupTests(SqlServerFixture sql)
     [Fact]
     public async Task Finished_imports_older_than_the_retention_are_deleted_with_their_errors()
     {
-        await using var factory = new ApiFactory(sql);
+        await using var factory = FactoryWithoutBackgroundCleanup();
         var now = DateTime.UtcNow;
         ImportJob Job(string status, DateTime? finishedAt, int adminId) => new()
         {

@@ -72,7 +72,7 @@ public class DomainModelTests
         var turn = PendingTurn();
         turn.Call(CashierA, Now);
         turn.ReturnToQueue();
-        Assert.Equal((TurnStatuses.Pending, (int?)null, (DateTime?)null), (turn.StatusId, turn.UserCashierId, turn.CalledAt));
+        Assert.Equal((TurnStatuses.Pending, null, null), (turn.StatusId, turn.UserCashierId, turn.CalledAt));
 
         turn.Call(CashierA, Now);
         turn.Finish(CashierA, Now);
@@ -107,7 +107,7 @@ public class DomainModelTests
     {
         var approved = new User { StatusId = UserStatuses.Pending, FailedAttempts = 2 };
         approved.Approve(approverId: 1, Now);
-        Assert.Equal((UserStatuses.Active, 0, (int?)1, (DateTime?)Now), (approved.StatusId, approved.FailedAttempts, approved.UserApproval, approved.DateApproval));
+        Assert.Equal((UserStatuses.Active, 0, 1, Now), (approved.StatusId, approved.FailedAttempts, approved.UserApproval, approved.DateApproval));
         Assert.Throws<BusinessRuleException>(() => approved.Reject(1, Now));
 
         var rejected = new User { StatusId = UserStatuses.Pending };
@@ -123,7 +123,7 @@ public class DomainModelTests
         var byAdmin = User.Register("gestor2025", "G", "g@x.com", "h", Roles.ManagerId, createdBy: 1, createdByAdmin: true, Now);
         var byManager = User.Register("cajero2025", "C", "c@x.com", "h", Roles.CashierId, createdBy: 2, createdByAdmin: false, Now);
         Assert.Equal((UserStatuses.Active, (int?)1), (byAdmin.StatusId, byAdmin.UserApproval));
-        Assert.Equal((UserStatuses.Pending, (int?)null), (byManager.StatusId, byManager.UserApproval));
+        Assert.Equal((UserStatuses.Pending, null), (byManager.StatusId, byManager.UserApproval));
     }
 
     [Fact]

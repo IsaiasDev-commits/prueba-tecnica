@@ -33,7 +33,10 @@ page.on('response', async r => {
   responses.push({ url: r.url().replace(WEB, ''), status: r.status(), bytes: Number(r.headers()['content-length'] ?? 0) });
 });
 let step = 'inicio';
-const waitApi = (re, action) => (step = String(re), 0) || Promise.all([page.waitForResponse(r => re.test(r.url()), { timeout: 30000 }), action()]).then(([r]) => r);
+const waitApi = (re, action) => {
+  step = String(re);
+  return Promise.all([page.waitForResponse(r => re.test(r.url()), { timeout: 30000 }), action()]).then(([r]) => r);
+};
 const text = async sel => (await page.locator(sel).first().innerText()).replace(/\s+/g, ' ').trim();
 
 try {

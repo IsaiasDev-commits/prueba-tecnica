@@ -1,5 +1,5 @@
 import { submission } from '../../../shared/state/submission';
-import { Component, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { Component, OnInit, ViewChild, inject } from '@angular/core';
 import { User } from '../../../core/models/models';
 import { UsersApi } from '../../../core/api';
 import { ToastService } from '../../../core/services/toast.service';

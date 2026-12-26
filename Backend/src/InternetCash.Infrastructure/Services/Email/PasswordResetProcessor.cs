@@ -22,7 +22,7 @@ public sealed class PasswordResetProcessor(PasswordResetQueue queue, IServiceSco
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                logger.LogError(ex, "No se pudo procesar la recuperación de contraseña para {To}", EmailAddressMasking.Mask(email));
+                logger.LogError(ex, "No se pudo procesar una solicitud de recuperación de contraseña");
             }
         }
     }

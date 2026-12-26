@@ -1,4 +1,4 @@
-import { Component, Input, signal } from '@angular/core';
+import { Component, Input } from '@angular/core';
 
 /** Iconos funcionales: solo para mensajes, estados y acciones de archivo. */
 const ICONS: Record<string, string> = {

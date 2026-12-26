@@ -1,0 +1,10 @@
+Reproducción del fallo de CI de ExpiredTokenCleanupTests (2026-12-26).
+Versión temporal de la prueba: el purgado que ejecuta ExpiredTokenCleanupService se llama entre la inserción de los trabajos y la de sus errores.
+
+    0 Error(s)
+  Failed InternetCash.IntegrationTests.ExpiredTokenCleanupTests.Finished_imports_older_than_the_retention_are_deleted_with_their_errors [3 s]
+---- Microsoft.Data.SqlClient.SqlException : The MERGE statement conflicted with the FOREIGN KEY constraint "FK_importjoberror_importjob_importjob_importjobid". The conflict occurred in database "it_ed3ac9ddb3a64bb8be7261ab015f1012", table "dbo.importjob", column 'importjobid'.
+Failed!  - Failed:     1, Passed:     0, Skipped:     0, Total:     1, Duration: 3 s - InternetCash.IntegrationTests.dll (net10.0)
+
+Con la corrección (fábrica sin ExpiredTokenCleanupService): 5 ejecuciones seguidas de la clase, 2/2 cada una.
+Comprobación temporal: la fábrica no contiene ExpiredTokenCleanupService y sí ImportJobProcessor.

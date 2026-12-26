@@ -19,12 +19,10 @@ if (MODE !== 'screens') {
   process.exit(2);
 }
 const WEB = (process.env.WEB ?? 'http://localhost:4700').replace(/\/$/, '');
-const MAILPIT = process.env.MAILPIT ?? 'http://localhost:8030';
 const cred = (v, d) => (v ?? d).split(':');
 const ADMIN = cred(process.env.ADMIN, 'admin2025:Admin2025');
 const OUT = resolve(HERE, process.env.OUT ?? join('..', 'evidence', `e2e-${MODE}`));
 const RUN = String(Date.now()).slice(-6);
-const PASS = 'Clave2025X';
 const VIEWPORTS = [[1920, 1080], [1366, 768], [1024, 768], [768, 1024], [390, 844]];
 mkdirSync(OUT, { recursive: true });
 
@@ -86,19 +84,6 @@ async function api(page, method, pathRe, action) {
   try { body = await res.json(); } catch { /* sin cuerpo */ }
   return { status: res.status(), body };
 }
-/**
- * Token de acceso de la sesión del navegador. Desde D-2 el token vive solo en memoria de la aplicación: se obtiene
- * renovando con la cookie HttpOnly, bajo el mismo Web Lock que usa la aplicación (sin disparar la detección de
- * reutilización). Misma sesión: no la revoca.
- */
-const pageToken = (page) => page.evaluate(() => navigator.locks.request('ic-auth-refresh', async () =>
-  (await (await fetch('/api/auth/refresh', { method: 'POST' })).json()).token));
-/** Llamada a la API con el token de la sesión del navegador. */
-const inPage = async (page, method, path, body) => page.evaluate(async ([m, p, b, token]) => {
-  const r = await fetch(p, { method: m, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: b ? JSON.stringify(b) : undefined });
-  const t = await r.text();
-  return { status: r.status, body: t ? JSON.parse(t) : null };
-}, [method, path, body, await pageToken(page)]);
 
 async function login(page, username, password) {
   // Parte siempre sin sesión (si un paso anterior falló, el guard de invitado redirigiría a /home).
@@ -111,27 +96,9 @@ async function login(page, username, password) {
   await page.waitForURL(/\/home$/, { timeout: 15000 });
   await page.waitForSelector('a.nav-item', { state: 'attached' });
 }
-/** Selecciona la opción cuyo texto contiene `text` (las opciones de Angular usan valores "n: id"). */
-async function selectByText(page, sel, text) {
-  const opt = page.locator(`${sel} option`, { hasText: text }).first();
-  await opt.waitFor({ state: 'attached' });
-  await page.selectOption(sel, await opt.getAttribute('value'));
-}
 async function logout(page) {
   await page.getByRole('button', { name: 'Cerrar sesión' }).first().click();
   await page.waitForURL(/\/auth\/login/, { timeout: 15000 });
-}
-async function menuTitles(page) { return page.$$eval('a.nav-item .nav-label', (els) => els.map((e) => e.textContent.trim())); }
-async function go(page, route) {
-  await page.locator(`a.nav-item[href="${route}"]`).click();
-  await page.waitForURL((u) => u.pathname === route);
-  await page.waitForLoadState('networkidle');
-}
-const menuRoutes = (page) => page.$$eval('a.nav-item', (els) => els.map((e) => e.getAttribute('href')));
-async function confirmDialog(page, text) {
-  const dlg = page.locator('.confirm-dialog');
-  await dlg.waitFor();
-  await dlg.getByRole('button', { name: text }).click();
 }
 async function overflow(page) {
   return page.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: window.innerWidth }));

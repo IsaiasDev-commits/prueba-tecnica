@@ -43,12 +43,13 @@ public sealed class AppExceptionHandler(IProblemDetailsService problemDetails, I
             // propia no es seguro en general (ADR 0007).
             (status, code) = (StatusCodes.Status503ServiceUnavailable, ErrorCodes.TransientFailure);
             context.Response.Headers.RetryAfter = "1";
-            logger.LogWarning(exception, "Interbloqueo (SQL 1205) en {Method} {Path}", context.Request.Method, context.Request.Path);
+            // ToUriComponent: la ruta llega codificada (un salto de línea queda como %0A) y no puede falsear líneas del log.
+            logger.LogWarning(exception, "Interbloqueo (SQL 1205) en {Method} {Path}", context.Request.Method, context.Request.Path.ToUriComponent());
         }
         else if (status == 0)
         {
             (status, code) = (StatusCodes.Status500InternalServerError, ErrorCodes.InternalError);
-            logger.LogError(exception, "Error no controlado en {Method} {Path}", context.Request.Method, context.Request.Path);
+            logger.LogError(exception, "Error no controlado en {Method} {Path}", context.Request.Method, context.Request.Path.ToUriComponent());
         }
 
         var detail = exception switch

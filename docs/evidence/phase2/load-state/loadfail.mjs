@@ -1,11 +1,22 @@
 // Sirve dist con la API respondiendo 503 (salvo menú) y captura pantallas de administración con sesión simulada.
 import { createServer } from 'node:http';
-import { readFile, stat } from 'node:fs/promises';
-import { extname, join } from 'node:path';
+import { readFile } from 'node:fs/promises';
+import { extname, join, resolve, sep } from 'node:path';
 import { createRequire } from 'node:module';
 const require = createRequire(new URL('../../../../audit/e2e/package.json', import.meta.url));
 const { chromium } = require('playwright-core');
 const [, , dist, outPrefix, role = 'ADMINISTRADOR', ...routeArgs] = process.argv;
+// Archivos del build sin salir de la carpeta: la ruta se normaliza y se comprueba antes de leer, y se lee sin un
+// stat previo (sin ventana entre comprobar y abrir). Cualquier otra ruta es una ruta de Angular: index.html.
+const root = resolve(dist);
+const staticFile = async (urlPath) => {
+  try {
+    const file = resolve(root, `.${decodeURIComponent(urlPath)}`);
+    if (file.startsWith(root + sep)) return { file, body: await readFile(file) };
+  } catch { /* ruta mal codificada, inexistente o directorio */ }
+  const file = join(root, 'index.html');
+  return { file, body: await readFile(file) };
+};
 const ROLE_IDS = { ADMINISTRADOR: 1, GESTOR: 2, CAJERO: 3 };
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ico': 'image/x-icon' };
 let failApi = true;
@@ -16,11 +27,10 @@ const server = createServer(async (req, res) => {
     if (failApi) { res.writeHead(503, { 'content-type': 'application/json' }); return res.end('{"status":503,"message":"Servicio no disponible (simulado)."}'); }
     res.writeHead(200, { 'content-type': 'application/json' }); return res.end(url.startsWith('/api/attention-types') ? '[{"id":"AC","description":"Atención"}]' : '[]');
   }
-  let file = join(dist, url);
-  try { if (!(await stat(file)).isFile()) throw 0; } catch { file = join(dist, 'index.html'); }
+  const { file, body } = await staticFile(url);
   res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' });
-  res.end(await readFile(file));
-}).listen(4399);
+  res.end(body);
+}).listen(4399, 'localhost'); // solo en este equipo, no en la red
 const browser = await chromium.launch({ channel: 'chrome' });
 const page = await browser.newPage({ viewport: { width: 1366, height: 800 } });
 await page.addInitScript(([role, rolId]) => {

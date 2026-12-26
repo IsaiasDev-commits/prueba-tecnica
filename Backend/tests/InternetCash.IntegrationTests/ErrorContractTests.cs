@@ -53,7 +53,8 @@ public class ErrorContractTests(SqlServerFixture sql)
     {
         await using var factory = new ApiFactory(sql);
         using var client = await factory.AdminClientAsync();
-        var response = await client.PostAsync("/api/users", new StringContent("{ no es json", System.Text.Encoding.UTF8, "application/json"));
+        using var malformed = new StringContent("{ no es json", System.Text.Encoding.UTF8, "application/json");
+        var response = await client.PostAsync("/api/users", malformed);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var problem = await ProblemAsync(response);
         Assert.Equal("validation_failed", problem.GetProperty("code").GetString());

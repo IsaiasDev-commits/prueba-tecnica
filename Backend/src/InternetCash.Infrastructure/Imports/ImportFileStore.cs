@@ -25,8 +25,10 @@ public sealed partial class ImportFileStore : IImportFileStore
 
     public async Task<StoredImportFile> SaveAsync(Stream content, string extension, CancellationToken ct)
     {
-        content.Position = 0;
+        // El nombre lo genera el almacén: la extensión se comprueba aquí también (no solo en quien llama), igual que PathOf.
         var name = $"{Guid.NewGuid():N}{extension}";
+        if (!SafeName().IsMatch(name)) throw new ArgumentException("Extensión de importación no válida.", nameof(extension));
+        content.Position = 0;
         var path = Path.Combine(_directory, name);
         using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         var buffer = new byte[81920];
